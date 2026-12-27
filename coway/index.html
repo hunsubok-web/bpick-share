@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>코웨이 12월 프로모션 · 코웨이 B픽 대리점</title>
-<meta name="description" content="12월 코웨이 프로모션·카탈로그·체크포인트를 한눈에 확인하세요.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="color-scheme" content="only light" />
+<title>26년 12월 프로모션 · 코웨이 B픽 대리점</title>
 <link rel="canonical" href="https://hunsubok-web.github.io/bpick-share/coway/">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B1B33'/%3E%3Ctext x='32' y='45' font-size='38' font-weight='800' text-anchor='middle' fill='%23FFFFFF' font-family='Arial,Helvetica,sans-serif'%3EB%3C/text%3E%3C/svg%3E">
@@ -24,56 +24,548 @@
 <meta name="twitter:description" content="12월 코웨이 프로모션·카탈로그·체크포인트를 한눈에 확인하세요.">
 <meta name="twitter:image" content="https://hunsubok-web.github.io/bpick-share/assets/og-coway.png">
 <meta name="twitter:image:alt" content="코웨이 12월 프로모션 — 코웨이 B픽 대리점">
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<meta name="description" content="코웨이 B픽 대리점 26년 12월 프로모션 — 정수기·공기청정기·비데·매트리스 등 카테고리별 프로모션과 카탈로그를 한눈에 확인하세요.">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-:root{color-scheme:light only;--navy:#0B1B33;--blue:#2563EB;--blue-hover:#1D4ED8;--gold:#FFC400;--text:#0B1B33;--sub:#475569;--muted:#64748B;--line:#E2E8F0;--fill:#F5F7FA}
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0;background:#FFFFFF;color:var(--text);font-family:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-.topline{position:fixed;left:0;right:0;top:0;height:4px;background:var(--gold)}
-.card{min-height:100vh;min-height:100dvh;max-width:440px;margin:0 auto;padding:56px 24px 40px;display:flex;flex-direction:column;justify-content:center}
-.brand{display:flex;align-items:baseline;gap:8px;margin-bottom:28px}
-.brand-mark{font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--navy)}
-.brand-shop{font-size:13px;font-weight:500;color:var(--muted)}
-.chip{align-self:flex-start;display:inline-block;padding:7px 13px;border-radius:999px;background:var(--gold);color:var(--navy);font-size:13px;font-weight:700;letter-spacing:-.01em}
-h1{margin:16px 0 0;font-size:clamp(26px,8vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.25;color:var(--navy);word-break:keep-all}
-.desc{margin:12px 0 0;font-size:16px;font-weight:500;line-height:1.6;color:var(--sub);word-break:keep-all}
-.btn{margin-top:32px;display:flex;align-items:center;justify-content:center;height:54px;border-radius:14px;background:var(--blue);color:#FFFFFF;font-size:17px;font-weight:700;letter-spacing:-.01em;text-decoration:none;box-shadow:0 8px 20px rgba(37,99,235,.18);transition:background .12s ease}
-.btn:hover{background:var(--blue-hover)}
-.btn:active{background:var(--blue-hover);transform:translateY(1px)}
-.btn:focus-visible{outline:3px solid rgba(37,99,235,.35);outline-offset:2px}
-.note{margin:16px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--muted);text-align:center;word-break:keep-all}
-.note-js{margin-top:8px}
-.spinner{flex:0 0 auto;width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--blue);animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
-.foot{margin-top:44px;font-size:12px;color:#94A3B8;text-align:center}
+/* ===== 코웨이 B픽 대리점 · 26년 12월 프로모션 포털 v1.2 (26.12VER) =====
+   · B안 아정당 스타일 — 밝은 흰 헤더(#FFFFFF) + 연한 구분선(#E2E8F0)
+   · 클린 블루 #2563EB + 연한 블루 #EFF4FF / 16px 라운드 흰 카드(1px solid #E8EDF5)
+   · 여백 넉넉(16~20px) · 그림자·그라데이션 없음 · 라이트 고정(다크모드 없음)
+   · 모바일 1~2열 · PC(≥768px) 최대 1040px 가운데 정렬 + 2~3열
+   · v1.2 — 헤더에 B픽 원형 로고(검정+골드 160px WebP data URI · 36px · PC 38px · border-radius 50%) · <head> 파비콘(64px PNG data URI) 추가 · 링크·화면 내용 무변경
+   · v1.1 — 카탈로그 PDF는 보기(드라이브 뷰어 /view)만, 내려받기 버튼 없음 */
+:root {
+  color-scheme: only light;
+  --blue: #2563EB;
+  --blue-dark: #1D4ED8;
+  --blue-soft: #EFF4FF;
+  --blue-line: #DBEAFE;
+  --ink: #0B1B33;
+  --sub: #64748B;
+  --muted: #94A3B8;
+  --bg: #F8FAFC;
+  --card: #FFFFFF;
+  --line: #E8EDF5;
+  --line-2: #E2E8F0;
+  --kakao: #FEE500;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --btn-h: 44px;
+  --font: Pretendard, 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --ring: 0 0 0 3px rgba(37, 99, 235, .16);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+html { background: var(--bg); }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+}
+a { color: inherit; }
+a:focus-visible { outline: none; box-shadow: var(--ring); }
+img { max-width: 100%; }
+
+/* ===== 헤더 ===== */
+.hd { background: #FFFFFF; border-bottom: 1px solid #E2E8F0; }
+.hd-in { max-width: 1040px; margin: 0 auto; padding: 20px 16px 16px; }
+.hd-top { display: flex; align-items: center; gap: 8px; }
+.brand-logo { display: block; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: contain; }
+.hd .shop { font-size: 13px; font-weight: 700; color: var(--blue); letter-spacing: -.01em; }
+.hd .titlerow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.hd h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.5px; line-height: 1.25; color: var(--ink); }
+.hd .ver {
+  flex-shrink: 0; white-space: nowrap;
+  font-size: 12px; font-weight: 800; letter-spacing: 0;
+  color: var(--blue-dark); background: var(--blue-soft);
+  border-radius: 999px; padding: 4px 10px;
+}
+.hd .hd-sub { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+
+/* ===== 본문 ===== */
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 120px; }
+.sec + .sec { margin-top: 28px; }
+.sec-head { margin: 0 0 12px; }
+.sec-head h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.3px; color: var(--ink); }
+.sec-head p { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+
+/* ===== 맨 위 강조 구역 ===== */
+.hero-main {
+  display: block; text-decoration: none;
+  background: var(--blue); color: #FFFFFF;
+  border-radius: var(--radius); padding: 20px;
+  min-height: 44px;
+}
+.hero-main:active { background: var(--blue-dark); }
+.hero-main .kicker {
+  display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .08em;
+  color: var(--blue-dark); background: #FFFFFF; border-radius: 999px; padding: 3px 8px;
+}
+.hero-main .t { display: block; margin-top: 10px; font-size: 20px; font-weight: 800; letter-spacing: -.4px; line-height: 1.35; }
+.hero-main .d { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #DBEAFE; line-height: 1.5; }
+.hero-main .go {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  margin-top: 14px; min-height: 44px; padding: 0 16px;
+  background: #FFFFFF; color: var(--blue-dark); border-radius: var(--radius-sm);
+  font-size: 14px; font-weight: 800;
+}
+.hero-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 12px; }
+.hero-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  text-decoration: none; min-height: 56px; padding: 14px 16px;
+  background: var(--blue-soft); border: 1px solid var(--blue-line); border-radius: var(--radius);
+  color: var(--blue-dark); font-size: 15px; font-weight: 800; letter-spacing: -.2px; line-height: 1.4;
+}
+.hero-card:active { background: #E3ECFF; }
+.hero-card .ar { flex-shrink: 0; font-size: 16px; font-weight: 800; color: var(--blue); }
+.hero-card small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--sub); }
+
+/* ===== 카테고리 아코디언 ===== */
+.cats { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.cat {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden;
+}
+.cat-sum {
+  list-style: none; cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 56px; padding: 14px 16px;
+  user-select: none;
+}
+.cat-sum::-webkit-details-marker { display: none; }
+.cat-sum::marker { content: ''; }
+.cat-ico { font-size: 20px; line-height: 1; flex-shrink: 0; }
+.cat-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 800; letter-spacing: -.2px; color: var(--ink); }
+.cat-n {
+  flex-shrink: 0; font-size: 12px; font-weight: 700; color: var(--blue-dark);
+  background: var(--blue-soft); border-radius: 999px; padding: 2px 8px;
+}
+.chev {
+  flex-shrink: 0; width: 9px; height: 9px; margin-right: 2px;
+  border-right: 2px solid var(--sub); border-bottom: 2px solid var(--sub);
+  transform: rotate(45deg); transition: transform .15s; margin-top: -4px;
+}
+.cat[open] .chev { transform: rotate(-135deg); margin-top: 4px; }
+.cat-body {
+  display: grid; grid-template-columns: 1fr; gap: 8px;
+  padding: 0 16px 16px; border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+/* ===== 링크 버튼 (최소 44px) ===== */
+.lnk {
+  display: flex; align-items: center; gap: 8px;
+  min-height: var(--btn-h); padding: 10px 14px;
+  text-decoration: none; border-radius: var(--radius-sm);
+  background: #FFFFFF; border: 1px solid var(--line);
+  color: var(--ink); font-size: 14px; font-weight: 700; letter-spacing: -.1px; line-height: 1.4;
+}
+.lnk:active { background: var(--blue-soft); }
+.lnk-t { flex: 1; min-width: 0; }
+.lnk-c {
+  flex-shrink: 0; font-size: 11px; font-weight: 800; letter-spacing: 0;
+  color: var(--sub); background: var(--bg); border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+}
+.lnk-ar { flex-shrink: 0; font-size: 14px; font-weight: 800; color: var(--blue); }
+.lnk-pro { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue-dark); }
+.lnk-pro .lnk-c { color: var(--blue-dark); background: #FFFFFF; }
+.lnk-pdf { background: #FFFFFF; border-color: var(--blue-line); }
+.lnk-pdf .lnk-c { color: var(--blue-dark); background: var(--blue-soft); }
+.lnk-sub .lnk-t { font-weight: 700; }
+
+/* ===== 카탈로그 PDF 한 줄 (보기 + 안내) ===== */
+.pdf-row { grid-column: 1 / -1; display: flex; gap: 8px; align-items: stretch; }
+.pdf-row .lnk-pdf { flex: 1; min-width: 0; }
+.pdf-hint {
+  grid-column: 1 / -1; margin: -2px 0 2px;
+  font-size: 11.5px; font-weight: 600; color: var(--sub); line-height: 1.5;
+}
+
+/* ===== 푸터 ===== */
+.foot {
+  margin-top: 28px; padding: 20px 0 8px; border-top: 1px solid var(--line);
+  text-align: center; font-size: 12px; color: var(--sub); line-height: 1.6;
+}
+.foot .foot-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+.foot p { margin: 4px 0 0; }
+
+/* ===== 하단 고정 카카오톡 상담 ===== */
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: #FFFFFF; border-top: 1px solid var(--line-2);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+.bar-in { max-width: 1040px; margin: 0 auto; }
+.kakao {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; max-width: 420px; margin: 0 auto;
+  min-height: 52px; padding: 0 16px;
+  background: #FEE500; color: #000000;
+  border-radius: 14px; text-decoration: none;
+  font-size: 16px; font-weight: 800; letter-spacing: -.2px;
+}
+.kakao:active { background: #F5DC00; }
+.kakao .k-ico { font-size: 17px; line-height: 1; }
+
+/* ===== PC (≥768px) : 최대 1040px 가운데 정렬 + 2~3열 ===== */
+@media (min-width: 768px) {
+  .hd-in { padding: 24px 24px 18px; }
+  .hd h1 { font-size: 28px; }
+  .brand-logo { width: 38px; height: 38px; }
+  .wrap { padding: 28px 24px 130px; }
+  .hero-main { padding: 28px; display: grid; grid-template-columns: 1fr auto; column-gap: 20px; align-items: center; }
+  .hero-main .kicker { grid-column: 1 / -1; justify-self: start; }
+  .hero-main .t { font-size: 24px; }
+  .hero-main .go { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; min-height: 48px; padding: 0 22px; }
+  .hero-main .d { font-size: 14px; }
+  .hero-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  .cat-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 16px 16px; }
+  .sec-head h2 { font-size: 20px; }
+  .kakao { max-width: 420px; }
+}
+@media (max-width: 359px) {
+  .hd h1 { font-size: 21px; }
+  .hero-main { padding: 16px; }
+  .hero-main .t { font-size: 18px; }
+  .cat-sum { padding: 12px; }
+  .cat-body { padding: 10px 12px 14px; }
+  .lnk { padding: 8px 10px; font-size: 13.5px; }
+  .lnk-c { display: none; }
+}
+
+/* ===== 브랜드 상표 표식 (2026-12-28) — 원본 비율 유지 · 재채색 없음 · 작은 상품 구분용 ===== */
+.bm-logo { display: inline-block; width: auto; height: 13px; vertical-align: -2px; object-fit: contain; }
+.clogo { display: inline-block; width: auto; object-fit: contain; vertical-align: -2px; }
+.hd .shop .bm-logo { height: 13px; margin-right: 5px; vertical-align: -1px; }
+
 </style>
 </head>
 <body>
-<div class="topline" aria-hidden="true"></div>
-<main class="card">
-  <div class="brand"><span class="brand-mark">코웨이 B픽</span><span class="brand-shop">대리점</span></div>
-  <span class="chip">코웨이 12월 프로모션 포털</span>
-  <h1>코웨이 12월 프로모션</h1>
-  <p class="desc">12월 코웨이 프로모션·카탈로그·체크포인트를 한눈에 확인하세요.</p>
-  <a id="open-link" class="btn" href="https://script.google.com/macros/s/AKfycbyAfFvio1DjO1QLKOpHFTej5PP3YCORV-lZNW6qQfSolliMcmNUqCI38gyduJvikYVl/exec">바로 열기</a>
-  <p class="note"><span class="spinner" aria-hidden="true"></span><span id="note-text">잠시 후 자동으로 이동합니다.</span></p>
-  <noscript><p class="note note-js">JavaScript가 꺼져 있어 자동으로 이동하지 않습니다. 위 ‘바로 열기’ 버튼을 눌러 주세요.</p></noscript>
-  <p class="foot">코웨이 B픽 대리점</p>
+
+<header class="hd">
+  <div class="hd-in">
+    <div class="hd-top">
+      <img class="brand-logo" src="data:image/webp;base64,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" width="36" height="36" alt="" />
+      <div class="shop"><img class="bm-logo" src="data:image/webp;base64,UklGRnAWAABXRUJQVlA4WAoAAAAQAAAAXQEATwAAQUxQSPQLAAAB8IZt27Kl2rZtV9ON3d3dBehtdzC6bcUObLGwdfSwRUf3GHZwc2N3d4GtdCh693bHce7ruh/nHfyMiAkQiwFNe74ZNyshYebgruXFS/2bxMav2vzr3/+2edW02Kb+4s4+sxMSZrYWfs8vU1NTv+wm/DYzExJm9RS3Vox5ZeTMhITJMYHiwqD3v7ureuOXSeXEevColIeqD/dMKCfsMrGrDmWqcda2GTG+Lqs6Yst1Ra8njahiy2dapjo+Wh7KqZ+uzrdrcCJWPVHHR2PslXnt89NqevXbMeXt+G9Qw+0V7JRarYbzKI0XXFHy8cklXVN9zgVln5tVxUaZdDXMasoona2eH4QwovLU8FyQlSqzzinz5HBfXuApNS7oZaNDgRrHYu9dUKu/dHFF5+1q99cOvCQ1LixP2KGmSYTaL9Q4wUL1n5VemODPWqpoW153BU8io56q9eS61poeVvsp9VgPzHQb1kPNm2PH1fwsLfxztZoxjLQLyq3AqlKAFJhFXVFXJtrx26zu/Jh0C9Am0B5gM9RTwXOsMblq+2JbyveQHmYdVzTbaJy69Vp9C6XPqlsPhVG+RVYi4Qo+g5KQTZywg+rGwYwZmI7m9FH4iMkX6t6iQbT6j9W9aVUZo5HLyCBEY5CbyGBKzTR15zxCS8JTX8oxbLnBz+rq4aQWeermJ7UITRBFPoYSAR9F6zBa5Kpb4zG5g+lMRl3Fu3rw3a8ub0Hp8FLdnd8Ak+dII+AMdAJoieQLsfNLde9QbBqhKJywGnvh5/Tnver22z6E5kXq9owq2D8g75oF/Bv0bz5mQ5HdhFb/rC7+186Qfz6mK7G/5GNJ4vyDun8cVjlf3X83FFqELDfrrnhns4+QmViNPHV1URVEphK0LDRI8SinoeqFV7AD6o1JUA9kn9liwnyzFKQj5H9bXb4b8nlM2AjtxW6LY9lCb9ByyDD1zs5IKPLY7DAh1SwH8YfWqOv7IDKEoLWACopPc/pZyVcT417r1OPNuDl7OQFAeD7r8NyRsZ0GjZhzmHUHkauAhpn4KPGFURkFzwjaTbn5n8QNiu4x89cCyg1IrhN+AuYSSjm0VmrBkvpi6NNtM5Yj4IdKvT+1jHguM/U+RccgG5GOJjEMbWvSFfkEuk259q547necoO9BAwnazOwe9rs4nmLkxQcKWu1HZBVQUZnp7wv6/n1Gti8wGBlnMpsy3WQK8joyWom5I8V8BiENktOEVKOuivd26KDEh7WE2equUW4pYCnjeJjgkacJOhiohWw0SabsNtmKVAJ8Mwh5DQUdi2k7KIqgXUy+x56K43eES6WEG/CtSbSA2YQdPsL020c4A0g+cMqkiPLM5DzwRMDRiuc1EHwz9ikkewnnDMIUT3SIUPxZJaG//dDpflMBYxW/7ifcwDRM6wE7gCKDlsptYqDgT0g6oZ8QI4ugDKwxQV/1NIFQ1eEdwkCx+cG23Kcp7/kIugV7WU/YzQjxwAxAq3maTBrvqQ4yAeih+FahLoC0HiTfEG57uoKliOMP2I/ihdnYTOEvxg4C0cgAT9tJP3t6A2kFJGE5wZzK2DisCkFHOLVU/E2nAqyxFzRV+GWIhVKY+pv5IQme8knZnhIRAfOweCGfgH7G5FPCEx+HdViej0N9hfeLF47GlovN9Vg7MzkD/OKhgbJredgJHAJiFM7wZc2FLhJKEnTaf/MvxD4RxyFYrDdsxapbaY5NBD4GbnqIow33cB9YBiRg84XdFyoiyHxCQZiIvK94Q6c1WIQ3XIIeid1CaAvwOqB+Tt/TvnIKUbAvkIxVpVWEtCQhMBvTpSJyBDslzsnQZfHGF9BXlnZCB4AKSAunTNojpw5IBFAEnRQ+1pQg4wkvy0htxUd4uAN95g2RCg+1FA/dA+QJMNihuvIrOYwGbol5CYUXWMiDujHkPqbrZDn2IsCDwlO9oQHWxdIgSJEfgA8dPrDwlsMaYAvQCutnIQ16k/IOQetmYUlCG+oNjbCWltpjwcBEIMUhyWyr2XqHo8Aw4BWsgoXz0FiKXCbcVbwdb+D/CDUt1cCqAC2BHIc0szpm1x2eAfWBd6AisXgVmsDpTSDeEF5nb2iAlbcUgTUGBNDSIlJGja/IHSONFJHKal4o4GDoho2n0ESOHHXBFIMiqLU3VMPqWaqG1UUOAV1E5HWzNZJkNkhE+gB7bR214KvwBFJrF0QaZEMx3lAOi7bUGquELAMmi8gXZm/KYLOPRWQWMBd5C0qxUN0tss3az2J4D4r1hlAs1lJfLALpC2wRkStmFaWm2XkR+QHojAyEjlno7pp61rqbHIFGeINgUyxNwASNAM6KRKjxQxHJNNJgkWtAANIdumZhsWskydIDMf0O+tQrrkO/W/oNug7JLTMV6Wf2jYj8YtZTRM0vCNocemrhhHsqWJpvtAS67hW7oQJL+dBObAtQR1aajRKRiWZLpSnwBRQJaSgtWPF4mqyyU8noDUjresMSSBtbaazwQmw48KqcNqsvIs3Njsp7wNuQFEGdaXGET3nhhTb2iXFNbL039MfWWFmD9cYaAIsC1bhA/nuRkfqtAqpgZ6HZtKuEHTyZZeNVMymANNwLymIaaaGE4iUxKTTb3tVsh0OyWcx+syzBv4CusqKVeNmC/1NetoA/Yeu9QK5jCy0sxs4LcZ9Z+iKzeIe5ZglZZr8Q3oW0MekkQ315Moq3GnkX055esALTJrQWii9kJJihbR06maGTCZWwXzlDlNrZgqTR6iBhhCfh7osm3PYnBaURWjK62BBHPxttCHIF0p6M0lmchTZeYx0T+HtMT4dYCtiwApI0THf5UPySFb8mzEALB53kpAVhLsOyqmCBl5R7xIacIw3GOhP0UqSV1mmq8dA0gp4MJ5Q4p8Q4ilzkJXpYxTtKaYLprQjE/6CyK9royinyx+QcQR9GW1iq/70cEsHQ9D7Qqw+UWBjEWcPr7qE/bwVFDmB6v4FZw5tKX2xDUikbhNiFobqU5DvmnjqOR2Q+Q3VfG6OoVKVOFO47vCAPkbwBnN4EfT4n1FPZuWoxy0ozSiuGJFP0ylA/rNb8bPV4BArIoKgWbJ/Rq5ZP7X6zdhcp966Qq9LOi+frtJIcOUlQLfp5yt9F9x0yPVntTrQhPxGuCLXqS4rq83WD25bwUDVm+rYcNYakP8l+DEsyWZ8abGClCTmK4tbCSBvRhPEcmUZyLLyQmno+W/ECTNZ5RaLQf2W9avAu60uW/OQ9utbGYkIoSfZZoP9I8L3gBanCn8oqZVCVNYoWkeE9Wt/CE+w7YQffdF0sQSpkue5OqIX2pHQxzSQ1okl3L/qO11fxzjSpet9l6UJtWeSynFpi0Ye01egHznOxuNh7NJC2DUsXi2Wuuas9R5rnuephTbF6lDPEKI6zz4akuOYI1pRVRvHZNiTisJsShV3/sYuulRe7H1CyA4xCCimvWfHb45KP5XOoA2sGoZwVkc3u2ST8sudckxwktjMZ08V8PuOBWP7KFUNFQjKQUFYatltsv/vIJVvEpn+SS5aK/TmE7AAg7Blhoi2ZaS83SkSkOzBDyB0V729NfGc/d0H2K2K5xSkX7KwhLvQ7Br3sJGgvbL/Y73bT0saS4phodEfY32KZ4sawxOe2vggV+732Wfq2mbgz8CzSWfC+yDE/F4iMz7Hwaw3x/InB3jKsMMWXu0IkLG6vhcKlJcWdtRdeo52ILyuujdhjdK+jMHs+NNoWLO4MnJNFOhclxpOcng0T+lhCDZeIiF+PebtyCWeWdhI31x3zTTp0cc375cTdnS94yIgT9vgsD6eixMWtF55DinZNbCBoqdfW7FgxMED4l7CD4vKIZrFTlq39bldqampqytpx7QPECwObvzZj9ebfkn/dtGJqn/o+4o3B1VpHt60VLjYjarWLblU1SNxecsCi3ampqanb1s8f82or8cIWir/rtmLODdhzn+Ik/+fYGilOHqJ482Kl49gFKU6uofiYYqWVhNDipD9kYN9IcXKM4jHFSp9h6X8oVnqATZPi5PIK5wcXK8Vgs6VYuSN0yqd4qSJyM0KKmX8wOxUuxc5rDB6OkOLoRitPvVRN29ZPrANWUDggVgoAANAuAJ0BKl4BUAA+PRiKQ6IhoRdJdkQgA8S2N2/qA/QD+AYoBpDUAfgB+gH8A0AD+AQIB+AFo4zl8v/Krtwpy85/H3+x/sB83HAvRn2P7w/1/9ePjBvdP6r6aHg/5Z/gv7N+Q3aJ/gHqAfpH/xP8n/muwB/BPQB+2//S/uHu7/0f+9fwD3Afq/+vf+k+QD+Sf5f/0eyP/qvYC/sX/M/////+AD+Wf2//3+yB/s/2Y/83yD/zL/a/uF8CH9D/xn///43/g+AD/0eoB/2vUA9Xfrn/YPwA/QD7o8gPwA/QDS/z2RzJg+rjTCtPOTi9YZd2KCgzvct6F48l7z0uz8iZHBXGm0revcKafZieATDUyDIVg4KEL9vdmLJRm+kkh5OoQydQuJx2NmK9sL5ZSglEJZ6JPsylVy8P4Qh4vTmd+YUcApaYRuQAcvylE4vPm3cB7Dd6YtXvI9jCFN+ZRl+xYN3yiAl9QOKxkHWxYqPeU6J/fCnFZ3DXK/P3HBGPO6AAAP7wJkef6Wvv1S7JqR0i5TLQ5wt+ExSEdyieUXFA/RWM3hGEnL/6R/vFYDQIS3Da+V8BL2PwoIm2IDrvQzQgy0W6U2a2AfdJuqdlq8KUjI78QB3BFBCiBRHaxUOKoyqTcLjkF/7lECGOLaiyDrQVJy1ycTbuuc/kiMfGO5LPWZkbl0xH3GRFcNXd9xPMbWEZugslaks+Z+o2j6y9+TKh+d8fv8o0RoqmHLDSEGMXg+Zg5pl636n9T0ty5fWhYD+1nJGMDyf3V3Gs0Sxo/nfFfDW42fTjmDTAtylqaZqEJdVh/MN8TGy9xc4L0DpZVmLVjeadNNue4TTk5LhSmcRKb+7ePhUuhhUCKnobBUNDYa7wAEBpJCMHgXkjjpgZelhRsOVrs/6ZDmqm/r/HJfb3zZtGi63fkHhkmT+1bjviCdIz46MDdRj4ypfHmYel83f3IMcx/WBcTleneARD7vTvgMYfC53BV/n+86RjjGTJRMfRWxmolcrnhjKtIg1kKTykmVvanpI7eCZlVONDpSAjffKJKMbWF11uX9o7zPS8oL1Xd6MAaZ3P6liaFrLx3WUVovXKKDHNy/rUjDFfmzSAJp0stHxnz66xKm+PItuTJUHOA1wnBeK2CSCb4hvpaleLx9HibSWYbqjsZv1bPHnRErdhuJ+3y+2uevTp+zKV/bEq6DmEWe3niaVUpuXbJ4GTttBAFWShZ/Ee26k1uicimfqsDa/rxGbpcobH5CYZ1QxPFlqSg5NIfznwa+/6IlIDr6pXDJUYwh+xTdK4ng/0anqjWHLUN7co45Mo6AC+0x9D2jlimoryzjDj7L98e6+6f3z33QDK3wicKCVk43sbhMZDplcO4au36xtTj5r+uadxvJp/gscAz1+wiG/n7eyG/eHsmwL6ty6OvKjW/jcuVKa1P2j3BpSyoDhC+eWXfN3ctEVwh+UmpTWixHxfiOb7j9GPNO9972rYxXsDt63EuOMHhDSWqt0MzCN2qILWn+i2v2FuaZl8FcDjAr4C57Iw7+3HdXneh9w7+Uene6fxuLQJGH4p4C16SQfA6bUCXkydlHYKF41XYhn1rdbYUIo4tkunuoA958aO38tt7EtZhFZyOx9vZDteESgUrW+31hKkdFDE7tlmCQ/5FzTfbGNi0D9PtWGzGhw7YdvvgWIn2colw7l9twh2y06xBXLGwJ2dJC6hP4AeewQInlRbzX1lsbAeSzSy9vsMYbP69HS3gteiNucUAF8Z4zUyNEgNHq3VEiCBB8AjUpRhbeGd9GS+TK4BBBdJA9VC4t4E+w8C1Udyvo/bfJgLlmaORotjyT/+H4ldff9txeK3I8KqHixO2nUVlhwbeJKzDeWpeIYwMl08Hbe8DKfJMJaJJsiCGYPGV+4JUsm6Q4v1OyWwFZho+9f8AyJfAjs4mdyRvTKb+7ePhUt3NK6dSGArNsXICa+rf6l4XyBvHULGnVyFtxV6qP9WTzC04z2LsrsmJsBeyHrg2WrHhuy8GtkbURvGmjyXgJNOJdsdUzbDtv+K92nqt03iRakhz+1ZWWQeBvseMnOC6p/gOkLF8RyvsgBgW848lwtIOlbaM4IGdlTqzIvICw5dD9EBsXJfYonAFOaKrSPxNNmKXACJ3BF9MXxFYyf2T7Y7HWHT/NCx8vZb/X1fAvBJwPn4VRXW9DeT0ZR33AjXYgg4BgMBbvGiTdkdhMqSDW+g5QY/npsnJpUrhhf//Vl/wL7aab4Y1UzzUnoCpk2qkUh9h2Nns1LCQu/nJrYhj3wT0HNTEZVo7QDS6p9F82QJRT07onN8ijX1rm6cE7ApqSNJEaM3OhBo2awNeJvKCiDv9gIcxU3V9XzGqPLMhVF2/LpIm4uxJOcxuDP6/YLwQIQ6micFxoUy02jVzHwwfmsJwJlG1jf9BEeMgKSeQFSza6ihI9pW+tlLpwgZkE6j+1HmT4m8WUT/dQQm8C0+R9Fo1rL396/RwLQFM7XsjQVqGyEQu9HosXlKRX6WUQjQZP7LTYpkhW7oR7m8Y9MmrmVXPK6suP/tAmSQfNqsufc6Sz3949OoV2Ncuw6R5R3aEg4siowPa4glJctjxFE9U4PS1kPnSwGPJ+5XSNmBz6eufAcz6lEOUgGlS7UEZ2cCkngSJIGd1e8DNrSNdeIfKPCncsqzs4usoRKj9XL1rNOJPOvs5xZdKhXM2vBNJ7h2/OVXXFA639J/1AVCVD7aXRNv/XOEo8YcCgfn0hcDxD82HwD10G9T3dDNc4KMEFurmNh3QIIVLjB+CCQLF5NdkOFZX5GcsR5WyJkBtj/ighBEqWw144ztvYQuDoX0kw07aTPLgz81koKVxdFMVfgP5ZU9TYIufDTLG12WpyzuSxFkKbQWXNjIUpulBwRAjoO0Tprl4UqPONzlpRYl4ktt2yPnIpEVQeB+TSXOOGcvLwBihTHiPpd7f+lh2j5dfGz4lxdBKgxr5MLnzl/r6K17yxe/HnwUyC5FKGH20shZg8dCIjt/Gnd5qQ7ndIa362P6nTs8AB1c1rdjE8IuC3+6CxzjB1ICa/Ekfh9jt679VIxhoUPE33924WVuhUwpuGYB9rDcC7BXdZAeMKUTZqkV/2Kp80Vx7B9vN4XUVgbYsetdigDPIe9ow35n5YhQGk/MsZAXxYI21RfAiAaaAiIOzzLpf14xiKJ8o68cbeLFfnCvEje0AoI/Br8iLYpAZ5LDf8aJRCXyYpPseOqO6Br/8mtHuZ9jiEs7/72oqBobQCRZ/8YbDNOIl/GNOkEc0UdN4pYlKwycR1o5F99B65sOe9CboDV0p62qNoxv7eYzIYm0XTD9s2F2jElF6sxAe4gyzYGfsj1kz+TU84mMWyzdKVkiBjVudLhHgdu7dvHXvh8SMf+sAhwuItezAAAAAAAAAAAAAAAAAACYzJ7Azfr3OMFFkxJz+2pa0kZp1998au0DljxkJ119dTBbtIOy8pNjfJtoKDHAqJf2VySYdpJ5SKEnkU8Uzt1Yr1BSOb6EqezrZAAAAA==" alt="COWAY" />코웨이 B픽 대리점</div>
+    </div>
+    <div class="titlerow">
+      <h1>26년 12월 프로모션</h1>
+      <span class="ver">26.12VER</span>
+    </div>
+    <p class="hd-sub">12월 코웨이 프로모션과 카탈로그를 카테고리별로 한눈에 확인하세요.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== 맨 위 강조 구역 ===== -->
+  <section class="sec" aria-label="주요 안내">
+    <div class="sec-head">
+      <h2>먼저 확인해 주세요</h2>
+      <p>이번 달 추천 제품과 렌탈 이용에 꼭 필요한 안내입니다.</p>
+    </div>
+
+    <a class="hero-main" href="http://pf.kakao.com/_rxaiYn/115491735" target="_blank" rel="noopener noreferrer" aria-label="26년 12월 코웨이 베스트 추천 제품 (새 창)">
+      <span class="kicker">BEST</span>
+      <span class="t">📢 26년 12월 코웨이 베스트 추천 제품</span>
+      <span class="d">이번 달 가장 많이 찾는 코웨이 제품을 먼저 확인해 보세요.</span>
+      <span class="go">바로 보기 <span aria-hidden="true">→</span></span>
+    </a>
+
+    <div class="hero-grid">
+      <a class="hero-card" href="http://pf.kakao.com/_rxaiYn/115110479" target="_blank" rel="noopener noreferrer" aria-label="렌탈서비스 이해 (새 창)">
+        <span>🔔 렌탈서비스 이해</span>
+        <span class="ar" aria-hidden="true">→</span>
+      </a>
+      <a class="hero-card" href="http://pf.kakao.com/_rxaiYn/115110414" target="_blank" rel="noopener noreferrer" aria-label="렌탈 계약 후 다시 확인해주세요 (새 창)">
+        <span>⭐ 렌탈 계약 후 다시 확인해주세요</span>
+        <span class="ar" aria-hidden="true">→</span>
+      </a>
+      <a class="hero-card" href="http://pf.kakao.com/_rxaiYn/114474913" target="_blank" rel="noopener noreferrer" aria-label="코웨이 리퍼브 특가 렌탈 상품, 재고에 따라 운영 (새 창)">
+        <span>🎫 코웨이 리퍼브 특가 렌탈 상품<small>재고에 따라 운영</small></span>
+        <span class="ar" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ===== 카테고리별 카드 ===== -->
+  <section class="sec" aria-label="카테고리별 프로모션">
+    <div class="sec-head">
+      <h2>카테고리별 프로모션</h2>
+      <p>카테고리를 누르면 프로모션 · 카탈로그 보기 버튼이 열려요. 카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기.</p>
+    </div>
+
+    <div class="cats">
+
+      <!-- 💧 정수기 -->
+      <details class="cat" id="cat-purifier" open>
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">💧</span>
+          <span class="cat-name">정수기</span>
+          <span class="cat-n">6개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110305" target="_blank" rel="noopener noreferrer" aria-label="정수기 선택 시 체크포인트 (새 창)">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491362" target="_blank" rel="noopener noreferrer" aria-label="정수기 전체 프로모션 (새 창)">
+            <span class="lnk-t">전체 프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1g_txW3V0jfTZkfMW7LNh4WPIU_XrX69F/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="정수기 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491430" target="_blank" rel="noopener noreferrer" aria-label="정수기 가정용 직수형 프로모션 (새 창)">
+            <span class="lnk-t">가정용 직수형</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491443" target="_blank" rel="noopener noreferrer" aria-label="정수기 가정용 얼음 프로모션 (새 창)">
+            <span class="lnk-t">가정용 얼음</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491464" target="_blank" rel="noopener noreferrer" aria-label="정수기 업소용 프로모션 (새 창)">
+            <span class="lnk-t">업소용</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </details>
+
+      <!-- 🌀 공기청정기 -->
+      <details class="cat" id="cat-aircleaner">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🌀</span>
+          <span class="cat-name">공기청정기</span>
+          <span class="cat-n">6개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110333" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 선택 시 체크포인트 (새 창)">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491488" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 전체 프로모션 (새 창)">
+            <span class="lnk-t">전체 프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/11it_DflX2GKdxnePUEmBFxcG4m9ZIZmr/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491519" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 10~20평형 프로모션 (새 창)">
+            <span class="lnk-t">10~20평형</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491546" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 21~40평형 프로모션 (새 창)">
+            <span class="lnk-t">21~40평형</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491566" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 온풍·가습·제습 프로모션 (새 창)">
+            <span class="lnk-t">온풍·가습·제습</span><span class="lnk-c">세부</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </details>
+
+      <!-- 🧊 벽걸이 에어컨 -->
+      <details class="cat" id="cat-aircon">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🧊</span>
+          <span class="cat-name">벽걸이 에어컨</span>
+          <span class="cat-n">2개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491578" target="_blank" rel="noopener noreferrer" aria-label="벽걸이 에어컨 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1g5TdoCe3YIZR56128YixLMa39Sm5_I0q/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="벽걸이 에어컨 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 🚽 비데 -->
+      <details class="cat" id="cat-bidet">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🚽</span>
+          <span class="cat-name">비데</span>
+          <span class="cat-n">3개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110351" target="_blank" rel="noopener noreferrer" aria-label="비데 선택 시 체크포인트 (새 창)">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491600" target="_blank" rel="noopener noreferrer" aria-label="비데 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/13FSmhssd5W9yugPSUdjbwFl0CGFc-Oux/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="비데 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- ♻️ 음식물처리기 -->
+      <details class="cat" id="cat-food">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">♻️</span>
+          <span class="cat-name">음식물처리기</span>
+          <span class="cat-n">2개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491614" target="_blank" rel="noopener noreferrer" aria-label="음식물처리기 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1JrEdMF7dULf2s_3U21w6Z9PNAtp6VmR2/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="음식물처리기 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 🛌 매트리스 -->
+      <details class="cat" id="cat-mattress">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🛌</span>
+          <span class="cat-name">매트리스</span>
+          <span class="cat-n">3개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110370" target="_blank" rel="noopener noreferrer" aria-label="매트리스 선택 시 체크포인트 (새 창)">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491634" target="_blank" rel="noopener noreferrer" aria-label="매트리스 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1TTh6b2Rgs3sSMwrzIHbBIVhsgcgJnprR/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="매트리스 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 💆 안마의자 -->
+      <details class="cat" id="cat-massage">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">💆</span>
+          <span class="cat-name">안마의자</span>
+          <span class="cat-n">2개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491662" target="_blank" rel="noopener noreferrer" aria-label="안마의자 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/125H4AkCTqr4NMsEZ0FSSvvUPYRR1ivFg/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="안마의자 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 🏥 의료기기 -->
+      <details class="cat" id="cat-medical">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🏥</span>
+          <span class="cat-name">의료기기</span>
+          <span class="cat-n">2개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491691" target="_blank" rel="noopener noreferrer" aria-label="의료기기 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1cfLJhNhYpO8x5UrYtaRAsUO7_3KwWWZM/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="의료기기 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 🦿 웨어러블 보행보조기 -->
+      <details class="cat" id="cat-wearable">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">🦿</span>
+          <span class="cat-name">웨어러블 보행보조기</span>
+          <span class="cat-n">2개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491722" target="_blank" rel="noopener noreferrer" aria-label="웨어러블 보행보조기 프로모션 (새 창)">
+            <span class="lnk-t">프로모션</span><span class="lnk-c">프로모션</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1SreTxCXVFNmep1M5Wdxwl4uKC1NTdPw5/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="웨어러블 보행보조기 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+      <!-- 💳 제휴카드 -->
+      <details class="cat" id="cat-card">
+        <summary class="cat-sum">
+          <span class="cat-ico" aria-hidden="true">💳</span>
+          <span class="cat-name">제휴카드</span>
+          <span class="cat-n">3개</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="cat-body">
+          <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/115491745" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 안내 (새 창)">
+            <span class="lnk-t">제휴카드 안내</span><span class="lnk-c">안내</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <a class="lnk lnk-sub" href="http://pf.kakao.com/_rxaiYn/115491750" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 상세 (새 창)">
+            <span class="lnk-t">제휴카드 상세</span><span class="lnk-c">상세</span><span class="lnk-ar" aria-hidden="true">→</span>
+          </a>
+          <div class="pdf-row">
+            <a class="lnk lnk-pdf" href="https://drive.google.com/file/d/1YtkzKcJVmN_czAtWA1YF0fpq5k6YcLzV/view?usp=drive_link" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 카탈로그 PDF 보기 (새 창)">
+              <span class="lnk-t">카탈로그 보기</span><span class="lnk-c">PDF</span><span class="lnk-ar" aria-hidden="true">→</span>
+            </a>
+          </div>
+          <p class="pdf-hint">카탈로그가 안 열리면 오른쪽 위 ⋮ → 다른 브라우저로 열기</p>
+        </div>
+      </details>
+
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot-name"><img class="bm-logo" src="data:image/webp;base64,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" alt="COWAY" /> 코웨이 B픽 대리점 · 대표 복헌수</div>
+    <p>26년 12월 코웨이 프로모션 안내 · 26.12VER</p>
+    <p>프로모션 내용은 회사 및 대리점 사정에 따라 변경·종료될 수 있습니다.<br>자세한 조건은 카카오톡 상담으로 확인해 주세요.</p>
+  </footer>
+
 </main>
-<script>
-(function () {
-  var target = "https://script.google.com/macros/s/AKfycbyAfFvio1DjO1QLKOpHFTej5PP3YCORV-lZNW6qQfSolliMcmNUqCI38gyduJvikYVl/exec";
-  var url = target;
-  if (window.location.search) { url += window.location.search; }
-  if (window.location.hash) { url += window.location.hash; }
-  var link = document.getElementById("open-link");
-  if (link) { link.setAttribute("href", url); }
-  window.location.replace(url);
-  window.setTimeout(function () {
-    var note = document.getElementById("note-text");
-    if (note) { note.textContent = "자동 이동이 지연되면 위 버튼을 눌러 주세요."; }
-  }, 3500);
-})();
-</script>
+
+<!-- ===== 하단 고정 카카오톡 상담 ===== -->
+<div class="bar">
+  <div class="bar-in">
+    <a class="kakao" href="http://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 상담 (새 창)">
+      <span class="k-ico" aria-hidden="true">💬</span> 카카오톡 상담
+    </a>
+  </div>
+</div>
+
 </body>
 </html>
