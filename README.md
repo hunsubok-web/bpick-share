@@ -24,6 +24,17 @@ B픽(다쏜다 B픽통신점 · 코웨이 B픽 대리점)의 고객용 안내 �
 | `/coway/` | 코웨이 12월 프로모션 · 코웨이 B픽 대리점 | 코웨이 12월 프로모션 포털 |
 | `/coway-photo/` | 코웨이 12월 프로모션 포스터 · 코웨이 B픽 대리점 | 코웨이 12월 프로모션 사진 페이지 |
 
+### 랜딩페이지 (`landing/`, 2026-12-28 추가 · 26.12.28VER 시안)
+
+리다이렉트가 아니라 그 자체로 열리는 고객용 랜딩 시안 4종입니다(사진·로고 data URI 내장 · 단독 HTML).
+
+| 경로 | 내용 |
+|---|---|
+| `/landing/coway/` | 코웨이 렌탈 랜딩 — 정수기·얼음정수기·공기청정기·비데·매트리스 |
+| `/landing/mobile/` | 휴대폰 상담 랜딩 — 기계값 0원 +@ 11건 · 통신사 필터 · 기종 12종 |
+| `/landing/internet/` | 인터넷·TV 상담 랜딩 — 통신사 9곳 · 가정용·알뜰·소호 |
+| `/landing/integrated/` | B픽 통합 상담 랜딩 — 코웨이·인터넷·TV·휴대폰 탭 전환 |
+
 ## 구조
 
 ```
@@ -33,6 +44,7 @@ internet/index.html     인터넷·TV 고객 견적 페이지 리다이렉트
 coway/index.html        코웨이 12월 프로모션 포털 리다이렉트
 coway-photo/index.html  코웨이 12월 프로모션 사진 페이지 리다이렉트
 assets/og-*.png         1200×630 OG 썸네일 5장
+landing/*/index.html    고객용 랜딩 4종 (coway · mobile · internet · integrated)
 .nojekyll               GitHub Pages 정적 서빙
 ```
 
