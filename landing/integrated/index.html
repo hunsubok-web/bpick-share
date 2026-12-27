@@ -376,8 +376,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
 .summary dt { flex: none; width: 76px; margin: 0; color: var(--bf-text-sub); font-weight: 700; }
 .summary dd { margin: 0; min-width: 0; color: var(--bf-navy); font-weight: 700; }
 .preview-note { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--bf-gold-soft); border: 1px solid var(--bf-gold-line); font-size: 12.5px; line-height: 1.55; color: var(--bf-navy); font-weight: 600; }
-.modal-actions { display: flex; gap: 8px; margin-top: 16px; }
-.modal-actions .btn { flex: 1; }
+.modal-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.modal-actions .btn { width: 100%; }
 
 /* ---------- 반응형 ---------- */
 @media (max-width: 1020px) {
@@ -424,7 +424,7 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 8px;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #FFFFFF; border-top: 1px solid var(--bf-line-strong);
   }
-  .mbar .btn { flex: 1; min-height: 48px; font-size: 15px; }
+  .mbar .btn { flex: 1 1 0; min-width: 0; min-height: 48px; font-size: 13.5px; padding: 0 8px; }
   .wrap { padding: 0 16px; }
   .tab { padding: 0 15px; font-size: 13.5px; }
   .promo-card .v { font-size: 15px; }
@@ -456,7 +456,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
       <a href="#faq">자주 묻는 질문</a>
     </nav>
     <div class="topact">
-      <a class="btn btn-kakao" href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">카톡 상담</a>
+      <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 카톡</a>
+      <a class="btn btn-kakao" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">통신 카톡</a>
       <a class="btn btn-primary" href="#consult">무료 상담</a>
     </div>
   </div>
@@ -476,7 +477,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
       </ul>
       <div class="hero-cta">
         <a class="btn btn-primary btn-lg" href="#consult">무료 상담 신청하기</a>
-        <a class="btn btn-kakao btn-lg" href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">카카오톡 상담</a>
+        <a class="btn btn-kakao btn-lg" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 카카오톡 상담</a>
+        <a class="btn btn-kakao btn-lg" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">인터넷·TV·휴대폰 카카오톡 상담</a>
       </div>
       <p class="hero-note">상담·견적 무료 · <span class="hero-tel-item">코웨이 <a class="hero-tel" href="tel:01088172515">010-8817-2515</a></span> · <span class="hero-tel-item">인터넷·TV·휴대폰 <a class="hero-tel" href="tel:01049521064">010-4952-1064</a></span></p>
     </div>
@@ -535,7 +537,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
             </a>
           </div>
           <div class="side-kakao">
-            <a class="btn btn-kakao btn-block" href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">카카오톡으로 바로 상담하기</a>
+            <a class="btn btn-kakao btn-block" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 카카오톡 상담</a>
+            <a class="btn btn-kakao btn-block" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">인터넷·TV·휴대폰 카카오톡 상담</a>
             <small>카카오톡 채널에서도 상담을 받을 수 있습니다.</small>
           </div>
         </aside>
@@ -763,8 +766,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
     <p class="biz">충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원) · 통신판매업신고번호 제 2026-충남천안-1723 호<br>사전승낙서 발급 진행 중 · 발급 후 반영 예정</p>
     <div class="foot-links">
       <a href="https://bpick.cowaymall.co.kr" target="_blank" rel="noopener noreferrer">코웨이 공식몰</a>
-      <a href="http://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 B픽 대리점 카카오톡 채널</a>
-      <a href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">B픽통신점 카카오톡 채널</a>
+      <a href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 B픽 대리점 카카오톡 채널</a>
+      <a href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">B픽통신점 카카오톡 채널</a>
     </div>
     <p>표시된 요금·사은품·프로모션은 각 사에서 공개한 기준의 안내용 정보이며, 가입 시점·지역·상품·약정·재고 및 고객 조건에 따라 달라질 수 있습니다. 실제 적용 조건은 상담 시 최신 기준으로 다시 확인해 주세요.</p>
     <p class="fine">본 페이지는 시안(미리보기)이며, 실제 상담 접수는 배포 후 연결됩니다.</p>
@@ -773,7 +776,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
 
 <!-- 모바일 하단 고정 바 -->
 <div class="mbar" aria-label="빠른 상담">
-  <a class="btn btn-kakao" href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">카톡 상담</a>
+  <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 카톡</a>
+  <a class="btn btn-kakao" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">통신 카톡</a>
   <a class="btn btn-primary" href="#consult">무료 상담 신청</a>
 </div>
 
@@ -786,7 +790,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
     <div class="preview-note" id="doneNote">시안 미리보기 모드입니다. 지금은 실제 접수로 전송되지 않습니다.</div>
     <div class="modal-actions">
       <button class="btn btn-primary" type="button" id="doneClose">확인</button>
-      <a class="btn btn-kakao" href="http://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">카톡으로 상담</a>
+      <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer">코웨이 카카오톡 상담</a>
+      <a class="btn btn-kakao" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer">인터넷·TV·휴대폰 카카오톡 상담</a>
     </div>
   </div>
 </div>
@@ -962,7 +967,8 @@ details.faq-item[open] summary { color: var(--bf-blue-hover); }
       rows: { SKT: ['2,610,000원', '2,700,000원'], KT: ['2,410,000원', '2,440,000원'], 'LG U+': ['2,530,000원', '2,550,000원'] } }
   ];
   var CARRIERS = ['SKT', 'KT', 'LG U+'];
-  var KAKAO_URL = 'http://pf.kakao.com/_TxfqQn';
+  var KAKAO_URL = 'https://pf.kakao.com/_TxfqQn';
+  var KAKAO_URL_COWAY = 'https://pf.kakao.com/_rxaiYn';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
