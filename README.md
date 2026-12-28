@@ -5,7 +5,7 @@ B픽(다쏜다 B픽통신점 · 코웨이 B픽 대리점)의 **고객용 페이�
 이제 고객용 4종(`mobile`·`internet`·`coway`·`coway-photo`)과 랜딩 4종(`landing/*`)은
 **리다이렉트 없이 GitHub Pages에서 바로 열립니다** (구글 Apps Script 안내 바 없음).
 
-- 사이트 주소: https://hunsubok-web.github.io/bpick-share/
+- 사이트 주소: https://bpickmall.co.kr/
 - 랜딩 4종 상담 접수는 GitHub Pages에서 Apps Script `B픽 고객 랜딩 상담` `doPost(JSON)`으로 전송합니다
   (접수 시트 저장 + 담당자 메일 알림). `/exec` 주소는 공개(익명) 상담 접수 전용 엔드포인트입니다.
 - 고객용 인터넷·TV / 휴대폰 페이지는 **공개 고객 응답 스냅샷**을 HTML 안에 내장해 바로 그립니다.
@@ -62,7 +62,7 @@ assets/og-*.png         1200×630 OG 썸네일 5장
 
 1. 고객용 페이지 원본(Apps Script 소스)은 각 사업 폴더에서 고치고, 이 저장소의 해당 `index.html`에 반영합니다.
    (`_build/` 는 로컬 작업용, 저장소에 올리지 않음)
-2. `main` 브랜치에 커밋·푸시 → 1~2분 뒤 https://hunsubok-web.github.io/bpick-share/ 반영
+2. `main` 브랜치에 커밋·푸시 → 1~2분 뒤 https://bpickmall.co.kr/ 반영
 3. 카카오톡은 미리보기를 한동안 캐시합니다. 문구·이미지를 바꿨는데 예전 모습이 보이면
    새 주소로 공유하거나 Kakao Developers 의 OG 캐시 초기화 도구(https://developers.kakao.com/tool/clear/og)로 비웁니다.
 4. 정적 스냅샷(`internet/`·`mobile/`)은 기준일이 지나면 최신 공개 고객 응답으로 다시 내장해야 합니다.
