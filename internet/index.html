@@ -40,6 +40,7 @@
      · V1.12는 CSS 값만 변경 — 로직·데이터·계산·문구·기능·마크업 무변경
      · V1.13: PC 견적 화면에서 우측 하단 플로팅 카톡 버튼과 하단 파란 CTA 버튼이 겹치지 않도록 내용 오른쪽에 안전 여백(--k-lane) 추가(PC 미디어쿼리만 · 모바일 무변경)
      · V1.13.1: 헤더에 B픽 원형 로고(검정+골드 160px WebP data URI · 36px · PC 38px · border-radius 50%) + <head> 파비콘(64px PNG data URI) 추가(헤더 마크업·CSS만 · 로직·계산·문구 무변경)
+     · V1.13.2: SK B tv POP '요즘우리집결합 (B tv pop)' 광랜 계열/기가 계열 행이 속도에 맞게 결합할인에 적용되도록 combineSpeedFits 수정(계산 로직만 · 화면·문구·로고 무변경)
      ========================================================= */
   :root {
     color-scheme: light;
@@ -2352,6 +2353,9 @@ function combineSpeedFits(carrier, want, label) {
     if (/기가\s*계열/.test(s)) return want >= 500;
   }
   if (ck === 'SKBtvPOP') {
+    // V1.13.2 — 요즘우리집결합 (B tv pop) '광랜 계열'/'기가 계열' 행도 속도에 맞게 적용
+    if (/광랜\s*계열/.test(s)) return want === 100;
+    if (/기가\s*계열/.test(s)) return want >= 500;
     if (/광랜\s*\(100M\)/i.test(s)) return want === 100;
     if (/기가라이트\s*\(320M\)/i.test(s)) return want === 500;
     if (/기가\s*\(1G\)/i.test(s)) return want === 1000;
