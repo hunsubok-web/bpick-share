@@ -30,6 +30,7 @@ B픽(다쏜다 B픽통신점 · 코웨이 B픽 대리점)의 **고객용 페이�
 | `/landing/mobile/` | 휴대폰 상담 · 다쏜다 B픽통신점 | **전면 HTML** + 상담 접수 |
 | `/landing/internet/` | 인터넷·TV 상담 · 다쏜다 B픽통신점 | **전면 HTML** + 상담 접수 |
 | `/landing/integrated/` | 정수기·인터넷·TV·휴대폰 통합 상담 · B픽 | **전면 HTML** + 상담 접수 |
+| `/customer/` | 고객용 페이지 모음 · B픽 | **전면 HTML** — 고객용 4장만 모은 공유 페이지 (허브 고객용 섹션과 같은 디자인 · `링크 복사` 버튼) |
 
 ## 브랜드 상표 표식
 
@@ -41,6 +42,7 @@ B픽 검정+골드 원형 로고가 상단 메인 로고이고, 아래 상표는
   — `internet/`, `mobile/`, `landing/internet/`, `landing/mobile/`, `landing/integrated/`
 - 휴대폰 제조사: SAMSUNG · Apple — `mobile/`, `landing/mobile/`, `landing/integrated/`
 - 원본 파일·출처·최적화본: `deliverables/bpick-share-brand-marks/` (저장소 밖 로컬 자산 · `SOURCES.md`)
+- `customer/` — 허브 고객용 카드 4장과 같은 상표 조합(인터넷 9 · 휴대폰 5 · 코웨이 포털 1 · 코웨이 사진 1)
 
 ## 구조
 
@@ -51,6 +53,7 @@ internet/index.html     인터넷·TV 고객 견적 페이지 전면 HTML
 coway/index.html        코웨이 12월 프로모션 포털 전면 HTML
 coway-photo/index.html  코웨이 12월 프로모션 사진 페이지 전면 HTML (201장)
 landing/*/index.html    고객용 랜딩 4종 (coway · mobile · internet · integrated) + 상담 접수
+customer/index.html     고객용 4장만 모은 공유 페이지 (허브 고객용 섹션과 같은 디자인 · 링크 복사 버튼)
 assets/og-*.png         1200×630 OG 썸네일 5장
 .nojekyll               GitHub Pages 정적 서빙
 ```
