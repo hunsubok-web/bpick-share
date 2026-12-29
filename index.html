@@ -225,6 +225,31 @@
   .foot { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.8; }
   .foot a { text-decoration: underline; text-underline-offset: 2px; }
 
+  /* ---------- 휴대폰 오픈 준비 중 표시 ---------- */
+  .soon-tag { display: inline-block; padding: 2px 7px 3px; border-radius: 999px; background: var(--gold-soft); color: var(--navy); font-size: 10.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap; }
+  .link-sub .soon-tag { margin-top: 2px; }
+  .shortcut .soon-tag { margin-top: -2px; }
+
+  /* ---------- 휴대폰 오픈 준비 중 안내 모달 ---------- */
+  .soon-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .soon-modal[hidden] { display: none; }
+  .soon-dim { position: absolute; inset: 0; background: rgba(11, 27, 51, .52); }
+  .soon-dialog { position: relative; width: 100%; max-width: 340px; max-height: calc(100vh - 36px); overflow-y: auto; padding: 24px 20px 18px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 18px 44px rgba(11, 27, 51, .28); text-align: center; }
+  .soon-dialog::before { content: ""; display: block; width: 34px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--gold); }
+  .soon-x { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+  .soon-x:hover { background: var(--fill); color: var(--navy); }
+  .soon-x svg { display: block; width: 18px; height: 18px; }
+  .soon-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.4; color: var(--navy); word-break: keep-all; }
+  .soon-body { margin: 9px 0 0; font-size: 13.5px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.62; color: var(--sub); word-break: keep-all; }
+  .soon-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+  .soon-kakao, .soon-close { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer; }
+  .soon-kakao { background: var(--bp-kakao); border: 1px solid var(--bp-kakao); color: var(--navy); }
+  .soon-kakao:hover { background: #FDD900; border-color: #FDD900; }
+  .soon-close { background: #FFFFFF; border: 1px solid var(--line); color: var(--navy); font-weight: 700; }
+  .soon-close:hover { background: var(--fill); }
+  .soon-kakao:active, .soon-close:active { transform: translateY(1px); }
+  body.soon-open { overflow: hidden; }
+
   /* ---------- 토스트 ---------- */
   .toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 10px); padding: 11px 16px; border-radius: 999px; background: var(--navy); color: #FFFFFF; font-size: 13.5px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -341,9 +366,10 @@
       <img class="sc-ico" src="assets/card/icon-internet.png" width="44" height="44" alt="">
       <span class="sc-name">인터넷·IPTV</span>
     </a>
-    <a class="shortcut" href="https://bpickmall.co.kr/mobile/" data-track="바로가기_휴대폰">
+    <a class="shortcut js-mobile-soon" href="https://bpickmall.co.kr/mobile/" data-track="바로가기_휴대폰" aria-haspopup="dialog" aria-controls="mobile-soon-modal">
       <img class="sc-ico" src="assets/card/icon-mobile.png" width="44" height="44" alt="">
       <span class="sc-name">휴대폰</span>
+      <span class="soon-tag">오픈 준비 중</span>
     </a>
   </nav>
 
@@ -440,9 +466,9 @@
         </div>
       </div>
       <div class="links">
-        <a class="link link-primary" href="https://bpickmall.co.kr/mobile/" data-track="휴대폰 가격·조건 확인">
+        <a class="link link-primary js-mobile-soon" href="https://bpickmall.co.kr/mobile/" data-track="휴대폰 가격·조건 확인" aria-haspopup="dialog" aria-controls="mobile-soon-modal">
           <img class="ico" src="assets/card/icon-mobile.png" width="38" height="38" alt="">
-          <span class="link-text"><span class="link-label">휴대폰 가격·조건 확인</span></span>
+          <span class="link-text"><span class="link-label">휴대폰 가격·조건 확인</span><span class="link-sub"><span class="soon-tag">오픈 준비 중</span></span></span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
         </a>
       </div>
@@ -534,6 +560,20 @@
     B픽몰 · 대표 복헌수 · <a href="mailto:bpick88s@gmail.com" data-track="이메일 (푸터)">bpick88s@gmail.com</a>
   </footer>
 </main>
+
+<!-- 휴대폰 오픈 준비 중 안내 모달 -->
+<div class="soon-modal" id="mobile-soon-modal" role="dialog" aria-modal="true" aria-labelledby="mobile-soon-title" aria-describedby="mobile-soon-desc" hidden>
+  <div class="soon-dim" data-soon-close></div>
+  <div class="soon-dialog">
+    <button class="soon-x" type="button" data-soon-close aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 class="soon-title" id="mobile-soon-title">휴대폰 온라인 조건표 · 오픈 준비 중</h2>
+    <p class="soon-body" id="mobile-soon-desc">사전승낙서 발급 및 최종 정비 후 오픈 예정입니다. 급한 기종·조건 문의는 아래 카카오톡으로 편하게 남겨 주세요!</p>
+    <div class="soon-actions">
+      <a class="soon-kakao" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer" data-track="휴대폰 오픈 준비 중 카카오톡 문의">카카오톡 문의</a>
+      <button class="soon-close" type="button" data-soon-close>닫기</button>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -693,6 +733,42 @@ var CARD_LOG_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx8dNgNAoLNb1UV
       });
     });
   }
+
+  /* ---- 8. 휴대폰 오픈 준비 중 안내 모달 ---- */
+  var soonModal = document.getElementById('mobile-soon-modal');
+  var soonOpener = null;
+  function openSoon(trigger) {
+    if (!soonModal) return;
+    soonOpener = trigger || null;
+    soonModal.hidden = false;
+    document.body.classList.add('soon-open');
+    var first = soonModal.querySelector('.soon-kakao');
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+  }
+  function closeSoon() {
+    if (!soonModal || soonModal.hidden) return;
+    soonModal.hidden = true;
+    document.body.classList.remove('soon-open');
+    if (soonOpener && typeof soonOpener.focus === 'function') { try { soonOpener.focus({ preventScroll: true }); } catch (e) {} }
+    soonOpener = null;
+  }
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a.js-mobile-soon') : null;
+    if (a) {
+      if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      openSoon(a);
+      return;
+    }
+    var closer = ev.target && ev.target.closest ? ev.target.closest('[data-soon-close]') : null;
+    if (closer && soonModal && soonModal.contains(closer)) closeSoon();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.key === 'Escape' || ev.key === 'Esc') && soonModal && !soonModal.hidden) {
+      ev.preventDefault();
+      closeSoon();
+    }
+  });
 })();
 </script>
 </body>
