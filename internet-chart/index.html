@@ -190,31 +190,6 @@ html,body{background:#F3F4F6}
   .clogo img{height:22px !important}
   h1{font-size:28px;margin-top:10px;letter-spacing:-.9px;word-break:keep-all}
   .hero-sub{font-size:13px;margin-top:8px;word-break:keep-all}
-  .table-scroll{margin:14px 0 0}
-  .table-scroll .table-wrap{border-top-width:2px}
-  .table-scroll .table-wrap{min-width:880px}
-  .wide .table-scroll .table-wrap{min-width:980px}
-  .rt thead .th1 th{height:44px;font-size:16.5px}
-  .rt thead .th1 .col-name{position:sticky;left:0;z-index:3;background:#fff;width:150px;padding-left:12px;font-size:15px}
-  .rt thead .th1 .col-cmb{width:76px;font-size:13.5px}
-  .rt thead .th2 th{height:32px;font-size:12.5px}
-  .rt tbody th.pname{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 #E5E7EB;width:150px;font-size:16px;padding:10px 8px 10px 12px}
-  .rt tbody tr.alt th.pname{background:#FAFAFB}
-  .rt tbody th.pname .pname-sub{font-size:11px;margin-top:2px}
-  .rt tbody td.cmb{width:76px;font-size:13.5px}
-  .rt tbody td.price{font-size:20px;letter-spacing:-.5px}
-  .rt tbody td.price small{font-size:10.5px}
-  .rt tbody td.price.one .off{font-size:10.5px;padding:0 5px;margin-top:2px}
-  .rt tbody td.gift .gift-v{font-size:15.5px;letter-spacing:-.6px}
-  .rt tbody td.gift .gift-na{font-size:12px}
-  .wide .rt thead .th1 .col-name,.wide .rt tbody th.pname{width:132px}
-  .wide .rt thead .th1 .col-cmb,.wide .rt tbody td.cmb{width:64px;font-size:12px}
-  .wide .rt tbody th.pname{font-size:14.5px}
-  .wide .rt tbody th.pname .pname-sub{font-size:10px}
-  .wide .rt tbody td.price{font-size:17.5px}
-  .wide .rt tbody td.price small{font-size:10px}
-  .wide .rt tbody td.price.one .off{font-size:10px;padding:0 4px}
-  .wide .rt tbody td.gift .gift-v{font-size:13.5px;letter-spacing:-.5px}
   .extra-box,.notes{margin:14px 12px 0;padding:13px 14px}
   .extra-list li{font-size:14px;word-break:keep-all}
   .extra-title{font-size:15px}
@@ -247,6 +222,19 @@ html,body{background:#F3F4F6}
 #chart-skbpop .hero-sub .hs-k,#chart-lghello .hero-sub .hs-k{display:inline-block;padding:0 5px;color:#0B1B33;font-weight:800;background:linear-gradient(180deg,rgba(255,212,0,0) 50%,#FFE066 50%,#FFE066 93%,rgba(255,212,0,0) 93%)}
 @media(max-width:720px){.n-list li.hl-area{padding:13px 14px 15px 14px;font-size:14px}.hl-badge{font-size:13.5px;padding:3px 10px 4px 8px}.hl-pin{font-size:12px;margin-right:5px}.hl-badge-s{margin-left:5px}.hl-body{margin-top:8px}.hl-note{font-size:12.5px;margin-top:6px}}
 
+
+/* ===== 2026-12-29 · 모바일(≤720px) 요금표 '한눈에 맞춤' =====
+   1080px 데스크톱 레이아웃(표 폭 1008px = 1080 - 좌우 36px 여백)을
+   scale = viewportWidth / 1080 로 비율 축소 → 상품·휴대폰결합·100M·500M·1G·사은품 전체가 잘림 없이 한 화면 폭에 들어옴.
+   히어로·주의사항·상단 탭·'이 요금표 PNG 저장'·하단 '→ 상세 결합 계산기' 버튼은 모바일 크기 그대로(터치 영역 유지). */
+@media (max-width:720px){
+  .chart .table-scroll{margin:14px 0 0;overflow:hidden}
+  .chart .table-wrap{
+    width:1008px;min-width:0;
+    transform-origin:top left;
+    transform:translateX(calc(var(--fit-w, 100vw) * 36 / 1080)) scale(var(--fit, .36111));
+  }
+}
 </style>
 </head>
 <body>
@@ -552,5 +540,39 @@ html,body{background:#F3F4F6}
   select(tabs.some(function(t){return t.getAttribute('data-target')===h;}) ? h : tabs[0].getAttribute('data-target'));
 })();
 </script>
+
+<script>
+/* 2026-12-29 · 모바일(≤720px) 표를 1080 레이아웃 그대로 화면 폭에 맞춰 스케일 */
+(function(){
+  var root = document.documentElement;
+  function fitCharts(){
+    var w = root.clientWidth || window.innerWidth;
+    if (w > 720) {
+      root.style.removeProperty('--fit'); root.style.removeProperty('--fit-w');
+      Array.prototype.forEach.call(document.querySelectorAll('.chart .table-scroll'), function(sc){ sc.style.height=''; });
+      return;
+    }
+    var s = w / 1080;
+    root.style.setProperty('--fit-w', w + 'px');
+    root.style.setProperty('--fit', String(s));
+    Array.prototype.forEach.call(document.querySelectorAll('.chart .table-scroll'), function(sc){
+      var wrap = sc.querySelector('.table-wrap');
+      var h = wrap.offsetHeight;               /* transform 전 레이아웃 높이 */
+      sc.style.height = h ? Math.ceil(h * s) + 'px' : '';
+    });
+  }
+  fitCharts();
+  window.addEventListener('resize', fitCharts);
+  window.addEventListener('orientationchange', fitCharts);
+  window.addEventListener('load', fitCharts);
+  window.addEventListener('hashchange', fitCharts);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCharts);
+  /* 탭 전환 직후(패널이 display:block 이 된 뒤) 다시 계산 — 기존 탭 스크립트 다음에 등록됨 */
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+    t.addEventListener('click', function(){ fitCharts(); requestAnimationFrame(fitCharts); });
+  });
+})();
+</script>
+
 </body>
 </html>
