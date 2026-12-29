@@ -1,0 +1,20 @@
+/* =========================================================
+   B픽몰 공통 디자인 토큰 — BPICK-MALL-UIUX-20261229 (1단계)
+   B픽몰 고객용 페이지(메인·코웨이·인터넷·휴대폰)에서 그대로 불러 쓰는
+   색상 · 폰트 · 모서리 · 터치 · 여백 기준값입니다.
+   사용 예) <link rel="stylesheet" href="/assets/bpick-tokens.css">
+   ========================================================= */
+:root {
+  --bp-font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --bp-navy: #0B1B33;
+  --bp-gold: #FFC400;
+  --bp-bg: #F7F8FA;
+  --bp-card: #FFFFFF;
+  --bp-border: #E5E7EB;
+  --bp-text: #0B1B33;
+  --bp-muted: #667085;
+  --bp-kakao: #FEE500;
+  --bp-radius: 14px;
+  --bp-tap: 44px;
+  --bp-pad-x: 16px;
+}

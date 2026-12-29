@@ -27,6 +27,7 @@
 <meta name="twitter:image:alt" content="복헌수 · 코웨이 B픽 대리점 · 다쏜다 B픽통신점">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="./assets/bpick-tokens.css">
 <style>
   /* =========================================================
      bpickmall.co.kr 루트 — 복헌수 대표 모바일 명함 · 통합 페이지 (v3)
@@ -36,24 +37,25 @@
      · v3: 블랙·골드 커버 배너 · 딥네이비 훅 · 브랜드 로고·제품 미니 일러스트 ·
            네이버 검색 카드 · 채널 3열
      ========================================================= */
+  /* 공통 디자인 토큰(assets/bpick-tokens.css)을 페이지 변수에 연결 */
   :root {
     color-scheme: only light;
-    --navy: #0B1B33;
+    --navy: var(--bp-navy);
     --navy-hover: #1A2E4D;
-    --gold: #FFC400;
+    --gold: var(--bp-gold);
     --gold-soft: #FFF7D6;
     --blue: #2563EB;
-    --fill: #F5F7FA;
-    --line: #E2E8F0;
-    --text: #0B1B33;
+    --fill: var(--bp-bg);
+    --line: var(--bp-border);
+    --text: var(--bp-text);
     --sub: #475569;
-    --muted: #64748B;
+    --muted: var(--bp-muted);
     --naver: #03C75A;
-    --font: Pretendard, "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    --font: var(--bp-font);
   }
   *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: #FFFFFF; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html, body { margin: 0; padding: 0; background: var(--bp-card); }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
   body {
     color: var(--text);
     font-family: var(--font);
@@ -99,8 +101,17 @@
   .hook-body strong { font-weight: 800; color: #FFFFFF; }
   .hook-sub { margin: 10px 0 0; font-size: 12.5px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.5; color: #94A3B8; }
 
+  /* ---------- 사업별 바로가기 (3열 카드) ---------- */
+  .shortcuts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .shortcut { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 92px; padding: 12px 4px 10px; border: 1px solid var(--bp-border); border-radius: var(--bp-radius); background: var(--bp-card); text-align: center; transition: background .12s ease, border-color .12s ease; }
+  .shortcut:hover { border-color: #CBD5E1; background: #FCFDFE; }
+  .shortcut:active { transform: translateY(1px); }
+  .sc-ico { display: block; flex: 0 0 auto; width: 44px; height: 44px; }
+  .sc-name { display: block; font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; color: var(--bp-navy); white-space: nowrap; }
+
   /* ---------- 섹션 ---------- */
   .sec { margin-top: 26px; }
+  #sec-coway { scroll-margin-top: 14px; }
   .sec-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 10px; }
   .sec-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--gold); }
@@ -113,7 +124,7 @@
   .sub-title { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; color: var(--navy); line-height: 1.4; }
   .sub-desc { font-size: 12.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--muted); line-height: 1.4; }
   .links { display: flex; flex-direction: column; gap: 8px; }
-  .link { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 9px 10px 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: #FFFFFF; transition: border-color .12s ease, background .12s ease; }
+  .link { display: flex; align-items: center; gap: 12px; min-height: max(58px, var(--bp-tap)); padding: 9px 10px 9px 12px; border: 1px solid var(--line); border-radius: 14px; background: #FFFFFF; transition: border-color .12s ease, background .12s ease; }
   .link:hover { border-color: #CBD5E1; background: #FCFDFE; }
   .link:active { transform: translateY(1px); }
   .ico { flex: 0 0 auto; display: block; width: 38px; height: 38px; }
@@ -121,6 +132,27 @@
   .link-label { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; color: var(--navy); line-height: 1.35; }
   .link-sub { font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.3; letter-spacing: 0; }
   .chev { flex: 0 0 auto; width: 18px; height: 18px; color: #94A3B8; }
+
+  /* ---------- 주요(딥네이비) · 보조(흰색) · 카카오 버튼 ---------- */
+  .link-primary { background: var(--bp-navy); border-color: var(--bp-navy); }
+  .link-primary:hover { background: var(--navy-hover); border-color: var(--navy-hover); }
+  .link-primary .ico { border-radius: 11px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.22); }
+  .link-primary .link-label { color: #FFFFFF; }
+  .link-primary .link-sub { color: #C7D2E0; }
+  .link-primary .chev { color: var(--bp-gold); }
+  .link-secondary { min-height: max(54px, var(--bp-tap)); padding: 8px 10px 8px 12px; }
+  .link-secondary .ico { width: 34px; height: 34px; }
+  .link-secondary .link-label { font-size: 14.5px; }
+  .link-kakao { background: var(--bp-kakao); border-color: var(--bp-kakao); }
+  .link-kakao:hover { background: #FDD900; border-color: #FDD900; }
+  .link-kakao .chev { color: var(--bp-navy); }
+
+  /* ---------- 인터넷·IPTV / 휴대폰 구분 카드 ---------- */
+  .tel-card { padding: 12px; border: 1px solid var(--bp-border); border-radius: 16px; background: var(--bp-card); }
+  .tel-card .sub-head { margin: 0 2px 8px; }
+  .tel-card .brands { margin: 0 0 10px; border: 0; background: var(--bp-bg); }
+  .subgroup.tel-card + .subgroup.tel-card { margin-top: 10px; }
+  .tel-card + .subgroup { margin-top: 14px; }
 
   /* ---------- 코웨이 제품 미니 일러스트 띠 ---------- */
   .prod-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; margin: 0 0 10px; padding: 12px 4px 10px; border: 1px solid var(--line); border-radius: 14px; background: #F8FAFC; list-style: none; }
@@ -151,7 +183,8 @@
   .tcard-title::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; border-radius: 2px; background: var(--gold); }
   .tcard-body { margin: 0; font-size: 13.5px; font-weight: 500; letter-spacing: -0.01em; color: var(--sub); line-height: 1.68; }
   .tcard-body strong { font-weight: 800; color: var(--navy); }
-  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 2px 0 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 2px 0 8px; }
+  .stats-note { margin: 0 0 12px; text-align: center; font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.4; color: var(--muted); }
   .stat { padding: 13px 4px 11px; border-radius: 12px; background: #0B1B33; text-align: center; }
   .stat b { display: block; font-size: 23px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.15; color: #FFC400; }
   .stat span { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; color: #E2E8F0; }
@@ -194,6 +227,7 @@
   .toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 10px); padding: 11px 16px; border-radius: 999px; background: var(--navy); color: #FFFFFF; font-size: 13.5px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
   @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
     .toast { transition: none; }
   }
 
@@ -209,6 +243,9 @@
     .stat { padding: 11px 2px 10px; }
     .stat b { font-size: 20px; }
     .stat span { font-size: 10px; }
+    .shortcut { min-height: 84px; gap: 6px; padding: 10px 2px 9px; }
+    .sc-ico { width: 38px; height: 38px; }
+    .sc-name { font-size: 12px; letter-spacing: -0.03em; }
     .tcard-lead strong { font-size: 14.5px; }
     .prod-strip { padding: 10px 2px 9px; }
     .prod-strip svg { width: 32px; height: 32px; }
@@ -269,10 +306,26 @@
     <p class="hook-sub">렌탈 · 인터넷/IPTV · 휴대폰 조건만 물어보셔도 괜찮습니다.</p>
   </section>
 
+  <!-- 사업별 바로가기 (대표 훅 바로 아래 · 3열 카드) -->
+  <nav class="shortcuts" aria-label="사업별 바로가기">
+    <a class="shortcut" href="#sec-coway" data-track="바로가기_코웨이 렌탈">
+      <img class="sc-ico" src="assets/card/icon-coway.png" width="44" height="44" alt="">
+      <span class="sc-name">코웨이 렌탈</span>
+    </a>
+    <a class="shortcut" href="https://bpickmall.co.kr/internet/" data-track="바로가기_인터넷·IPTV">
+      <img class="sc-ico" src="assets/card/icon-internet.png" width="44" height="44" alt="">
+      <span class="sc-name">인터넷·IPTV</span>
+    </a>
+    <a class="shortcut" href="https://bpickmall.co.kr/mobile/" data-track="바로가기_휴대폰">
+      <img class="sc-ico" src="assets/card/icon-mobile.png" width="44" height="44" alt="">
+      <span class="sc-name">휴대폰</span>
+    </a>
+  </nav>
+
   <!-- 코웨이 -->
-  <section class="sec" aria-labelledby="sec-coway">
+  <section class="sec" id="sec-coway" aria-labelledby="sec-coway-title">
     <div class="sec-head">
-      <h2 class="sec-title" id="sec-coway"><span class="dot" aria-hidden="true"></span>코웨이</h2>
+      <h2 class="sec-title" id="sec-coway-title"><span class="dot" aria-hidden="true"></span>코웨이</h2>
       <img class="sec-brand" src="data:image/webp;base64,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" width="66" height="15" alt="COWAY">
     </div>
     <p class="sec-desc">정수기 · 공기청정기 · 비데 · 매트리스 · 안마의자 · 생활가전</p>
@@ -284,32 +337,32 @@
       <li><svg viewBox="0 0 48 48" fill="none" stroke="#0B1B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 33V14a10 10 0 0 1 20 0v19"/><path d="M8 25h6v9H8z"/><path d="M34 25h6v9h-6z"/><rect x="16" y="33" width="16" height="8" rx="2.5"/><path d="M24 33v8"/><circle cx="24" cy="15" r="2" fill="#FFC400" stroke="none"/></svg><span>안마의자</span></li>
     </ul>
     <div class="links">
-      <a class="link" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer" data-track="코웨이 렌탈 상담하기">
+      <a class="link link-primary" href="https://pf.kakao.com/_rxaiYn" target="_blank" rel="noopener noreferrer" data-track="코웨이 렌탈 상담하기">
         <img class="ico" src="assets/card/icon-coway.png" width="38" height="38" alt="">
         <span class="link-text"><span class="link-label">코웨이 렌탈 상담하기</span><span class="link-sub">카카오톡 채널 상담</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
-      <a class="link" href="https://bpickmall.co.kr/coway/" data-track="코웨이 프로모션 보기">
+      <a class="link link-primary" href="https://bpickmall.co.kr/coway/" data-track="코웨이 프로모션 보기">
         <img class="ico" src="assets/card/icon-promo.png" width="38" height="38" alt="">
         <span class="link-text"><span class="link-label">코웨이 프로모션 보기</span><span class="link-sub">B픽 정리본 · 한눈에 보기</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
-      <a class="link" href="https://promo.coway.com/?agency_id=%EC%BD%94%EC%9B%A8%EC%9D%B4B%ED%94%BD%EB%8C%80%EB%A6%AC%EC%A0%90" target="_blank" rel="noopener noreferrer" data-track="코웨이 공식 프로모션">
+      <a class="link link-secondary" href="https://promo.coway.com/?agency_id=%EC%BD%94%EC%9B%A8%EC%9D%B4B%ED%94%BD%EB%8C%80%EB%A6%AC%EC%A0%90" target="_blank" rel="noopener noreferrer" data-track="코웨이 공식 프로모션">
         <img class="ico" src="assets/card/icon-promo.png" width="38" height="38" alt="">
-        <span class="link-text"><span class="link-label">코웨이 공식 프로모션</span><span class="link-sub">코웨이 본사 공식 페이지</span></span>
+        <span class="link-text"><span class="link-label">코웨이 본사 공식 프로모션</span><span class="link-sub">코웨이 본사 공식 페이지</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
-      <a class="link" href="https://bpick.cowaymall.co.kr" target="_blank" rel="noopener noreferrer" data-track="코웨이 공식 스토어">
+      <a class="link link-secondary" href="https://bpick.cowaymall.co.kr" target="_blank" rel="noopener noreferrer" data-track="코웨이 공식 스토어">
         <img class="ico" src="assets/card/icon-store.png" width="38" height="38" alt="">
         <span class="link-text"><span class="link-label">코웨이 공식 스토어</span><span class="link-sub">B픽 대리점 공식 스토어</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
-      <a class="link" href="https://bpickmall.co.kr/coway-photo/" data-track="코웨이 포스터 보기">
+      <a class="link link-secondary" href="https://bpickmall.co.kr/coway-photo/" data-track="코웨이 포스터 보기">
         <img class="ico" src="assets/card/icon-promo.png" width="38" height="38" alt="">
         <span class="link-text"><span class="link-label">코웨이 포스터 보기</span><span class="link-sub">이미지 포스터 모음</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
       </a>
-      <a class="link" href="tel:01088172515" data-track="코웨이 전화상담 (010-8817-2515)">
+      <a class="link link-secondary" href="tel:01088172515" data-track="코웨이 전화상담 (010-8817-2515)">
         <img class="ico" src="assets/card/icon-phone.png" width="38" height="38" alt="">
         <span class="link-text"><span class="link-label">코웨이 전화상담</span><span class="link-sub">010-8817-2515</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -326,7 +379,7 @@
       <li><svg viewBox="0 0 48 48" fill="none" stroke="#0B1B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="8" width="36" height="24" rx="3.5"/><path d="M24 32v6"/><path d="M17 39.5h14"/><path d="M21.8 15.6 28.8 20l-7 4.4Z" fill="#FFC400" stroke="none"/></svg><span>IPTV</span></li>
       <li><svg viewBox="0 0 48 48" fill="none" stroke="#0B1B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="5.5" width="20" height="37" rx="4.5"/><path d="M21 11h6"/><circle cx="24" cy="36.5" r="1.9" fill="#FFC400" stroke="none"/></svg><span>휴대폰</span></li>
     </ul>
-    <div class="subgroup">
+    <div class="subgroup tel-card">
       <div class="sub-head"><h3 class="sub-title">인터넷 · IPTV</h3><span class="sub-desc">SK · KT · LG U+ 외 가정용 / 소상공인 / 기업용</span></div>
       <div class="brands" aria-label="취급 인터넷·IPTV 통신사">
         <div class="brands-row">
@@ -341,14 +394,14 @@
         </div>
       </div>
       <div class="links">
-        <a class="link" href="https://bpickmall.co.kr/internet/" data-track="인터넷·TV 요금·조건 확인">
+        <a class="link link-primary" href="https://bpickmall.co.kr/internet/" data-track="인터넷·TV 요금·조건 확인">
           <img class="ico" src="assets/card/icon-internet.png" width="38" height="38" alt="">
           <span class="link-text"><span class="link-label">인터넷·TV 요금·조건 확인</span></span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
         </a>
       </div>
     </div>
-    <div class="subgroup">
+    <div class="subgroup tel-card">
       <div class="sub-head"><h3 class="sub-title">휴대폰</h3><span class="sub-desc">SK · KT · LG U+ 번호이동 / 기기변경 / 신규가입</span></div>
       <div class="brands brands-m" aria-label="취급 휴대폰 제조사">
         <div class="brands-row">
@@ -357,7 +410,7 @@
         </div>
       </div>
       <div class="links">
-        <a class="link" href="https://bpickmall.co.kr/mobile/" data-track="휴대폰 가격·조건 확인">
+        <a class="link link-primary" href="https://bpickmall.co.kr/mobile/" data-track="휴대폰 가격·조건 확인">
           <img class="ico" src="assets/card/icon-mobile.png" width="38" height="38" alt="">
           <span class="link-text"><span class="link-label">휴대폰 가격·조건 확인</span></span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -367,7 +420,7 @@
     <div class="subgroup">
       <div class="sub-head"><h3 class="sub-title">상담 · 문의</h3></div>
       <div class="links">
-        <a class="link" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer" data-track="인터넷·휴대폰 카톡 상담">
+        <a class="link link-kakao" href="https://pf.kakao.com/_TxfqQn" target="_blank" rel="noopener noreferrer" data-track="인터넷·휴대폰 카톡 상담">
           <img class="ico" src="assets/card/icon-consult.png" width="38" height="38" alt="">
           <span class="link-text"><span class="link-label">인터넷·휴대폰 카톡 상담</span></span>
           <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -396,13 +449,14 @@
           <div class="stat"><b>13년</b><span>팀장·매니저</span></div>
           <div class="stat"><b>1:1</b><span>대표 직접 상담</span></div>
         </div>
+        <p class="stats-note">코웨이 13년 · 전체 영업 14년+</p>
         <p class="tcard-lead"><strong>월요금 · 유지 조건 · 추가 비용,</strong><span>제가 직접 비교해서 안내해 드립니다.</span></p>
       </article>
       <article class="tcard">
         <h3 class="tcard-title">"복헌수" 네이버에 검색해보세요</h3>
         <p class="tcard-body">제 이름과 제 얼굴을 걸고 고객님께 서비스를 제공합니다.</p>
         <figure class="naver-shot">
-          <img src="assets/card/naver-search.webp" width="720" height="1036" loading="lazy" alt="네이버에서 '복헌수'를 검색한 결과 — 복튜브 인물정보(복헌수, Boktube · 코웨이 B픽 대리점 대표 · 다쏜다 B픽통신점 대표), 최근활동, 리틀리 복헌수 B픽 대표">
+          <img src="assets/card/naver-search.webp" width="720" height="1036" loading="lazy" onerror="this.closest('.naver-shot').style.display='none'" alt="네이버에서 '복헌수'를 검색한 결과 — 복튜브 인물정보(복헌수, Boktube · 코웨이 B픽 대리점 대표 · 다쏜다 B픽통신점 대표), 최근활동, 리틀리 복헌수 B픽 대표">
         </figure>
         <a class="naver-btn" href="https://search.naver.com/search.naver?query=%EB%B3%B5%ED%97%8C%EC%88%98" target="_blank" rel="noopener noreferrer" data-track="네이버 복헌수 검색">네이버에서 '복헌수' 검색하기 <span aria-hidden="true">→</span></a>
       </article>
