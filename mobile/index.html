@@ -384,6 +384,27 @@ table.sched tr.end td:last-child{color:var(--navy2)}
 .dtop .linkbtn{margin-left:0;padding:0 10px;font-size:12.5px}
 .detail > .copyfb{margin:8px 16px 0}
 .detail > .stocknote{margin:8px 16px 0}
+/* 8-f) V1.16 공시지원금 vs 선택약정 25% — 2줄 막대 비교 */
+.modecmp .mcbars{display:flex;flex-direction:column;gap:10px}
+.mcrow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+.mcrow.win{border-color:#BFDBFE;background:var(--blue-soft)}
+.mchead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mclbl{font-size:13.5px;font-weight:800;color:var(--navy);display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.mcrow.win .mclbl{color:var(--blue-hover)}
+.mcwin{display:inline-block;background:var(--blue);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;line-height:1.45}
+.mcval{margin-left:auto;font-size:14.5px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mcrow.win .mcval{color:var(--blue-hover)}
+.mcplus{font-size:12px;font-weight:800;color:var(--blue-hover)}
+.mctrack{margin-top:8px;height:10px;border-radius:999px;background:#EEF2F7;overflow:hidden}
+.mcrow.win .mctrack{background:#DBEAFE}
+.mcfill{height:100%;border-radius:999px;background:#CBD5E1}
+.mcrow.win .mcfill{background:var(--blue)}
+.mctot{margin-top:6px;font-size:12px;font-weight:600;color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.mctot b{font-weight:800;color:var(--navy)}
+.mcrow.win .mctot b{color:var(--blue-hover)}
+.mcconcl{margin:12px 0 0;font-size:14px;font-weight:700;color:var(--navy);line-height:1.45;word-break:keep-all}
+.mcconcl b{font-weight:800;color:var(--blue-hover)}
+.mchint{margin:4px 0 0;font-size:var(--fs-note);color:var(--sub);font-weight:600;line-height:1.45}
 /* 9) 작은 화면(≤359px, 320px까지 잘림 없음) */
 @media (max-width:359px){
   .hero{grid-template-columns:64px 1fr;column-gap:8px;padding:12px 12px 4px}
@@ -1088,6 +1109,64 @@ function modeBarHtml(x){
     + (noOther ? ' 이 가입 조건은 ' + other + ' 게시 정책이 없습니다.' : '');
   return '<section class="card-s modebar" id="modebar"><h2 class="sec-t">할인방법</h2><div class="mbrow">' + btns + '</div><div class="hint">' + hint + '</div></section>';
 }
+/* ---------- V1.16 공시지원금 vs 선택약정 25% — 24개월 할부 · 부가서비스 가입 기준 비교 ----------
+   같은 기기·통신사·가입유형의 두 지원방식 정책을 24개월 할부(연 D.rate 원리금 균등)·부가서비스 가입 기본 상태로 계산한다.
+   월 납부금(최초 월 납부금: 할부금 + 요금제 − 선택약정 할인 + 부가서비스)과 24개월 예상 총비용(total24Of와 같은 식)을 비교한다. */
+function modeCost24(it){
+  var F0 = Number(it.F || 0);
+  var inst = instFor(it, 24, F0);
+  var planAmt = Number((it.plan && it.plan.amount) || 0);
+  var discM = it.mode === '선택약정' ? Number(it.disc || 0) : 0;
+  var bugaFirst = 0, buga24 = 0;
+  (it.buga || []).forEach(function(b){
+    if (b.priceKnown === false) return;
+    var m = Number(b.months || 0);
+    if (m > 0) { bugaFirst += Number(b.price || 0); buga24 += Number(b.price || 0) * Math.min(m, 24); }
+  });
+  return {
+    monthly: Number(inst.pay || 0) + Math.max(0, planAmt - discM) + bugaFirst,
+    total24: Number(inst.pay || 0) * 24 + planAmt * 24 - discM * 24 + buga24 + Number(it.usim || 0)
+  };
+}
+function modeCmpHtml(x){
+  if (!x) return '';
+  var isGong = x.mode === '공시지원금';
+  var sib = modeSibling(x, isGong ? '선택약정' : '공시지원금');
+  if (!sib) return '';
+  var gong = isGong ? x : sib, yak = isGong ? sib : x;
+  var cg = modeCost24(gong), cy = modeCost24(yak);
+  var maxM = Math.max(cg.monthly, cy.monthly, 1);
+  var gWin = cg.total24 < cy.total24, yWin = cy.total24 < cg.total24;
+  var tie = !gWin && !yWin;
+  var row = function(lbl, c, it, win){
+    var w = Math.max(8, Math.round(c.monthly / maxM * 100));
+    var plus = (hasCash(it) && Number(it.F || 0) <= 0) ? ' <span class="mcplus">+@</span>' : '';
+    return '<div class="mcrow' + ((win && !tie) ? ' win' : '') + '">'
+      + '<div class="mchead"><span class="mclbl">' + lbl + ((win && !tie) ? '<span class="mcwin">더 저렴해요</span>' : '') + '</span><span class="mcval">월 ' + won(c.monthly) + '원' + plus + '</span></div>'
+      + '<div class="mctrack"><div class="mcfill" style="width:' + w + '%"></div></div>'
+      + '<div class="mctot">24개월 예상 총비용 <b>' + won(c.total24) + '원</b></div>'
+      + '</div>';
+  };
+  var concl;
+  if (tie) concl = '두 방법의 24개월 예상 총비용이 같아요.';
+  else {
+    var d24 = Math.abs(cg.total24 - cy.total24);
+    var dM = Math.abs(cg.monthly - cy.monthly);
+    var winMonthly = gWin ? cg.monthly : cy.monthly, loseMonthly = gWin ? cy.monthly : cg.monthly;
+    var wLbl = gWin ? '공시지원금' : '선택약정 25%', wPar = gWin ? '이' : '가';
+    var lLbl = gWin ? '선택약정 25%' : '공시지원금', lPar = gWin ? '가' : '이';
+    if (winMonthly < loseMonthly) concl = '<b>' + wLbl + '</b>' + wPar + ' 월 <b>' + won(dM) + '원</b> · 24개월 동안 <b>' + won(d24) + '원</b> 더 저렴해요';
+    else if (winMonthly === loseMonthly) concl = '<b>' + wLbl + '</b>' + wPar + ' 24개월 동안 <b>' + won(d24) + '원</b> 더 저렴해요 (월 납부금은 같아요)';
+    else concl = '<b>' + wLbl + '</b>' + wPar + ' 24개월 동안 <b>' + won(d24) + '원</b> 더 저렴해요 · 월 납부금은 ' + lLbl + lPar + ' <b>' + won(dM) + '원</b> 낮아요';
+  }
+  var cashNote = ((hasCash(gong) && Number(gong.F || 0) <= 0) || (hasCash(yak) && Number(yak.F || 0) <= 0)) ? ' 기기값 0원 +@ 상품의 추가 혜택은 빼고 계산했어요.' : '';
+  return '<section class="card-s modecmp" id="modecmp">'
+    + '<h2 class="sec-t">공시지원금 vs 선택약정 25% <span class="sec-r">24개월 할부 기준</span></h2>'
+    + '<div class="mcbars">' + row('공시지원금', cg, gong, gWin) + row('선택약정 25%', cy, yak, yWin) + '</div>'
+    + '<p class="mcconcl">' + concl + '</p>'
+    + '<p class="mchint">24개월 할부(연 ' + (Number(D.rate) * 100).toFixed(1) + '% 원리금 균등) · 부가서비스 가입 기준이에요. 더 저렴한 쪽은 24개월 예상 총비용 기준이에요.' + cashNote + '</p>'
+    + '</section>';
+}
 /* ---------- V1.12 부가서비스 선택 체크박스 — 4칸 표(부가서비스명 · 월 요금 · 유지기간 · 미가입 시 추가금) ---------- */
 function bugaSelHtml(x){
   if (!x.buga || !x.buga.length) return '';
@@ -1399,8 +1478,9 @@ function finalConfirmCopyText(x){
   var f = finalConfirmLines(x);
   var shopName = (D && D.shop && D.shop.name) ? String(D.shop.name).trim() : '';
   var title = '[' + (shopName || 'B픽통신점') + '] 고객 최종 확인';
-  var info = (f.effective ? '시행일 ' + f.effective + ' · ' : '') + '고지문 버전 ' + f.version;
-  return [title, '', '□ ' + f.chk1, '□ ' + f.chk2, f.hint, info].join('\n');
+  /* V1.16: 시행일 · 고지문 버전은 화면 표시용 증빙 정보로만 남기고(고객 최종 확인 화면의 고지문 버전 줄 유지),
+     복사되는 텍스트에는 고객 안내 문구만 담는다 */
+  return [title, '', '□ ' + f.chk1, '□ ' + f.chk2, f.hint].join('\n');
 }
 function copyTextFallback(text){
   try {
@@ -1517,6 +1597,7 @@ function detailHtml(){
     + priceHtml(x)
     + '</div>'
     + modeBarHtml(x)
+    + modeCmpHtml(x)
     + bugaSelHtml(x)
     + monthHtml(x)
     + summaryHtml(x)

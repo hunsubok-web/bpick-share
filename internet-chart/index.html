@@ -139,7 +139,8 @@ table.rt{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed
 .foot-cta{font-size:22px;font-weight:500;letter-spacing:-.4px;color:var(--ink)}
 .foot-cta .k{display:inline-block;background:var(--blue-soft);color:var(--blue);font-size:14px;font-weight:700;border-radius:4px;padding:2px 8px;margin-right:8px;vertical-align:2px}
 .foot-cta b{color:var(--ink);font-weight:800}
-.foot-url{font-size:18px;font-weight:600;color:var(--muted);letter-spacing:.1px}
+.foot-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#fff;font-size:17px;font-weight:800;letter-spacing:-.2px;text-decoration:none;white-space:nowrap}
+.foot-btn:hover{background:#094B8C}
 .foot-fine{margin-top:10px;font-size:14px;color:var(--faint);font-weight:500;letter-spacing:-.1px}
 
 /* ---------- 웹 페이지 (index.html) — 화이트 톤 ---------- */
@@ -171,7 +172,9 @@ html,body{background:#F3F4F6}
 .dl-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2);background:#fff;
   border:1px solid #D1D5DB;border-radius:8px;padding:7px 13px;text-decoration:none}
 .dl-btn:hover{border-color:var(--blue);color:var(--blue)}
-.page-foot{padding:20px 36px 36px;font-size:12.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);margin-top:20px}
+.page-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:20px 36px 36px;font-size:12.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);margin-top:20px}
+.pf-btn{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 14px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;letter-spacing:-.2px;text-decoration:none;white-space:nowrap}
+.pf-btn:hover{background:#094B8C}
 @media(max-width:720px){
   .page-head{padding:14px 14px 12px;gap:8px}
   .page-head h2{font-size:19px;letter-spacing:-.4px;word-break:keep-all}
@@ -219,7 +222,7 @@ html,body{background:#F3F4F6}
   .n-common li{font-size:12.5px}
   .foot{padding:16px 16px 14px}
   .foot-row{flex-direction:column;align-items:flex-start;gap:4px}
-  .foot-cta{font-size:17px}.foot-url{font-size:15px}.foot-fine{font-size:11.5px}
+  .foot-cta{font-size:17px}.foot-btn{min-height:40px;font-size:15px;padding:0 14px}
 }
 
 </style>
@@ -271,15 +274,14 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>1대 결합 = <b>요즘가족결합</b> 휴대폰 1회선 기준 · 인터넷 −4,400원(100M) / −11,000원(500M) / −13,200원(1G) + B tv −3,300원(인터넷+B tv 동시 결합 2,200원 포함)</li><li>B tv 할인은 <b>B tv 이코노미 이상</b> 요금제 기준이고, B tv POP·케이블은 이 결합에서 빠져요.</li><li>SK텔레콤(B tv) 상품은 <b>100M + 이코노미만 35,200원</b>(1대 결합 27,500원)이고, 나머지 요금은 위 표와 같아요.</li><li>설치비: 인터넷 36,300원 · 인터넷+TV 56,100원 (야간·주말·공휴일 +25%)</li><li>휴대폰 결합은 인터넷 개통 후 30일 이내에 신청해요.</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
 <section class="panel" id="panel-kt" role="tabpanel" aria-labelledby="tab-kt"><div class="dl-row"><a class="dl-btn" href="bpick_chart_kt.png" download>이 요금표 PNG 저장</a></div>
@@ -318,15 +320,14 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>1대 결합 = KT 휴대폰 1회선 결합 시 <b>인터넷 −5,500원</b> (총액결합할인·정액결합할인·프리미엄 싱글결합 모두 인터넷 할인 5,500원)</li><li>휴대폰 요금에서 따로 할인되는 금액은 위 월요금에 넣지 않았어요.</li><li>인터넷 패밀리(가족 2회선 묶음) 상품은 별도라서 상담으로 안내해요.</li><li>설치비: 인터넷 36,000원 · 인터넷+TV 56,200원 (야간·주말·공휴일: 인터넷 45,000원 · 인터넷+TV 71,250원)</li><li>휴대폰 결합은 인터넷 개통 다음 달 말까지 신청해요.</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
 <section class="panel" id="panel-lgu" role="tabpanel" aria-labelledby="tab-lgu"><div class="dl-row"><a class="dl-btn" href="bpick_chart_lgu.png" download>이 요금표 PNG 저장</a></div>
@@ -365,15 +366,14 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>1대 결합 = <b>참 쉬운 가족결합</b> LG U+ 휴대폰 1회선 기준 · 100M·200M −5,500원 / 500M −9,900원 / 1G −13,200원</li><li><b>실속형·프리미엄 외 5종 TV 및 200M은 LG U+ 공식 요금 기준</b>(추가 안내용) · 사은품·설치 조건은 가입 시점별 상담 시 안내</li><li>200M 사은품은 정책표 사은품 기준이 없어 <b>상담 시 안내</b>로 표시했어요.</li><li>월요금은 부가세와 <b>UHD4 셋톱박스 임대료(월 4,400원)</b>가 포함된 금액이에요 — 셋톱박스 종류에 따라 달라질 수 있어요.</li><li>TV 채널 수: 실속형 215 · 기본형 221 · 기본형 방송패스 221 · 프리미엄 250 · 프리미엄 방송패스 256 · 프리미엄 디즈니+ 스탠다드 256 · 프리미엄 넷플릭스 HD 256채널</li><li>설치비: 인터넷 36,300원 · 인터넷+TV 56,100원 (야간·주말·공휴일 +25%)</li><li>결합 신청 기한은 따로 없어요.</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
 <section class="panel" id="panel-skbpop" role="tabpanel" aria-labelledby="tab-skbpop"><div class="dl-row"><a class="dl-btn" href="bpick_chart_skbpop.png" download>이 요금표 PNG 저장</a></div>
@@ -412,15 +412,14 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>인터넷 + B tv POP(184·228채널) 결합 상품이에요. 인터넷 단독 상품은 없어요.</li><li>1대 결합 = <b>케이블 가족결합</b>(SKT 휴대폰 1회선) · 100M −5,082원 / 1G −11,088원 (500M은 이 결합 할인 대상이 아니에요)</li><li>설치비: 인터넷+TV 56,100원 · 와이파이 임대 별도(100M 2,200원 · 500M 이상 1,100원)</li><li>추가 TV(POP 180) 7,700원</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
 <section class="panel" id="panel-skylife" role="tabpanel" aria-labelledby="tab-skylife"><div class="dl-row"><a class="dl-btn" href="bpick_chart_skylife.png" download>이 요금표 PNG 저장</a></div>
@@ -459,15 +458,14 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>1대 결합 = <b>스카이라이프 모바일 20% 더블할인 가족결합</b> 1회선 · TV 요금에서 −605원 (인터넷+TV 함께 가입 시에만 적용)</li><li>인터넷 단독은 휴대폰 결합 할인이 없어요.</li><li>인터넷+TV ALL(위성) 요금은 확인 중이라 상담 시 안내해요.</li><li>KT·HCN 재가입 30%할인: 100M+베이직 26,400원 · 200M+베이직 27,500원 · 100M+ALL 23,100원 · 200M+ALL 24,200원</li><li>설치비: 인터넷 36,000원 · 인터넷+TV 48,500원 (야간·주말·공휴일 +25%) · 추가 TV 10,000원</li><li>TV 단독 ALL(위성) 13,200원 · 추가 TV 베이직 7,700원 · ALL 9,900원 · 와이파이 임대료 1,100원(200M 이상 무료)</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
 <section class="panel" id="panel-lghello" role="tabpanel" aria-labelledby="tab-lghello"><div class="dl-row"><a class="dl-btn" href="bpick_chart_lghello.png" download>이 요금표 PNG 저장</a></div>
@@ -506,18 +504,17 @@ html,body{background:#F3F4F6}
   <div class="notes">
     <div class="notes-h"><span class="ng">!</span>읽는 법 · 꼭 확인해 주세요</div>
     <ul class="n-list"><li>1대 결합 = <b>참 쉬운 케이블 가족결합</b>(LG U+ 휴대폰 1회선) · 인터넷 요금 20% 할인 100M −4,158원 / 500M −5,852원 / 1G −6,160원</li><li>500M·1G 인터넷+TV 월요금은 안심케어가 포함된 정책 기준이에요. 안심케어는 휴대폰 결합과 함께 가입할 수 없어서, 1대 결합은 500M·1G만 안심케어를 뺀 일반 요금제(월 −3,300원) 기준으로 계산했어요.</li><li>100M(광랜라이트)은 정책표에 처음부터 안심케어가 빠진 일반 요금제 기준(32,830원~)이라, 안심케어 차감 없이 20% 할인만 적용했어요.</li><li>160M(광랜) 상품도 있어요 · 인터넷 27,610원 · 인터넷+TV 37,560원~ (상담 시 안내)</li><li>설치비: 인터넷 36,000원 · 인터넷+TV 56,300원 (야간·주말·공휴일 +25%) · 와이파이 임대료 별도 1,100원</li></ul>
-    <ul class="n-common"><li>모든 월요금은 3년 약정 · 부가세 포함 기준이에요.</li><li>부가세·셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
+    <ul class="n-common"><li>셋톱박스 임대료 등 추가 비용은 별도로 확인해 주세요.</li><li>사은품은 1만 원 단위 예상 상한(상품권 포함)이고, 가입 시점·조건에 따라 달라질 수 있어요.</li><li>기준일 2026-12-29 · 요금표 2026-12-21 · 결합할인 2026-12-17 기준이에요.</li></ul>
   </div>
 
   <footer class="foot">
     <div class="foot-row">
       <div class="foot-cta"><span class="k">상담</span> 카톡 <b>B픽통신점</b> · <b>010-4952-1064</b></div>
-      <div class="foot-url">bpickmall.co.kr/internet/</div>
+      <a class="foot-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a>
     </div>
-    <div class="foot-fine">부가세·셋톱박스 임대료 별도 확인 · 기준일 2026-12-29 · 가입 시점·조건에 따라 달라질 수 있어요 · 다쏜다 B픽통신점</div>
   </footer>
 </section></section>
-<footer class="page-foot">모든 월요금은 3년 약정·부가세 포함 기준이며, 부가세·셋톱박스 임대료 등 추가 비용은 별도 확인이 필요합니다. 사은품은 1만 원 단위 예상 상한(상품권 포함)으로 가입 시점·조건에 따라 달라질 수 있습니다. 상담: 카톡 B픽통신점 · 010-4952-1064 · bpickmall.co.kr/internet/ · 다쏜다 B픽통신점</footer>
+<footer class="page-foot"><span>상담: 카톡 B픽통신점 · 010-4952-1064 · 다쏜다 B픽통신점</span> <a class="pf-btn" href="https://bpickmall.co.kr/internet/" target="_blank" rel="noopener noreferrer">→ 상세 결합 계산기</a></footer>
 </main>
 <script>
 (function(){
