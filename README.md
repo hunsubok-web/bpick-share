@@ -21,7 +21,8 @@ B픽(다쏜다 B픽통신점 · 코웨이 B픽 대리점)의 **고객용 페이�
 
 | 경로 | 카톡 미리보기 제목 | 서빙 방식 |
 |---|---|---|
-| `/` | B픽몰 | Apps Script 허브로 리다이렉트 (변경 없음) |
+| `/` | 복헌수 · 코웨이 B픽 대리점 · 다쏜다 B픽통신점 | **전면 HTML** — 복헌수 대표 **모바일 명함 + 리틀리형 통합 페이지** (프로필·연락처 저장 vCard·코웨이/인터넷·IPTV·휴대폰 링크·대표 배너·채널 · 유입 분석 추적) |
+| `/hub/` | B픽몰 허브 (내부용) | Apps Script 허브로 리다이렉트 (내부용 · `noindex`) |
 | `/mobile/` | 오늘의 휴대폰 가격 · 다쏜다 B픽통신점 | **전면 HTML** (휴대폰 고객 V1.15.7 · 정책 기준 2026.12.24 표시 · `?p=P302` 딥링크 유지) |
 | `/internet/` | 인터넷·TV 견적 계산기 · 다쏜다 B픽통신점 | **전면 HTML** (인터넷·TV 고객 V1.13.5 · 요금 기준 2026-12-21 표시) |
 | `/coway/` | 코웨이 12월 프로모션 · 코웨이 B픽 대리점 | **전면 HTML** (코웨이 고객 포털 v1.2 · 26년 12월 기준 표시) |
@@ -47,7 +48,10 @@ B픽 검정+골드 원형 로고가 상단 메인 로고이고, 아래 상표는
 ## 구조
 
 ```
-index.html              루트(허브 리다이렉트 — 변경 없음)
+index.html              루트 — 복헌수 대표 모바일 명함 + 리틀리형 통합 페이지 (유입 추적 스크립트 포함)
+hub/index.html          B픽몰 허브 (내부용) — Apps Script 허브로 리다이렉트
+assets/og-card.png      루트 명함 페이지 OG 썸네일 (1200×630)
+assets/card/            명함 페이지 자산 (profile.webp · logo-badge.webp · favicon-64.png · banner.webp · icon-*.png 6종 · 복헌수_B픽.vcf)
 mobile/index.html       휴대폰 고객 판매페이지 전면 HTML (+ ?p=P302 딥링크)
 internet/index.html     인터넷·TV 고객 견적 페이지 전면 HTML
 coway/index.html        코웨이 12월 프로모션 포털 전면 HTML
@@ -73,8 +77,19 @@ assets/og-*.png         1200×630 OG 썸네일 5장
 - 내부 정산 자료·정책표 원본, 내부 전용 코드·비밀번호, 고객 개인정보, API 키·토큰, 내부 운영 메모는 넣지 않습니다.
 - 내부용(상담·관리) Apps Script 앱은 이 저장소로 옮기지 않습니다.
 
+## 루트 명함 페이지 유입 분석 (2026-12-29)
+
+- `index.html` 안의 설정 두 줄만 관리합니다.
+  - `var GA4_ID = '';` — **비워 두면 GA4를 불러오지 않습니다.** 값을 넣으면 `gtag.js` 자동 로드 + `page_view` · 버튼 클릭 `click_link` 전송.
+  - `var CARD_LOG_ENDPOINT = '…/exec';` — Apps Script `B픽몰 유입 로그` v1.0.1 (배포 2) 웹앱 주소.
+- URL `?src=insta|blog|kakao|threads|sms_card|qr|…` 와 `utm_source/utm_medium/utm_campaign` 을 읽어 `sessionStorage` 에 보관 → 페이지 진입 `page_view` 1회, 모든 버튼·링크 클릭 `click` 기록 (sendBeacon → fetch no-cors → Image GET 순서).
+- 기록 시트: **B픽몰_유입_로그** `1rTwAaEOmuWLHOdEVBvW4T5ObxjnJdYEtYQnwhgLECrY` (탭 `로그` · `요약`). IP·이름·전화번호 등 개인식별 정보는 수집하지 않습니다.
+- 채널별 추적 링크: `https://bpickmall.co.kr/?src=insta` · `?src=blog` · `?src=kakao` · `?src=threads` · `?src=sms_card` · `?src=qr` (같은 방식으로 `&utm_source=…` 도 기록).
+- 소스 백업: `deliverables/bpick-card-analytics/` (`Code.gs` · `appsscript.json` · `README.md` · `배포정보.md`).
+
 ## 변경 기록
 
+- 2026-12-29: **루트를 복헌수 대표 모바일 명함 + 리틀리형 통합 페이지로 전면 교체**, 기존 허브 리다이렉트는 `hub/index.html` 로 이동(`B픽몰 허브 (내부용)` · canonical·og:url `https://bpickmall.co.kr/hub/` · `noindex` · 리다이렉트 대상 그대로). 루트 구성: 실사 사진 원형(112px)+B픽 원형 로고 배지 · `복헌수` · `코웨이 B픽 대리점 · 다쏜다 B픽통신점 대표` · `렌탈 · 인터넷 · IPTV · 휴대폰 직접 상담` · 빠른 액션 3개(`연락처 저장` → `assets/card/복헌수_B픽.vcf`(주소 없음) · `이메일` · `링크 복사`+토스트) · 코웨이 5링크(카톡 상담·프로모션·포스터·공식 스토어·전화상담 010-8817-2515) · 인터넷·IPTV·휴대폰 4링크(요금·조건·카톡 상담·전화상담 010-4952-1064) · 대표 배너 v2(webp 900px 가로 꽉 차게) · 채널 4개(블로그·인스타·티스토리·스레드) · 푸터 `B픽몰 · 대표 복헌수 · bpick88s@gmail.com`(주소 없음 · 내부 허브/PIN 노출 0). 자산 `assets/card/` 최적화(profile 360 webp · 배지 128 webp · banner 900 webp · 아이콘 badge-128 6종 · favicon 64) · 새 OG `assets/og-card.png`(1200×630) · 유입 추적 스크립트(`GA4_ID` 빈 자리 + Apps Script `B픽몰 유입 로그` v1.0.1 로그) · 검증 67/67 PASS(로컬) · 라이브 확인 후 커밋.
 - 2026-12-29: B픽 아이콘 세트(`deliverables/bpick-icons/` badge 128) 배정 — `customer/` 4장 카드 이름 왼쪽에 `card-ico` 아이콘(인터넷·TV → internet · 휴대폰 → mobile · 코웨이 → coway · 코웨이 포스터 → promo · 34px, 태블릿·PC 36px · 허브 고객용 카드와 같은 크기 · `_build/build_customer_page.py` 원본도 수정해 재생성 · 인터넷 칩 V1.13.5는 라이브 값과 동기화) · 고객용 4개 페이지(`internet/` `mobile/` `coway/` `coway-photo/`) 제목 왼쪽에 badge 128 base64 인라인(인터넷 `.doc-title-ico` 36px · 휴대폰 `.title-ico` 36px · 코웨이/코웨이 포스터 `.title-ico` 40px · `alt="" aria-hidden="true"` · 외부 파일 요청 0). 문구·로직·기준일·리틀리 링크·버전 표기(`정책 기준 2026.12.24` 등) 무변경.
 - 2026-12-29: 고객용 4개 페이지 상단 헤더 우측에 리틀리 복귀 링크 `← 전체 메뉴` 추가(인터넷·휴대폰 → https://litt.ly/bpicktel · 코웨이·코웨이 포스터 → https://litt.ly/bpick · 새 창) · 화면의 개발 버전명을 정책 기준일로 교체(휴대폰 `26.12.26VER` → `정책 기준 2026.12.24` · 코웨이 `26.12VER` → `26년 12월 기준` · 코웨이 포스터 `26.12.26VER` → `26.12.26 기준` · 대표 승인 09:12). 계산식·정책·요금·연락처·이미지 무변경. 인터넷 `← 전체 메뉴`는 통신사 선택 화면 topbar에만 두고 견적·셋톱·알뜰폰 하위 화면은 기존 뒤로가기 버튼을 유지(휴대폰 상세 `← 목록` 유지와 같은 규칙).
 - 2026-12-29: 휴대폰 고객 페이지 '기계값 0원' 배너 조건 문구에 `공시지원금 기준` 추가 — `지금 0원에 받는 인기 모델 · 공시지원금 기준 · 추가 혜택은 상담 시 안내`(`zeroBannerHtml` `.zero-sub`, 대표 승인 09:39). 0원 기종 모두 공시지원금 조건이라 번호이동 대신 `공시지원금 기준`으로 표기. 다른 문구·로직·CSS·데이터·기준일·고지문 버전 무변경.
