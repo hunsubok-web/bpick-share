@@ -21,7 +21,7 @@ B픽(다쏜다 B픽통신점 · 코웨이 B픽 대리점)의 **고객용 페이�
 
 | 경로 | 카톡 미리보기 제목 | 서빙 방식 |
 |---|---|---|
-| `/` | 복헌수 · 코웨이 B픽 대리점 · 다쏜다 B픽통신점 | **전면 HTML** — 복헌수 대표 **모바일 명함 + 리틀리형 통합 페이지** (프로필·연락처 저장 vCard·코웨이/인터넷·IPTV·휴대폰 링크·대표 배너·채널 · 유입 분석 추적) |
+| `/` | 복헌수 \| B픽몰 — 코웨이·인터넷·IPTV·휴대폰 상담 | **전면 HTML** — 복헌수 대표 **모바일 명함 + 리틀리형 통합 페이지** (프로필·연락처 저장 vCard·코웨이/인터넷·IPTV·휴대폰 링크·대표 배너·채널 · 유입 분석 추적) |
 | `/hub/` | B픽몰 허브 (내부용) | Apps Script 허브로 리다이렉트 (내부용 · `noindex`) |
 | `/mobile/` | 오늘의 휴대폰 가격 · 다쏜다 B픽통신점 | **전면 HTML** (휴대폰 고객 V1.15.7 · 정책 기준 2026.12.24 표시 · `?p=P302` 딥링크 유지) |
 | `/internet/` | 인터넷·TV 견적 계산기 · 다쏜다 B픽통신점 | **전면 HTML** (인터넷·TV 고객 V1.13.5 · 요금 기준 2026-12-21 표시) |
@@ -50,7 +50,9 @@ B픽 검정+골드 원형 로고가 상단 메인 로고이고, 아래 상표는
 ## 구조
 
 ```
-index.html              루트 — 복헌수 대표 모바일 명함 + 리틀리형 통합 페이지 (유입 추적 스크립트 포함)
+index.html              루트 — 복헌수 대표 모바일 명함 + 리틀리형 통합 페이지 (유입 추적 스크립트 포함 · SEO 메타·JSON-LD Person)
+robots.txt              검색 로봇 안내 (전체 허용 · /hub/ · /customer/ 제외 · Sitemap 선언)
+sitemap.xml             고객용 공개 페이지 6개 (/, /coway/, /coway-photo/, /internet/, /internet-chart/, /mobile/ · /hub/ 없음)
 hub/index.html          B픽몰 허브 (내부용) — Apps Script 허브로 리다이렉트
 assets/og-card.png      루트 명함 페이지 OG 썸네일 (1200×630)
 assets/bpick-tokens.css B픽몰 공통 디자인 토큰 (2026-12-29 신설 · `:root` `--bp-*` 12개 · 메인 연결)
@@ -90,8 +92,17 @@ assets/og-*.png         1200×630 OG 썸네일 5장
 - 채널별 추적 링크: `https://bpickmall.co.kr/?src=insta` · `?src=blog` · `?src=kakao` · `?src=threads` · `?src=sms_card` · `?src=qr` (같은 방식으로 `&utm_source=…` 도 기록).
 - 소스 백업: `deliverables/bpick-card-analytics/` (`Code.gs` · `appsscript.json` · `README.md` · `배포정보.md`).
 
+## 검색 노출 (네이버·구글 SEO · 2026-12-29)
+
+- `robots.txt` — `User-agent: *` `Allow: /` · 내부용 `/hub/`와 거래처 공유용 `/customer/`는 `Disallow` · `Sitemap: https://bpickmall.co.kr/sitemap.xml`. `robots.txt`는 robots 규약상 사이트 루트(`https://bpickmall.co.kr/robots.txt`)에서만 읽힙니다.
+- `sitemap.xml` — 고객용 공개 6개 페이지(우선순위 `/` 1.0 · `coway` `internet` `internet-chart` `mobile` 0.9 · `coway-photo` 0.8 · `lastmod 2026-12-29`). 내부 `/hub/`·거래처 공유용 `/customer/`·랜딩 4종은 넣지 않았습니다.
+- 루트 `index.html` `<head>` — 새 `<title>`·`description`·`keywords`·`robots(index, follow)`, `og:`·`twitter:` 제목·설명을 같은 문구로 맞춤, `canonical`=`og:url`=`https://bpickmall.co.kr/` 유지.
+- JSON-LD `Person`(복헌수 · jobTitle · url · image · email `bpick88s@gmail.com` · sameAs 블로그·인스타·티스토리 · worksFor 2곳 · knowsAbout) — 집 주소 등 민감정보 없음. `GA4_ID = 'G-WNQ7LRX363'` · `CARD_LOG_ENDPOINT` · 유입 추적 스크립트 · body 무변경.
+- 네이버 서치어드바이저 소유 확인 코드(`<meta name="naver-site-verification">`)는 `<head>` 주석 자리만 남김 — 발급 코드를 받으면 주석을 풀고 `content`에 넣습니다. (가짜 코드 없음)
+
 ## 변경 기록
 
+- 2026-12-29: **네이버·구글 검색 노출 기본 세팅** — ① `robots.txt` 신규(`User-agent: *` `Allow: /` · `Disallow: /hub/` · `Disallow: /customer/` · `Sitemap: https://bpickmall.co.kr/sitemap.xml`) ② `sitemap.xml` 신규(고객용 공개 6개: `/` 1.0 · `/coway/` 0.9 · `/coway-photo/` 0.8 · `/internet/` 0.9 · `/internet-chart/` 0.9 · `/mobile/` 0.9 · `lastmod 2026-12-29` · `/hub/` 없음) ③ 루트 `index.html` `<head>`만 보강: `<title>` `복헌수 | B픽몰 — 코웨이·인터넷·IPTV·휴대폰 상담` · 새 `description`(코웨이 B픽 대리점·다쏜다 B픽통신점 대표 복헌수 모바일 명함 …) · `keywords` · `<meta name="robots" content="index, follow">` · `og:title` `og:description` `og:image:alt` `twitter:*` 같은 문구로 통일 · JSON-LD `Person`(복헌수 · jobTitle · url · image `assets/card/profile.webp` · email `bpick88s@gmail.com` · sameAs `blog.naver.com/boktube` `instagram.com/bok_tube` `boktube.tistory.com` · worksFor `코웨이 B픽 대리점` `다쏜다 B픽통신점` · knowsAbout 5개 · 주소 0건) · `naver-site-verification` 주석 자리만 추가(가짜 코드 없음). body·스타일·링크·`data-track`·`GA4_ID = 'G-WNQ7LRX363'` · `CARD_LOG_ENDPOINT` · 유입 추적 스크립트 무변경. `canonical`=`og:url`=`https://bpickmall.co.kr/` 유지.
 - 2026-12-29: **`/internet-chart/` 한눈에 요금표 6종 + 웹 화이트 톤 전면 개편** — 딥 네이비 헤더·골드·글로우·원형 장식을 전부 뺀 화이트 표(잉크 `#111827` · 얇은 가로선 `#E5E7EB` · 세로선 제거 · 1대 결합 요금만 차분한 블루 `#0B5CAD` · 할인 배지 `#EFF6FF`). 숫자·계산·assert·통신사별 데이터 무변경(LG U+ 8행×4속도 · LG헬로비전 100M 28,672원 · SKB B tv 3,300원 유지). PNG 6장 재생성(2160px @2x: sk 2714 · kt 2660 · lgu 3608 · skbpop 2272 · skylife 2166 · lghello 3184) · `index.html` 화이트 톤(상단 탭·배경·버튼·`← 전체 메뉴` 잉크색 · canonical·OG 태그 유지 · theme-color `#FFFFFF`).
 - 2026-12-29: **`/internet-chart/` LG U+ 한눈에 요금표 8행×4속도(100M·200M·500M·1G) 확장** — 아정당 표와 같은 구조(인터넷 단독 / +실속형·기본형·기본형 방송패스·프리미엄·프리미엄 방송패스·프리미엄 디즈니+ 스탠다드·프리미엄 넷플릭스 HD). 기존 3행 숫자는 `정책표_원본` 그대로, 200M·TV 5종은 LG U+ 공식 요금(3년 약정 · UHD4 셋톱 4,400 포함)으로 채워 아정당 표 64칸과 대조 일치. 200M 사은품은 `GIFT_GUIDE` 없음 → `상담 시 안내`, 채널 수는 공식(215/221/221/250/256/256/256) 표기. 다른 5개 통신사 PNG md5 불변. (`bpick_chart_lgu.png` 2160×3698)
 - 2026-12-29: **`internet/` 스냅샷 SK브로드밴드 B tv 할인 정정 · LG헬로비전 안심케어 조건 안내 추가** — SK브로드밴드 `요즘가족결합` 15행의 IPTV 할인을 1,100원→**3,300원**(인터넷+B tv 동시 결합 2,200원 추가 포함 · B world 공식 확인)으로 교체, LG헬로비전 `광랜(160M)`·`기가라이트(500M)`·`기가플래티넘(1G)` 결합 조건 60행 끝에 `안심케어 가입 시 휴대폰 결합 불가. 휴대폰 결합 시 안심케어 제외(월 −3,300원) 일반 요금제 기준.` 안내 문구 추가. 원본 시트 `결합_할인` 동일 반영. 나머지 239행·75행 LG헬로비전 할인액·계산식·UI·디자인·토큰·`← 전체 메뉴`·기준일 무변경.

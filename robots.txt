@@ -1,0 +1,13 @@
+# bpickmall.co.kr — B픽몰 검색 로봇 안내
+# 검색 노출 대상: 고객용 공개 페이지 6개 (/, /coway/, /coway-photo/, /internet/, /internet-chart/, /mobile/)
+# 전체 목록은 https://bpickmall.co.kr/sitemap.xml
+
+User-agent: *
+Allow: /
+
+# 내부용 허브(거래처·대표용 앱으로 이동) — 검색 제외
+Disallow: /hub/
+# 거래처 직원 공유용 모음 페이지(고객용 4장) — 검색 제외
+Disallow: /customer/
+
+Sitemap: https://bpickmall.co.kr/sitemap.xml
