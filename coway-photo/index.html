@@ -28,6 +28,7 @@
 <meta name="description" content="코웨이 B픽 대리점 26년 12월 코웨이 프로모션 — 정수기·공기청정기·벽걸이 에어컨·비데·음식물처리기·매트리스·안마의자·의료기기·웨어러블 보행보조기·제휴카드 프로모션 전체를 카테고리별로 넘겨 보고 코웨이 공식 스토어에서 자세히 보세요.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="../assets/bpick-tokens.css">
 <style>
 /* ===== 코웨이 B픽 대리점 · 26년 12월 코웨이 프로모션 포스터 페이지 v1.1 (26.12.26 기준) =====
    · 고객용 포털 v1.1(B안 스타일) 토큰 그대로 — 흰 헤더(#FFFFFF) + 구분선(#E2E8F0)
@@ -199,6 +200,58 @@ html.gal-open, html.gal-open body { overflow: hidden; }
 .hd .shop .bm-logo { height: 13px; margin-right: 5px; vertical-align: -1px; }
 .foot-name .bm-logo { height: 12px; margin-right: 4px; vertical-align: -1px; }
 @media (min-width: 768px) { .hd .brand-logo { width: 38px; height: 38px; } }
+
+
+/* =====================================================================
+   UI·UX 2단계 (BPICK-MALL-UIUX-20261229) — 공통 토큰 연결 · 딥네이비/골드 톤 ·
+   카테고리 규격 · 버튼 강약 · 푸터 정돈 (원본 규칙 아래에서 덮어쓰기만 함 ·
+   포스터 201장 · 링크 · 문구 · 갤러리 기능 무변경)
+   ===================================================================== */
+:root{
+  --ink: var(--bp-navy);
+  --sub: var(--bp-muted);
+  --kakao: var(--bp-kakao);
+  --line-2: var(--bp-border);
+  --font: var(--bp-font);
+  --navy: var(--bp-navy);
+  --gold: var(--bp-gold);
+  --navy-soft: #EEF2F8;
+  --gold-soft: #FFF7D6;
+  --gold-line: #FFE58A;
+}
+.hd { border-bottom-color: var(--bp-border); }
+.hd .shop { color: var(--navy); }
+.hd .ver { color: #475569; background: #F1F5F9; }
+.hd-top .menulink { color: var(--sub); }
+
+/* 상단 안내 배너 — 연한 파랑 → 딥네이비 + 골드 포인트 */
+.lead { background: var(--navy); border: 1px solid var(--navy); border-left: 4px solid var(--gold); color: #FFFFFF; }
+.card { border-color: var(--bp-border); }
+.poster-badge { border-color: var(--bp-border); color: var(--navy); }
+
+/* 카테고리 이름 — 네이비 알약 */
+.cat { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--navy-soft); color: var(--navy); font-size: 12.5px; font-weight: 800; }
+.cat .ico { font-size: 14px; }
+
+/* 버튼 역할 구분 — 전체 보기(네이비) · 공식몰(흰색) · 카카오(노랑) · 카탈로그(골드 소프트) */
+.btn-blue { background: var(--navy); color: #FFFFFF; }
+.btn-blue:active { background: #16294A; }
+.btn-soft { background: #FFFFFF; color: var(--navy); border: 1px solid var(--bp-border); }
+.btn-soft:active { background: var(--navy-soft); }
+.btn-line { background: var(--gold-soft); color: var(--navy); border: 1px solid var(--gold-line); }
+.btn-line:active { background: #FFEFB8; }
+.btn:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+
+/* 전체 보기 갤러리 — 선택 표시만 골드로 */
+.gal-thumb.is-on { border-color: var(--gold); }
+.gal :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.gbtn-mall { color: var(--navy); }
+
+/* 푸터 (4개 페이지 공통 톤) */
+.foot { margin-top: 28px; padding: 20px 0 8px; border-top: 1px solid var(--bp-border); color: var(--bp-muted); font-size: 12px; line-height: 1.65; }
+.foot .foot-name { color: var(--bp-navy); }
+.bar { border-top-color: var(--bp-border); }
 
 </style>
 </head>
