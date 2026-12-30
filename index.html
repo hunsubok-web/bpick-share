@@ -333,6 +333,41 @@
     .name { font-size: 28px; }
     .banner-sec { margin-left: -22px; margin-right: -22px; }
   }
+
+  /* ---------- 루트 바로가기 2칸 카드 (2026-12-31 시안 — 네이비 3칸 경력 카드 교체) ---------- */
+  .scard { padding: 10px; border-radius: 18px; box-shadow: 0 8px 20px rgba(11,27,51,.06); }
+  .scard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .scard-item { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 128px; padding: 11px 12px 12px; border: 1.5px solid transparent; border-radius: 13px; transition: border-color .12s ease, box-shadow .12s ease; }
+  .scard-item:active { transform: translateY(1px); }
+  .scard-top { display: flex; align-items: center; justify-content: space-between; }
+  .scard-emoji { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; background: #FFFFFF; border: 1.5px solid transparent; font-size: 20px; line-height: 1; }
+  .scard-go { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: #FFFFFF; border: 1px solid transparent; }
+  .scard-go svg { width: 13px; height: 13px; }
+  .scard-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .scard-kicker { display: inline-block; padding: 2px 7px 3px; border-radius: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; white-space: nowrap; }
+  .scard-name { display: block; font-size: 16.5px; font-weight: 900; letter-spacing: -0.035em; line-height: 1.25; color: var(--navy); white-space: nowrap; }
+  .scard-sub { display: block; margin-top: 1px; font-size: 11px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.35; color: var(--sub); white-space: nowrap; }
+  .scard-coway { background: linear-gradient(180deg, #FFF5C7 0%, #FFFBEA 52%, #FFFFFF 100%); border-color: #FFDA63; box-shadow: 0 4px 12px rgba(255,196,0,.16); }
+  .scard-coway:hover { border-color: #FFC400; }
+  .scard-coway .scard-emoji { border-color: #FFE18C; box-shadow: 0 2px 6px rgba(255,196,0,.28); }
+  .scard-coway .scard-go { border-color: #FFE18C; color: #0B1B33; }
+  .scard-coway .scard-kicker { background: #FFC400; color: #0B1B33; }
+  .scard-chart { background: linear-gradient(180deg, #E4EEFF 0%, #F5F9FF 52%, #FFFFFF 100%); border-color: #B9D0FF; box-shadow: 0 4px 12px rgba(37,99,235,.12); }
+  .scard-chart:hover { border-color: #2563EB; }
+  .scard-chart .scard-emoji { border-color: #C4D7FF; box-shadow: 0 2px 6px rgba(37,99,235,.18); }
+  .scard-chart .scard-go { border-color: #C4D7FF; color: #2563EB; }
+  .scard-chart .scard-kicker { background: #2563EB; color: #FFFFFF; }
+  @media (max-width: 379px) {
+    .scard-sub { font-size: 10.5px; letter-spacing: -0.03em; }
+  }
+  @media (max-width: 359px) {
+    .scard { padding: 8px; }
+    .scard-grid { gap: 6px; }
+    .scard-item { min-height: 120px; padding: 10px 9px 11px; }
+    .scard-kicker { font-size: 11px; }
+    .scard-name { font-size: 15px; }
+    .scard-sub { font-size: 9.5px; letter-spacing: -0.03em; }
+  }
 </style>
 <meta name="naver-site-verification" content="a794fd46222bfd18db9f5013a2e39b4e30e56f68" />
 <script type="application/ld+json">
@@ -536,15 +571,31 @@
   <!-- 신뢰 · 소개 -->
   <section class="sec" aria-label="B픽 소개">
     <div class="trust">
-      <article class="tcard">
-        <h3 class="tcard-title">B픽은 제가 직접 상담합니다</h3>
-        <div class="stats">
-          <div class="stat"><b>2012년</b><span>코웨이 영업 시작</span></div>
-          <div class="stat"><b>2014~<br>2025</b><span>영업 조직관리</span></div>
-          <div class="stat"><b>1:1</b><span>대표 직접 상담</span></div>
+      <article class="tcard scard" aria-label="바로가기">
+        <div class="scard-grid">
+          <a class="scard-item scard-coway" href="./coway/" data-track="바로가기_27년 1월 코웨이 베스트">
+            <span class="scard-top">
+              <span class="scard-emoji" aria-hidden="true">🏆</span>
+              <span class="scard-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+            </span>
+            <span class="scard-text">
+              <span class="scard-kicker">27년 1월</span>
+              <span class="scard-name">코웨이 베스트</span>
+              <span class="scard-sub">동시구매 10% · 리퍼브 특가</span>
+            </span>
+          </a>
+          <a class="scard-item scard-chart" href="./internet-chart/" data-track="바로가기_인터넷·TV 요금표 한눈에">
+            <span class="scard-top">
+              <span class="scard-emoji" aria-hidden="true">📊</span>
+              <span class="scard-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+            </span>
+            <span class="scard-text">
+              <span class="scard-kicker">인터넷·TV</span>
+              <span class="scard-name">요금표 한눈에</span>
+              <span class="scard-sub">6개 통신사 3년 약정 비교</span>
+            </span>
+          </a>
         </div>
-        <p class="stats-note">코웨이 영업 2012년 시작 · 2014~2025년 영업 조직관리 · 혜택은 대표가 직접 챙깁니다</p>
-        <p class="tcard-lead"><strong>월요금 · 유지 조건 · 추가 비용,</strong><span>제가 직접 비교해서 안내해 드립니다.</span></p>
       </article>
       <article class="tcard">
         <h3 class="tcard-title">"복헌수" 네이버에 검색해보세요</h3>
