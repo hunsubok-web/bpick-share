@@ -378,9 +378,14 @@ img { max-width: 100%; }
 }
 .gcard-cap span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .guide-hint { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.guide-sub { display: flex; align-items: center; gap: 8px; margin: 22px 0 0; font-size: 15px; font-weight: 800; letter-spacing: -.02em; color: var(--navy); }
+.guide-sub .gcard-no { min-width: 32px; height: 22px; font-size: 11.5px; }
 @media (min-width: 768px) {
   .guides { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .guides-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gcard-cap { font-size: 14px; padding: 10px 12px 12px; }
+  .guide-sub { margin-top: 26px; font-size: 16px; }
+  .guide-sub .gcard-no { height: 24px; font-size: 12px; }
 }
 
 /* ===== 안내 카드 확대 모달 ===== */
@@ -471,13 +476,13 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     </div>
   </section>
 
-  <!-- ===== 렌탈 이용 안내 카드 4종 ===== -->
+  <!-- ===== 렌탈 이용 안내 카드 (01~03 + 카테고리별 체크포인트 04-1~04-4) ===== -->
   <section class="sec" id="guides" aria-labelledby="guides-h">
     <div class="sec-head">
       <h2 id="guides-h">렌탈 이용 안내 카드</h2>
-      <p>렌탈 전 꼭 확인해야 할 내용을 4장 카드로 정리했습니다. 카드를 누르면 크게 볼 수 있어요.</p>
+      <p>렌탈 전 꼭 확인해야 할 내용을 카드로 정리했습니다. 카드를 누르면 크게 볼 수 있어요.</p>
     </div>
-    <div class="guides">
+    <div class="guides guides-3">
       <button type="button" class="gcard" id="guide-01" data-guide="0" aria-label="안내 카드 01 렌탈서비스 이해 — 크게 보기">
         <span class="gcard-thumb"><img src="./guides/01_렌탈서비스의이해.png?v=20261231" alt="렌탈서비스의 이해 안내 카드 — 약정 기간별 소유권 이전, 렌탈 비용 포함 항목, 반환할 때 생기는 비용" width="1080" height="1080" loading="lazy" decoding="async"></span>
         <span class="gcard-cap"><span class="gcard-no">01</span><span>렌탈서비스 이해</span></span>
@@ -490,12 +495,29 @@ html.gm-open, html.gm-open body { overflow: hidden; }
         <span class="gcard-thumb"><img src="./guides/03_다시확인해주세요.png?v=20261231" alt="다시 확인해주세요 안내 카드 — 이사할 때 해지비용·설치비용, 이용 중 자주 묻는 질문 5가지" width="1080" height="1080" loading="lazy" decoding="async"></span>
         <span class="gcard-cap"><span class="gcard-no">03</span><span>다시 확인해주세요</span></span>
       </button>
-      <button type="button" class="gcard" id="guide-04" data-guide="3" aria-label="안내 카드 04 체크포인트 — 크게 보기">
-        <span class="gcard-thumb"><img src="./guides/04_체크포인트.png?v=20261231" alt="체크포인트 안내 카드 — 정수기·공기청정기·비데·매트리스 선택 시 핵심 체크포인트" width="1080" height="1080" loading="lazy" decoding="async"></span>
-        <span class="gcard-cap"><span class="gcard-no">04</span><span>체크포인트</span></span>
-      </button>
     </div>
     <p class="guide-hint">02 · 03은 ‘렌탈 계약 후’와 ‘다시 확인해주세요’를 이어 보는 세트입니다.</p>
+
+    <h3 class="guide-sub"><span class="gcard-no">04</span>카테고리별 체크포인트</h3>
+    <p class="guide-hint">정수기 · 공기청정기 · 비데 · 매트리스 — 선택 전에 꼭 확인할 내용을 카테고리별 카드로 나눴습니다.</p>
+    <div class="guides" style="margin-top:10px">
+      <button type="button" class="gcard" id="guide-04-1" data-guide="3" aria-label="안내 카드 04-1 체크포인트 정수기 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/04-1.png?v=20261231" alt="정수기 체크포인트 안내 카드 — 수질(상수도·지하수), 얼음·온수 기능, KC 인증, 타공·무타공 설치 환경" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">04-1</span><span>정수기</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-04-2" data-guide="4" aria-label="안내 카드 04-2 체크포인트 공기청정기 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/04-2.png?v=20261231" alt="공기청정기 체크포인트 안내 카드 — CA 인증, 실사용 면적 1.5배 평수, 0.3㎛ 미세먼지 성능, 기본 필터 3종" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">04-2</span><span>공기청정기</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-04-3" data-guide="5" aria-label="안내 카드 04-3 체크포인트 비데 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/04-3.png?v=20261231" alt="비데 체크포인트 안내 카드 — 노즐 형태와 살균, 수도·콘센트 설치 환경, IPX4 이상 방수 등급, 설치 불가 변기" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">04-3</span><span>비데</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-04-4" data-guide="6" aria-label="안내 카드 04-4 체크포인트 매트리스 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/04-4.png?v=20261231" alt="매트리스 체크포인트 안내 카드 — 내장재(7존 폼), 7단계 청결 관리, 탑퍼 교체, TVOC·라돈·내구성 안전 테스트" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">04-4</span><span>매트리스</span></span>
+      </button>
+    </div>
   </section>
 
   <!-- ===== 카테고리별 카드 ===== -->
@@ -516,8 +538,8 @@ html.gm-open, html.gm-open body { overflow: hidden; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="정수기 선택 시 체크포인트 — 안내 카드 04 크게 보기">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04-1" data-guide="3" aria-label="정수기 선택 시 체크포인트 — 안내 카드 04-1 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04-1</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="정수기 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -534,8 +556,8 @@ html.gm-open, html.gm-open body { overflow: hidden; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="공기청정기 선택 시 체크포인트 — 안내 카드 04 크게 보기">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04-2" data-guide="4" aria-label="공기청정기 선택 시 체크포인트 — 안내 카드 04-2 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04-2</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -567,8 +589,8 @@ html.gm-open, html.gm-open body { overflow: hidden; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="비데 선택 시 체크포인트 — 안내 카드 04 크게 보기">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04-3" data-guide="5" aria-label="비데 선택 시 체크포인트 — 안내 카드 04-3 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04-3</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="비데 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -600,8 +622,8 @@ html.gm-open, html.gm-open body { overflow: hidden; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="매트리스 선택 시 체크포인트 — 안내 카드 04 크게 보기">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04-4" data-guide="6" aria-label="매트리스 선택 시 체크포인트 — 안내 카드 04-4 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04-4</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="매트리스 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -718,18 +740,27 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 <script>
 (function () {
   var GUIDES = [
-    { src: "./guides/01_렌탈서비스의이해.png?v=20261231", title: "01 렌탈서비스 이해",
+    { slug: "guide-01", src: "./guides/01_렌탈서비스의이해.png?v=20261231", title: "01 렌탈서비스 이해",
       cap: "약정 기간별 소유권 이전 시점, 렌탈 비용에 포함되는 항목, 반환할 때 생기는 비용을 정리했습니다.",
       alt: "렌탈서비스의 이해 — 약정 기간별 소유권 이전, 렌탈 비용 포함 항목, 반환할 때 생기는 비용 안내 카드" },
-    { src: "./guides/02_렌탈계약후.png?v=20261231", title: "02 렌탈 계약 후",
+    { slug: "guide-02", src: "./guides/02_렌탈계약후.png?v=20261231", title: "02 렌탈 계약 후",
       cap: "약정기간과 계약기간의 차이, 반환할 때 드는 비용(소모품 교체비·회수비)을 확인하세요.",
       alt: "렌탈 계약 후 — 약정기간·계약기간의 차이와 반환할 때 드는 비용 안내 카드" },
-    { src: "./guides/03_다시확인해주세요.png?v=20261231", title: "03 다시 확인해주세요",
+    { slug: "guide-03", src: "./guides/03_다시확인해주세요.png?v=20261231", title: "03 다시 확인해주세요",
       cap: "이사할 때 드는 해지비용·설치비용과 이용 중 자주 묻는 질문 5가지를 확인하세요.",
       alt: "다시 확인해주세요 — 이사할 때 해지비용·설치비용과 이용 중 자주 묻는 질문 안내 카드" },
-    { src: "./guides/04_체크포인트.png?v=20261231", title: "04 체크포인트",
-      cap: "정수기·공기청정기·비데·매트리스, 선택 전에 꼭 확인할 체크포인트를 모았습니다.",
-      alt: "체크포인트 — 정수기·공기청정기·비데·매트리스 선택 시 핵심 체크포인트 안내 카드" }
+    { slug: "guide-04-1", src: "./guides/04-1.png?v=20261231", title: "04-1 체크포인트 · 정수기",
+      cap: "수질(상수도·지하수), 얼음·온수·정량·살균 기능, KC 인증, 타공·무타공 설치 환경까지 — 정수기 계약 전에 확인할 4가지 체크포인트입니다.",
+      alt: "체크포인트 04-1 정수기 — 수질, 기능, KC 인증, 설치 환경(타공·무타공) 안내 카드" },
+    { slug: "guide-04-2", src: "./guides/04-2.png?v=20261231", title: "04-2 체크포인트 · 공기청정기",
+      cap: "CA 인증, 실사용 면적의 1.5배 평수, 0.3㎛ 미세먼지 감소량 성능, 기본 필터 3종과 가습 방식까지 — 공기청정기 선택 기준을 확인하세요.",
+      alt: "체크포인트 04-2 공기청정기 — CA 인증, 평수, 미세먼지 성능, 기본 필터 3종 안내 카드" },
+    { slug: "guide-04-3", src: "./guides/04-3.png?v=20261231", title: "04-3 체크포인트 · 비데",
+      cap: "노즐 형태와 살균, 수도·콘센트 설치 환경, IPX4 이상 방수 등급, 설치 불가 변기까지 — 비데 설치 전에 꼭 확인하세요.",
+      alt: "체크포인트 04-3 비데 — 노즐, 설치 환경, 방수 등급, 설치 불가 변기 안내 카드" },
+    { slug: "guide-04-4", src: "./guides/04-4.png?v=20261231", title: "04-4 체크포인트 · 매트리스",
+      cap: "내장재(7존 폼), 4개월 1회 7단계 청결 관리, 탑퍼 교체, TVOC·라돈·내구성 안전 테스트까지 — 매트리스 렌탈 전에 확인하세요.",
+      alt: "체크포인트 04-4 매트리스 — 내장재, 청결 관리, 탑퍼 교체, 안전 테스트 안내 카드" }
   ];
 
   var gm = document.getElementById("gm");
@@ -772,12 +803,16 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     stage.scrollLeft = 0;
   }
 
+  function setHash() {
+    try { history.replaceState(null, "", "#" + GUIDES[cur].slug); } catch (e) {}
+  }
+
   function open(i, opener) {
     lastFocus = opener || document.activeElement;
     render(i);
     gm.hidden = false;
     document.documentElement.classList.add("gm-open");
-    try { history.replaceState(null, "", "#guide-0" + (cur + 1)); } catch (e) {}
+    setHash();
     closeBtn.focus();
   }
 
@@ -788,7 +823,7 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
 
-  function go(d) { render(cur + d); }
+  function go(d) { render(cur + d); if (!gm.hidden) setHash(); }
 
   var openers = document.querySelectorAll("[data-guide]");
   for (var k = 0; k < openers.length; k++) {
@@ -830,8 +865,17 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     }
   });
 
-  var m = /^#guide-0([1-4])$/.exec(location.hash || "");
-  if (m) open(parseInt(m[1], 10) - 1, document.getElementById("guide-0" + m[1]));
+  function openFromHash() {
+    var h = location.hash || "";
+    var m3 = /^#guide-0([1-3])$/.exec(h);
+    if (m3) { open(parseInt(m3[1], 10) - 1, document.getElementById("guide-0" + m3[1])); return true; }
+    var m4 = /^#guide-04-([1-4])$/.exec(h);
+    if (m4) { var n = parseInt(m4[1], 10); open(3 + n - 1, document.getElementById("guide-04-" + n)); return true; }
+    if (/^#guide-04$/.test(h)) { open(3, document.getElementById("guide-04-1")); return true; } /* 구 딥링크 호환 */
+    return false;
+  }
+  openFromHash();
+  window.addEventListener("hashchange", function () { if (gm.hidden) openFromHash(); });
 })();
 </script>
 </body>
