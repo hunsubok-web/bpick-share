@@ -293,6 +293,27 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
   .catalog16-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
 }
 
+
+/* ===== P1 편의성: 상담 문의 복사 · 공식몰 검색 · 카테고리 아코디언 연결 · 종료 딥링크 안내 ===== */
+.cards-note { grid-column: 1 / -1; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.btn-copy { margin-top: 8px; background: #FFFFFF; color: var(--navy); border: 1px solid var(--bp-border); font-size: 14px; font-weight: 800; }
+.btn-copy:active { background: var(--navy-soft); }
+.gal-guide { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: #CBD5E1; line-height: 1.5; text-align: center; }
+.gbtn-copy { background: var(--gold, #FFC400); border-color: var(--gold, #FFC400); color: var(--navy, #0B1B33); }
+.gbtn-copy:active { background: #FFD84D; }
+.gbtn-official { background: #FFFFFF; border-color: var(--gold, #FFC400); color: var(--navy, #0B1B33); }
+.gbtn-copy, .gbtn-official { grid-column: 1 / -1; }
+.gbtn-official[hidden] { display: none; }
+@media (min-width: 768px) {
+  .gal-acts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gbtn-copy, .gbtn-official { grid-column: span 2; }
+}
+.toast { position: fixed; left: 50%; bottom: 96px; z-index: 200; transform: translate(-50%, 12px); max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 12px; background: rgba(11, 27, 51, .94); color: #FFFFFF; font-size: 13.5px; font-weight: 700; line-height: 1.45; text-align: center; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.stale-banner { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--gold-line, #FFE58A); border-radius: 12px; background: var(--gold-soft, #FFF7D6); color: var(--navy, #0B1B33); font-size: 13.5px; font-weight: 700; line-height: 1.55; }
+.stale-banner[hidden] { display: none; }
+.stale-banner p { margin: 0; }
+.stale-banner a { color: var(--navy, #0B1B33); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 </style>
 <!-- BPICK-PLATFORM:CSS:START -->
 <link rel="stylesheet" href="../assets/bpick-platform.css" />
@@ -314,6 +335,11 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 </header>
 
 <main class="wrap">
+
+  <!-- P1: 유효하지 않거나 지난 월 딥링크 안내 배너 -->
+  <div class="stale-banner" id="staleBanner" role="status" hidden>
+    <p>종료되었거나 갱신된 프로모션입니다 — <a href="./" id="staleLatest">최신 목록 보기</a></p>
+  </div>
 
   <p class="lead">관심 있는 카테고리를 누르면 27년 1월 프로모션을 장마다 넘겨 볼 수 있어요. 마음에 드는 상품은 코웨이 B픽 대리점 사이트에서 자세히 보고, 궁금한 점은 카카오톡 상담으로 문의해 주세요.</p>
 
@@ -358,6 +384,7 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 
   <!-- ===== 카테고리별 카드 12종(01_정수기~11_리퍼브 · 13_제휴카드, 전체 393장) ===== -->
   <section class="cards" aria-label="카테고리별 프로모션">
+    <p class="cards-note">상담 전 ‘상담 문의 복사’를 누르면 보던 제품을 그대로 전달할 수 있어요.</p>
 
     <!-- 정수기 -->
     <article class="card" id="cat-purifier">
@@ -370,9 +397,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 정수기 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="0" aria-label="정수기 프로모션 전체 41장 보기">전체 보기 (41장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="정수기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-purifier" target="_blank" rel="noopener noreferrer" aria-label="정수기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="정수기 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="0" data-track="상담 문의 복사" aria-label="정수기 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 공기청정기 -->
@@ -386,9 +414,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 공기청정기 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="1" aria-label="공기청정기 프로모션 전체 25장 보기">전체 보기 (25장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-aircleaner" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="1" data-track="상담 문의 복사" aria-label="공기청정기 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 비데 -->
@@ -402,9 +431,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 비데 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="2" aria-label="비데 프로모션 전체 15장 보기">전체 보기 (15장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="비데 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-bidet" target="_blank" rel="noopener noreferrer" aria-label="비데 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="비데 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="2" data-track="상담 문의 복사" aria-label="비데 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 매트리스 -->
@@ -418,9 +448,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 매트리스 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="3" aria-label="매트리스 프로모션 전체 228장 보기">전체 보기 (228장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="매트리스 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-mattress" target="_blank" rel="noopener noreferrer" aria-label="매트리스 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="매트리스 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="3" data-track="상담 문의 복사" aria-label="매트리스 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 안마의자 -->
@@ -434,9 +465,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 안마의자 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="4" aria-label="안마의자 프로모션 전체 13장 보기">전체 보기 (13장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="안마의자 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-massage" target="_blank" rel="noopener noreferrer" aria-label="안마의자 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="안마의자 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="4" data-track="상담 문의 복사" aria-label="안마의자 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 벽걸이 에어컨 -->
@@ -450,9 +482,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 벽걸이 에어컨 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="5" aria-label="벽걸이 에어컨 프로모션 전체 8장 보기">전체 보기 (8장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="벽걸이 에어컨 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-aircon" target="_blank" rel="noopener noreferrer" aria-label="벽걸이 에어컨 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="벽걸이 에어컨 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="5" data-track="상담 문의 복사" aria-label="벽걸이 에어컨 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 의료기기 -->
@@ -466,9 +499,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 의료기기 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="6" aria-label="의료기기 프로모션 전체 12장 보기">전체 보기 (12장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="의료기기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-medical" target="_blank" rel="noopener noreferrer" aria-label="의료기기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="의료기기 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="6" data-track="상담 문의 복사" aria-label="의료기기 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 음식물처리기 -->
@@ -482,9 +516,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 음식물처리기 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="7" aria-label="음식물처리기 프로모션 전체 10장 보기">전체 보기 (10장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="음식물처리기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-food" target="_blank" rel="noopener noreferrer" aria-label="음식물처리기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="음식물처리기 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="7" data-track="상담 문의 복사" aria-label="음식물처리기 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 웨어러블 보행보조기 -->
@@ -498,9 +533,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 웨어러블 보행보조기 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="8" aria-label="웨어러블 보행보조기 프로모션 전체 5장 보기">전체 보기 (5장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="웨어러블 보행보조기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-wearable" target="_blank" rel="noopener noreferrer" aria-label="웨어러블 보행보조기 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="웨어러블 보행보조기 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="8" data-track="상담 문의 복사" aria-label="웨어러블 보행보조기 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 베스트 추천 -->
@@ -514,9 +550,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 베스트 추천 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="9" aria-label="베스트 추천 프로모션 전체 5장 보기">전체 보기 (5장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="베스트 추천 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/best/" target="_blank" rel="noopener noreferrer" aria-label="베스트 추천 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="베스트 추천 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="9" data-track="상담 문의 복사" aria-label="베스트 추천 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 리퍼브 -->
@@ -530,9 +567,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 리퍼브 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="10" aria-label="리퍼브 프로모션 전체 13장 보기">전체 보기 (13장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="리퍼브 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/refurb/" target="_blank" rel="noopener noreferrer" aria-label="리퍼브 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="리퍼브 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="10" data-track="상담 문의 복사" aria-label="리퍼브 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
     <!-- 제휴카드 -->
@@ -546,9 +584,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
         <h2>27년 1월 제휴카드 프로모션</h2>
         <button type="button" class="btn btn-blue" data-gal="11" aria-label="제휴카드 프로모션 전체 18장 보기">전체 보기 (18장)</button>
         <div class="btn-row">
-          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-soft" href="https://bpickmall.co.kr/coway/#cat-card" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
           <a class="btn btn-kakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="제휴카드 카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
         </div>
+        <button type="button" class="btn btn-copy" data-copy-cat="11" data-track="상담 문의 복사" aria-label="제휴카드 상담 문의 복사">상담 문의 복사</button>
       </div>
     </article>
 
@@ -582,19 +621,61 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
   </div>
   <div class="gal-bottom">
     <div class="gal-thumbs" id="galThumbs" aria-label="전체 목록"></div>
+    <p class="gal-guide" id="galGuide">상담 전 ‘상담 문의 복사’를 누르면 보던 제품을 그대로 전달할 수 있어요.</p>
     <div class="gal-acts">
       <button type="button" class="gbtn" id="galPrev2" aria-label="이전 장 보기">‹ 이전</button>
       <button type="button" class="gbtn" id="galNext2" aria-label="다음 장 보기">다음 ›</button>
       <a class="gbtn gbtn-mall" id="galMall" href="https://bpickmall.co.kr/coway/" target="_blank" rel="noopener noreferrer" aria-label="제품 자세히 보기 (새 창)">제품 자세히 보기 <span aria-hidden="true">→</span></a>
       <a class="gbtn gbtn-kakao" id="galKakao" href="https://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 상담 (새 창)"><span aria-hidden="true">💬</span> 카카오톡 상담</a>
+      <button type="button" class="gbtn gbtn-copy" id="galCopy" data-track="상담 문의 복사">상담 문의 복사</button>
+      <a class="gbtn gbtn-official" id="galOfficial" href="#" target="_blank" rel="noopener noreferrer" hidden>공식몰에서 이 모델 검색 ↗</a>
     </div>
   </div>
 </div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* 카테고리별 프로모션 전체 장 — 27년 1월 포스터 세트(01_정수기~11_리퍼브 · 13_제휴카드, 모아보기 시트 제외 393장) · img/ 로컬 WebP (썸네일은 img/t/) */
 (function () {
   var G = [{"n":"정수기","i":"💧","m":"https://bpickmall.co.kr/coway/","u":["img/c01/01_water_cover_202701.webp","img/c01/02_water_promo_summary_202701.webp","img/c01/03_water_comp_2man_202701.webp","img/c01/04_water_icon3_chp7220n_202701.webp","img/c01/05_water_icon_ice_mini_202701.webp","img/c01/06_water_icon2_v1_chp7211n_202701.webp","img/c01/07_water_icon2_v1_cp7211n_202701.webp","img/c01/08_water_icon_pro_chp7212n_202701.webp","img/c01/09_water_icon3_cp7220n_202701.webp","img/c01/10_water_icon2_v2_chp7211n_202701.webp","img/c01/11_water_icon2_v2_cp7211n_202701.webp","img/c01/12_water_noble_builtin_chp3140n_202701.webp","img/c01/13_water_noble_builtin_cp3140n_202701.webp","img/c01/14_water_elite_builtin_chp1111n_202701.webp","img/c01/15_water_elite_builtin_chp1112n_202701.webp","img/c01/16_water_elite_chp6340l_202701.webp","img/c01/17_water_elite_cp6340l_202701.webp","img/c01/18_water_noble_ro_chp8310l_202701.webp","img/c01/19_water_noble_vertical_chp8200n_202701.webp","img/c01/20_water_noble_horizontal_chp8210n_202701.webp","img/c01/21_water_noble_ro_cp8310l_202701.webp","img/c01/22_water_noble_vertical_cp8200n_202701.webp","img/c01/23_water_noble_horizontal_cp8210n_202701.webp","img/c01/24_water_ice3_chpi7511l_202701.webp","img/c01/25_water_ice3_cpi7511l_202701.webp","img/c01/26_water_sparkling_cpsi8510l_202701.webp","img/c01/27_water_icon_ice_standard_chpi7410n_202701.webp","img/c01/28_water_icon_ice_standard_cpi7410n_202701.webp","img/c01/29_water_icon_ice_max_chpi7420n_202701.webp","img/c01/30_water_ice_ro_chpi7521l_202701.webp","img/c01/31_water_icon_ice_original_chpi7400n_202701.webp","img/c01/32_water_icon_ice_original_cpi7400n_202701.webp","img/c01/33_water_waterstand2_chp5711r_202701.webp","img/c01/34_water_waterstand2_chp5711l_202701.webp","img/c01/35_water_waterstandplus_chp5730n_202701.webp","img/c01/36_water_waterstandplus_chp5730r_202701.webp","img/c01/37_water_waterstandplus_chp5730l_202701.webp","img/c01/38_water_ice_stand3_chpi5820l_202701.webp","img/c01/39_water_ais_stand_white_chpi5801l_202701.webp","img/c01/40_water_ais_stand_black_chpi5801l_202701.webp","img/c01/41_water_ais_stand_slim_chpi620l_202701.webp"]},{"n":"공기청정기","i":"🌀","m":"https://bpickmall.co.kr/coway/","u":["img/c02/01_air_cover_202701.webp","img/c02/02_air_promo_summary_202701.webp","img/c02/03_air_comp_202701.webp","img/c02/04_air_noble2_ap1623m_202701.webp","img/c02/05_air_noble2_ap2023k_202701.webp","img/c02/06_air_noble2_ap3024h_202701.webp","img/c02/07_air_noble2_ap4025d_202701.webp","img/c02/08_air_nobleplus_ap1726j_202701.webp","img/c02/09_air_nobleplus_ap2126i_202701.webp","img/c02/10_air_noble_ap3021d_202701.webp","img/c02/11_air_multiaction_ap1523d_202701.webp","img/c02/12_air_squarefit_ap1125g_202701.webp","img/c02/13_air_squarefit_ap1526a_202701.webp","img/c02/14_air_squarefit_ap2026b_202701.webp","img/c02/15_air_squarefit_ap2425h_202701.webp","img/c02/16_air_singlepower_ap1023f_202701.webp","img/c02/17_air_icon_ap1019d_202701.webp","img/c02/18_air_powerup2_ap3525i_202701.webp","img/c02/19_air_quatro_ap3018b_202701.webp","img/c02/20_air_heative_aph0525f_202701.webp","img/c02/21_air_dualclean_dehumid_apd1023a_202701.webp","img/c02/22_air_noble_dehumid_apd1025e_202701.webp","img/c02/23_air_dualclean_humid_apm1226h_202701.webp","img/c02/24_air_wall2_ap1225f_202701.webp","img/c02/25_air_wall_ap3519a_202701.webp"]},{"n":"비데","i":"🚽","m":"https://bpickmall.co.kr/coway/","u":["img/c03/01_bidet_cover_202701.webp","img/c03/02_bidet_promo_summary_202701.webp","img/c03/03_bidet_comp_202701.webp","img/c03/04_bidet_mannerplus_bas51a_202701.webp","img/c03/05_bidet_manner_bas50a_202701.webp","img/c03/06_bidet_doublecareplus_bas38c_202701.webp","img/c03/07_bidet_doublecare_bas37cd_202701.webp","img/c03/08_bidet_compact2_bas47b_202701.webp","img/c03/09_bidet_slimic_bas49a_202701.webp","img/c03/10_bidet_compact1_bas25c_202701.webp","img/c03/11_bidet_styleplus_bas41b_202701.webp","img/c03/12_bidet_lowpressure_bas39a_202701.webp","img/c03/13_bidet_style_bas40b_202701.webp","img/c03/14_bidet_prime_ba52a_202701.webp","img/c03/15_bidet_prime_ba20d_202701.webp"]},{"n":"매트리스","i":"🛌","m":"https://bpickmall.co.kr/coway/","u":["img/c04/01_mattress_cover_202701.webp","img/c04/02_mattress_promo_summary_202701.webp","img/c04/07_mattress_modi_cmk-se02h_202701.webp","img/c04/08_mattress_modi_cmk-se02m_202701.webp","img/c04/09_mattress_modi_cmlk-se02h_202701.webp","img/c04/10_mattress_modi_cmlk-se02m_202701.webp","img/c04/11_mattress_modi_cmq-se02h_202701.webp","img/c04/12_mattress_modi_cmq-se02m_202701.webp","img/c04/13_mattress_modi_cmss-se02h_202701.webp","img/c04/14_mattress_modi_cmss-se02m_202701.webp","img/c04/15_mattress_runeo_cmk-se03h_m_202701.webp","img/c04/16_mattress_runeo_cmlk-se03h_m_202701.webp","img/c04/17_mattress_runeo_cmq-se03h_m_202701.webp","img/c04/18_mattress_runeo_cmss-se03h_m_202701.webp","img/c04/19_mattress_double_side_cmk-se01_202701.webp","img/c04/20_mattress_double_side_cmq-se01_202701.webp","img/c04/21_mattress_double_side_cmss-se01_202701.webp","img/c04/22_mattress_double_change_cmk-sl01_202701.webp","img/c04/23_mattress_double_change_cmq-sl01_202701.webp","img/c04/24_mattress_double_change_cmss-sl01_202701.webp","img/c04/25_mattress_elite_cmq-st01eh_202701.webp","img/c04/26_mattress_elite_cms-st01eh_202701.webp","img/c04/27_mattress_elite_cmss-st01eh_202701.webp","img/c04/28_mattress_signature_cmgk-sp01s_202701.webp","img/c04/29_mattress_signature_cmk-sp01s_202701.webp","img/c04/30_mattress_signature_cmlk-sp01s_202701.webp","img/c04/31_mattress_signature_cmq-sp01s_202701.webp","img/c04/32_mattress_signature_cmss-sp01s_202701.webp","img/c04/33_mattress_signature_comfort_cmgk-sp01sc_202701.webp","img/c04/34_mattress_signature_comfort_cmk-sp01sc_202701.webp","img/c04/35_mattress_signature_comfort_cmlk-sp01sc_202701.webp","img/c04/36_mattress_signature_comfort_cmq-sp01sc_202701.webp","img/c04/37_mattress_signature_comfort_cmss-sp01sc_202701.webp","img/c04/38_mattress_signature_fireshield_cmgk-sp02s_202701.webp","img/c04/39_mattress_signature_fireshield_cmk-sp02s_202701.webp","img/c04/40_mattress_signature_fireshield_cmlk-sp02s_202701.webp","img/c04/41_mattress_signature_fireshield_cmq-sp02s_202701.webp","img/c04/42_mattress_signature_fireshield_cmss-sp02s_202701.webp","img/c04/43_mattress_signature_fireshield_comfort_cmgk-sp02sc_202701.webp","img/c04/44_mattress_signature_fireshield_comfort_cmk-sp02sc_202701.webp","img/c04/45_mattress_signature_fireshield_comfort_cmlk-sp02sc_202701.webp","img/c04/46_mattress_signature_fireshield_comfort_cmq-sp02sc_202701.webp","img/c04/47_mattress_signature_fireshield_comfort_cmss-sp02sc_202701.webp","img/c04/48_mattress_signature_fireshield_sleepsync_cmq-sp02sd_202701.webp","img/c04/49_mattress_signature_fireshield_sleepsync_cmss-sp02sd_202701.webp","img/c04/50_mattress_hybrid3_cmk-pr03_202701.webp","img/c04/51_mattress_hybrid3_cmq-pr03_202701.webp","img/c04/52_mattress_hybrid3_cmss-pr03_202701.webp","img/c04/53_mattress_hybrid4_cmk-pr04h_m_202701.webp","img/c04/54_mattress_hybrid4_cmlk-pr04h_m_202701.webp","img/c04/55_mattress_hybrid4_cmq-pr04h_m_202701.webp","img/c04/56_mattress_hybrid4_cmss-pr04h_m_202701.webp","img/c04/57_mattress_hybrid2_cmk-pr02_202701.webp","img/c04/58_mattress_hybrid2_cmq-pr02_202701.webp","img/c04/59_mattress_onebody2_cmq-ob03_202701.webp","img/c04/60_mattress_onebody2_cmss-ob03_202701.webp","img/c04/61_mattress_compact_memoryfoam_cmq-m01m_202701.webp","img/c04/62_mattress_compact_memoryfoam_cmq-m01s_202701.webp","img/c04/63_mattress_compact_memoryfoam_cmss-m01m_202701.webp","img/c04/64_mattress_smart_cmk-as04_202701.webp","img/c04/65_mattress_smart_cmk-as05_202701.webp","img/c04/66_mattress_smart_cmlk-as04_202701.webp","img/c04/67_mattress_smart_cmlk-as05_202701.webp","img/c04/68_mattress_smart_cmq-as04_202701.webp","img/c04/69_mattress_smart_cmq-as05_202701.webp","img/c04/70_mattress_smart_cmss-as04_202701.webp","img/c04/71_mattress_smart_cmss-as05_202701.webp","img/c04/72_mattress_smart_old_cmk-as02_202701.webp","img/c04/73_mattress_smart_old_cmk-as03_202701.webp","img/c04/74_mattress_smart_old_cmq-as02_202701.webp","img/c04/75_mattress_smart_old_cmq-as03_202701.webp","img/c04/76_mattress_smart_old_cmss-as02_202701.webp","img/c04/77_mattress_smart_old_cmss-as03_202701.webp","img/c04/78_mattress_smart_s6plus_sleepsync_cmq-as04sd_bg_202701.webp","img/c04/79_mattress_smart_s6plus_sleepsync_cmss-as04sd_bg_202701.webp","img/c04/80_mattress_smart_s8plus_sleepsync_cmq-as05sd_bg_202701.webp","img/c04/81_mattress_smart_s8plus_sleepsync_cmss-as05sd_bg_202701.webp","img/c04/82_mattress_mattress_refurb_old_cmk-s03h_ra_202701.webp","img/c04/83_mattress_mattress_refurb_old_cmk-s03m_ra_202701.webp","img/c04/84_mattress_mattress_refurb_old_cmq-s03h_ra_202701.webp","img/c04/85_mattress_mattress_refurb_old_cmq-s03m_ra_202701.webp","img/c04/86_mattress_mattress_refurb_old_cmss-s03h_ra_202701.webp","img/c04/87_mattress_mattress_refurb_old_cmss-s03m_ra_202701.webp","img/c04/88_mattress_prime_cmk-s03h_m_202701.webp","img/c04/89_mattress_prime_cmlk-s03h_m_202701.webp","img/c04/90_mattress_prime_cmq-s03h_m_202701.webp","img/c04/91_mattress_prime_cmss-s03h_m_202701.webp","img/c04/92_mattress_prime_plus2_cmk-s05_202701.webp","img/c04/93_mattress_prime_plus2_cmq-s05_202701.webp","img/c04/94_mattress_prime_plus2_cmss-s05_202701.webp","img/c04/95_mattress_prime_s_cms-s03_v2_202701.webp","img/c04/96_mattress_prime_plus_cover_cmq-sc04_202701.webp","img/c04/97_mattress_prime_plus_cover_cmss-sc04_202701.webp","img/c04/98_mattress_r3r0_mattress_cmss-em03_202701.webp","img/c04/99_mattress_r7r5_mattress_cmss-em07_202701.webp","img/c04/100_mattress_rs_mattress_cmss-as05_em_202701.webp","img/c04/101_mattress_berexm_massage_cmmgk-m01_202701.webp","img/c04/102_mattress_berexm_massage_cmmgk-m01m_202701.webp","img/c04/103_mattress_berexm_massage_cmmk-m01_202701.webp","img/c04/104_mattress_berexm_massage_cmmlk-m01_202701.webp","img/c04/105_mattress_berexm_massage_cmmq-m01_202701.webp","img/c04/106_mattress_berexm_massage_cmmss-m01_202701.webp","img/c04/107_mattress_berexm_spine_cmmgk-r01_202701.webp","img/c04/108_mattress_berexm_spine_cmmgk-r01m_202701.webp","img/c04/109_mattress_berexm_spine_cmmk-r01_202701.webp","img/c04/110_mattress_berexm_spine_cmmlk-r01_202701.webp","img/c04/111_mattress_berexm_spine_cmmq-r01_202701.webp","img/c04/112_mattress_berexm_spine_cmmss-r01_202701.webp","img/c04/113_frame_serento_spfgk-cb05_lt_202701.webp","img/c04/114_frame_serento_spfk-cb05_fb_202701.webp","img/c04/115_frame_serento_spfk-cb05_lt_202701.webp","img/c04/116_frame_serento_spflk-cb05_fb_202701.webp","img/c04/117_frame_serento_spflk-cb05_lt_202701.webp","img/c04/118_frame_serento_spfq-cb05_fb_202701.webp","img/c04/119_frame_serento_spfq-cb05_lt_202701.webp","img/c04/120_frame_grace_cfk-cb04_202701.webp","img/c04/121_frame_grace_cflk-cb04_202701.webp","img/c04/122_frame_grace_cfq-cb04_202701.webp","img/c04/123_frame_comfort_cfk-cb01_202701.webp","img/c04/124_frame_comfort_cfq-cb01_202701.webp","img/c04/125_frame_comfort_cfss-cb01_202701.webp","img/c04/126_frame_soft_cushion_cfk-cb03_202701.webp","img/c04/127_frame_soft_cushion_cfq-cb03_202701.webp","img/c04/128_frame_soft_cushion_cfss-cb03_202701.webp","img/c04/129_frame_modern_round_cfgk-cb02_bg_hc_202701.webp","img/c04/130_frame_modern_round_cfgk-cb02_bu_hc_202701.webp","img/c04/131_frame_modern_round_cfk-cb02_bg_hc_202701.webp","img/c04/132_frame_modern_round_cfk-cb02_br_hb_202701.webp","img/c04/133_frame_modern_round_cfk-cb02_bu_hc_202701.webp","img/c04/134_frame_modern_round_cflk-cb02_bg_hc_202701.webp","img/c04/135_frame_modern_round_cflk-cb02_bu_hc_202701.webp","img/c04/136_frame_modern_round_cfq-cb02_bg_hc_202701.webp","img/c04/137_frame_modern_round_cfq-cb02_br_hb_202701.webp","img/c04/138_frame_modern_round_cfq-cb02_bu_hc_202701.webp","img/c04/139_frame_modern_round_cfss-cb02_bg_hc_202701.webp","img/c04/140_frame_modern_round_cfss-cb02_br_hb_202701.webp","img/c04/141_frame_modern_round_cfss-cb02_bu_hc_202701.webp","img/c04/142_frame_suite_hotel_cfk-ht01_202701.webp","img/c04/143_frame_suite_hotel_cflk-ht01_202701.webp","img/c04/144_frame_suite_hotel_cfq-ht01_202701.webp","img/c04/145_frame_suite_hotel_cfss-ht01_202701.webp","img/c04/146_frame_volume_cfk-tm12_202701.webp","img/c04/147_frame_volume_cflk-tm12_202701.webp","img/c04/148_frame_volume_cfq-tm12_202701.webp","img/c04/149_frame_volume_cfss-tm12_202701.webp","img/c04/150_frame_luna_cfk-tm14_202701.webp","img/c04/151_frame_luna_cflk-tm14_202701.webp","img/c04/152_frame_luna_cfq-tm14_202701.webp","img/c04/153_frame_luna_cfss-tm14_202701.webp","img/c04/154_frame_cozy_cfk-tm13_202701.webp","img/c04/155_frame_cozy_cflk-tm13_202701.webp","img/c04/156_frame_cozy_cfq-tm13_202701.webp","img/c04/157_frame_cozy_cfss-tm13_202701.webp","img/c04/158_frame_woody_cfk-tm11_202701.webp","img/c04/159_frame_woody_cfq-tm11_202701.webp","img/c04/160_frame_woody_cfss-tm11_202701.webp","img/c04/161_frame_wood_cfk-tm09n_w_202701.webp","img/c04/162_frame_wood_cfq-tm09n_w_202701.webp","img/c04/163_frame_wood_cfss-tm09n_w_202701.webp","img/c04/164_frame_modern_plus_foundation_cfk-f05_202701.webp","img/c04/165_frame_modern_plus_foundation_cflk-f05_202701.webp","img/c04/166_frame_modern_plus_foundation_cfq-f05_202701.webp","img/c04/167_frame_modern_plus_foundation_cfss-f05_202701.webp","img/c04/168_frame_foundation_cfk-f02b_202701.webp","img/c04/169_frame_foundation_cfk-f03g_202701.webp","img/c04/170_frame_foundation_cfk-f04_202701.webp","img/c04/171_frame_foundation_cflk-f02b_cflk-f02b_202701.webp","img/c04/172_frame_foundation_cflk-f04_202701.webp","img/c04/173_frame_foundation_cfq-f02b_cfq-f02b_202701.webp","img/c04/174_frame_foundation_cfq-f03g_202701.webp","img/c04/175_frame_foundation_cfq-f04_202701.webp","img/c04/176_frame_foundation_cfss-f02b_cfss-f02b_202701.webp","img/c04/177_frame_foundation_cfss-f03g_202701.webp","img/c04/178_frame_foundation_cfss-f04_202701.webp","img/c04/179_frame_storage_cfq-sb01_202701.webp","img/c04/180_frame_storage_cfs-sb01_202701.webp","img/c04/181_frame_storage_cfss-sb01_202701.webp","img/c04/182_frame_family_cfq-lm01g_202701.webp","img/c04/183_frame_family_cfq-lm02g_202701.webp","img/c04/184_frame_family_cfss-lm01g_202701.webp","img/c04/185_frame_family_cfss-lm02g_202701.webp","img/c04/186_frame_my_frame_cfk-fp01_202701.webp","img/c04/187_frame_my_frame_cfk-fp02_202701.webp","img/c04/188_frame_my_frame_cfq-fp01_202701.webp","img/c04/189_frame_my_frame_cfq-fp02_202701.webp","img/c04/190_frame_my_frame_cfss-fp01_202701.webp","img/c04/191_frame_my_frame_cfss-fp02_202701.webp","img/c04/192_frame_my_frame_side_cfk-fp01s_202701.webp","img/c04/193_frame_my_frame_side_cfk-fp02s_202701.webp","img/c04/194_frame_my_frame_side_cfq-fp01s_202701.webp","img/c04/195_frame_my_frame_side_cfq-fp02s_202701.webp","img/c04/196_frame_my_frame_side_cfss-fp01s_202701.webp","img/c04/197_frame_my_frame_side_cfss-fp02s_202701.webp","img/c04/198_frame_berex_r0_cfss-em01_bg_hc_202701.webp","img/c04/199_frame_berex_r0_cfss-em01_br_hb_202701.webp","img/c04/200_frame_berex_r0_cfss-em01_bu_hc_202701.webp","img/c04/201_frame_berex_r3_cfss-em03_bg_hc_202701.webp","img/c04/202_frame_berex_r3_cfss-em03_br_hb_202701.webp","img/c04/203_frame_berex_r3_cfss-em03_bu_hc_202701.webp","img/c04/204_frame_berex_r5_cfss-em05_bg_hc_202701.webp","img/c04/205_frame_berex_r5_cfss-em05_br_hb_202701.webp","img/c04/206_frame_berex_r5_cfss-em05_bu_hc_202701.webp","img/c04/207_frame_berex_r7_cfss-em07_bg_hc_202701.webp","img/c04/208_frame_berex_r7_cfss-em07_br_hb_202701.webp","img/c04/209_frame_berex_r7_cfss-em07_bu_hc_202701.webp","img/c04/210_frame_berex_rs_cfss-em02_202701.webp","img/c04/211_frame_berexm_frame_solid_cfgk-frame01_202701.webp","img/c04/212_frame_berexm_frame_solid_cfk-frame01_202701.webp","img/c04/213_frame_berexm_frame_solid_cflk-frame01_202701.webp","img/c04/214_frame_berexm_frame_solid_cfq-frame01_202701.webp","img/c04/215_frame_berexm_frame_solid_cfss-frame01_202701.webp","img/c04/216_frame_berexm_frame_pattern_cfgk-frame02_202701.webp","img/c04/217_frame_berexm_frame_pattern_cfk-frame02_202701.webp","img/c04/218_frame_berexm_frame_pattern_cflk-frame02_202701.webp","img/c04/219_frame_berexm_frame_pattern_cfq-frame02_202701.webp","img/c04/220_frame_berexm_frame_pattern_cfss-frame02_202701.webp","img/c04/221_frame_single_mattress_frame_cfq-sm01g_202701.webp","img/c04/222_frame_single_mattress_frame_cfss-sm01g_202701.webp","img/c04/223_frame_single_mattress_frame_cfss-sm01n_202701.webp","img/c04/224_frame_modern_urban_cfk-l01_k_202701.webp","img/c04/225_frame_modern_urban_cfq-l01_q_202701.webp","img/c04/226_frame_wood_cushion_cfk-tm10c_202701.webp","img/c04/227_frame_wood_cushion_cfk-tm10g_202701.webp","img/c04/228_frame_wood_cushion_cflk-tm10g_202701.webp","img/c04/229_frame_wood_cushion_cfq-tm10c_g_202701.webp","img/c04/230_frame_wood_cushion_cfss-tm10c_g_202701.webp","img/c04/231_frame_single_frame_cfs-w02_s_202701.webp","img/c04/232_frame_low_single_frame_cfs-sm01c_202701.webp"]},{"n":"안마의자","i":"💆","m":"https://bpickmall.co.kr/coway/","u":["img/c05/01_massage_cover_202701.webp","img/c05/02_massage_promo_summary_202701.webp","img/c05/03_massage_comp_202701.webp","img/c05/04_massage_triple2slim_r02s_202701.webp","img/c05/05_massage_triple2slim_r03s_202701.webp","img/c05/06_massage_triple2_r02_202701.webp","img/c05/07_massage_triple2_r03_202701.webp","img/c05/08_massage_pebble2at_c02at_202701.webp","img/c05/09_massage_pebble2mn_c02mn_202701.webp","img/c05/10_massage_pebble_c01_202701.webp","img/c05/11_massage_mineplus_b02_202701.webp","img/c05/12_massage_mine_b03_202701.webp","img/c05/13_massage_signature_sc01_202701.webp"]},{"n":"벽걸이 에어컨","i":"🧊","m":"https://bpickmall.co.kr/coway/","u":["img/c06/01_aircon_cover_202701.webp","img/c06/02_aircon_promo_summary_202701.webp","img/c06/03_aircon_wall6_1grade_acah-061aa_202701.webp","img/c06/04_aircon_wall6_5grade_acah-065aa_202701.webp","img/c06/05_aircon_wall8_5grade_acah-085aa_202701.webp","img/c06/06_aircon_wall10_5grade_acah-105aa_202701.webp","img/c06/07_aircon_service_202701.webp","img/c06/08_aircon_install_202701.webp"]},{"n":"의료기기","i":"🏥","m":"https://bpickmall.co.kr/coway/","u":["img/c07/01_medical_cover_202701.webp","img/c07/02_medical_promo_summary_202701.webp","img/c07/03_medical_massage_mb-m03m_202701.webp","img/c07/04_medical_core_mb-r03m_202701.webp","img/c07/05_medical_reclining_massage_mb-m05m_202701.webp","img/c07/06_medical_reclining_core_mb-r05m_202701.webp","img/c07/07_medical_terasol_u_hcm-u01_202701.webp","img/c07/08_medical_terasol_p_hcm-p01_202701.webp","img/c07/09_medical_massagebed_mb-b01_202701.webp","img/c07/10_medical_spinebed_mb-c01_202701.webp","img/c07/11_medical_reclining_massagebed_mb-m02_202701.webp","img/c07/12_medical_reclining_spinebed_mb-r02_202701.webp"]},{"n":"음식물처리기","i":"♻️","m":"https://bpickmall.co.kr/coway/","u":["img/c08/01_foodwaste_cover_202701.webp","img/c08/02_foodwaste_promo_summary_202701.webp","img/c08/03_foodwaste_maxpro_wmb-1501_202701.webp","img/c08/04_foodwaste_max_wmb-1502_202701.webp","img/c08/05_foodwaste_mini_wmb-0703_202701.webp","img/c08/06_foodwaste_grinder2l_wmg-2005_202701.webp","img/c08/07_foodwaste_grinder3l_wmg-3004_202701.webp","img/c08/08_foodwaste_feature_202701.webp","img/c08/09_foodwaste_foodguide_202701.webp","img/c08/10_foodwaste_service_202701.webp"]},{"n":"웨어러블 보행보조기","i":"🦿","m":"https://bpickmall.co.kr/coway/","u":["img/c09/01_walk_cover_202701.webp","img/c09/02_walk_promo_summary_202701.webp","img/c09/03_walk_wearable_hcw-w01_202701.webp","img/c09/04_walk_features_202701.webp","img/c09/05_walk_fit_202701.webp"]},{"n":"베스트 추천","i":"⭐","m":"https://bpickmall.co.kr/coway/","u":["img/c10/00_best_cover_202701.webp","img/c10/01_best_water_202701.webp","img/c10/02_best_air_bidet_202701.webp","img/c10/03_best_berex_202701.webp","img/c10/04_best_refurb_202701.webp"]},{"n":"리퍼브","i":"🎫","m":"https://bpickmall.co.kr/coway/","u":["img/c11/00_refurb_cover_202701.webp","img/c11/01_refurb_icon2_ra_a_202701.webp","img/c11/02_refurb_icon2_sl_s_202701.webp","img/c11/03_refurb_icon2_wt_s_202701.webp","img/c11/04_refurb_icon2_sl_u_202701.webp","img/c11/05_refurb_icon2_wt_u_202701.webp","img/c11/06_refurb_waterstand2_5711l_a_202701.webp","img/c11/07_refurb_icon_ice_7400n_u_202701.webp","img/c11/08_refurb_singlepower_1023f_a_202701.webp","img/c11/09_refurb_bidet_stylecare_41a_s_202701.webp","img/c11/10_refurb_mattress_modi_202701.webp","img/c11/11_refurb_mattress_luneair_202701.webp","img/c11/12_refurb_mattress_guide_202701.webp"]},{"n":"제휴카드","i":"💳","m":"https://bpickmall.co.kr/coway/","u":["img/c12/00_card_cover_202701.webp","img/c12/01_card_promo_comp_202701.webp","img/c12/02_card_guide_202701.webp","img/c12/10_card_nh_basic_202701.webp","img/c12/11_card_nh_promo_202701.webp","img/c12/12_card_shinhan_basic_202701.webp","img/c12/13_card_shinhan_promo_202701.webp","img/c12/14_card_woori_basic_202701.webp","img/c12/15_card_woori_promo_202701.webp","img/c12/16_card_kb_basic_202701.webp","img/c12/17_card_kb_promo_202701.webp","img/c12/18_card_lotte_basic_202701.webp","img/c12/19_card_lotte_promo_202701.webp","img/c12/20_card_hyundai_m3_basic_202701.webp","img/c12/21_card_hyundai_m3_promo_202701.webp","img/c12/22_card_hana_basic_202701.webp","img/c12/23_card_hyundai_basic_202701.webp","img/c12/24_card_samsung_basic_202701.webp"]}];
+
+  /* ===== P1: 카테고리별 제품 상세 링크 · 모델코드 · 상담 문의 복사 ===== */
+  var CAT_KEYS = ["purifier","aircleaner","bidet","mattress","massage","aircon","medical","food","wearable","best","refurb","card"];
+  var CAT_LINKS = ["https://bpickmall.co.kr/coway/#cat-purifier","https://bpickmall.co.kr/coway/#cat-aircleaner","https://bpickmall.co.kr/coway/#cat-bidet","https://bpickmall.co.kr/coway/#cat-mattress","https://bpickmall.co.kr/coway/#cat-massage","https://bpickmall.co.kr/coway/#cat-aircon","https://bpickmall.co.kr/coway/#cat-medical","https://bpickmall.co.kr/coway/#cat-food","https://bpickmall.co.kr/coway/#cat-wearable","https://bpickmall.co.kr/coway/best/","https://bpickmall.co.kr/coway/refurb/","https://bpickmall.co.kr/coway/#cat-card"];
+  var CAT_YM = (function () { var m = /_(\d{6})\.webp$/.exec(G[0].u[0] || ""); return m ? m[1] : "202701"; })();
+  var CODE_SKIP = { v1: 1, v2: 1 };
+  function fileOf(path) { return String(path || "").split("/").pop(); }
+  function posterRawCode(file, key) {
+    if (key === "card" || key === "best" || key === "refurb" || !file) return "";
+    var base = file.replace(/\.(webp|png|jpe?g)$/i, "").replace(/_20\d{6}$/, "");
+    var parts = base.split("_");
+    if (/^\d+$/.test(parts[0] || "")) parts = parts.slice(1);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var t = parts[i].toLowerCase();
+      if (CODE_SKIP[t]) continue;
+      if (/^[a-z][a-z0-9-]*\d{2,}[a-z0-9-]*$/.test(t)) return t;
+    }
+    return "";
+  }
+  function posterModelCode(file, key) {
+    var raw = posterRawCode(file, key);
+    if (!raw) return "";
+    var c = raw.toUpperCase();
+    if (c.indexOf("-") >= 0) return c;
+    if (key === "bidet") {
+      var mb = /^([A-Z]+\d+)([A-Z]+)$/.exec(c);
+      if (mb) return mb[1] + "-" + mb[2];
+    } else if (key === "purifier" || key === "aircleaner") {
+      var ma = /^([A-Z]+)(\d+)([A-Z0-9]*)$/.exec(c);
+      if (ma) return ma[1] + "-" + ma[2] + ma[3];
+    }
+    return c;
+  }
+  for (var ci = 0; ci < G.length; ci++) {
+    G[ci].key = CAT_KEYS[ci] || "";
+    G[ci].m = CAT_LINKS[ci] || G[ci].m;
+  }
 
   var gal = document.getElementById("gal");
   var galStage = document.getElementById("galStage");
@@ -606,6 +687,10 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
   var galIco = document.getElementById("galIco");
   var galCount = document.getElementById("galCount");
   var galMall = document.getElementById("galMall");
+  var galCopy = document.getElementById("galCopy");
+  var galOfficial = document.getElementById("galOfficial");
+  var toast = document.getElementById("toast");
+  var toastTimer = null;
   var galClose = document.getElementById("galClose");
   var galPrev = document.getElementById("galPrev");
   var galNext = document.getElementById("galNext");
@@ -665,6 +750,19 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
     galImg.src = list[idx];
     galImg.alt = g.n + " 프로모션 " + (idx + 1) + " / " + n;
     galCount.textContent = (idx + 1) + " / " + n;
+    var fname = fileOf(list[idx]);
+    var mcode = posterModelCode(fname, g.key || "");
+    if (galOfficial) {
+      if (mcode) {
+        galOfficial.setAttribute("href", "https://bpick.cowaymall.co.kr/shop/search.php?q=" + encodeURIComponent(mcode));
+        galOfficial.hidden = false;
+        galOfficial.setAttribute("aria-label", "코웨이 공식몰에서 " + mcode + " 검색 (새 창)");
+      } else {
+        galOfficial.hidden = true;
+        galOfficial.removeAttribute("href");
+      }
+    }
+    if (galMall && g.n) galMall.setAttribute("aria-label", g.n + " 제품 자세히 보기 (새 창)");
     markThumbs();
     preload(cat, idx);
   }
@@ -729,6 +827,79 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
       try { lastFocus.focus(); } catch (e) {}
     }
   }
+
+  /* ===== P1: 상담 문의 복사 (클립보드 + 토스트 + 폴백) ===== */
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+  }
+  function legacyCopy(text) {
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.left = "-1000px";
+      document.body.appendChild(ta);
+      ta.select();
+      if (ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject(new Error("copy failed"));
+    });
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    }
+    return legacyCopy(text);
+  }
+  function copyWithToast(text) {
+    copyText(text).then(function () {
+      showToast("복사했어요. 카카오톡 상담에 붙여넣어 주세요.");
+    }).catch(function () {
+      showToast("복사가 되지 않았어요. 길게 눌러 직접 복사해 주세요.");
+    });
+  }
+  function currentInquiryText() {
+    var g = G[cat];
+    var list = g.u;
+    var k = g.key || "";
+    var nn = (idx + 1 < 10) ? "0" + (idx + 1) : String(idx + 1);
+    var code = posterModelCode(fileOf(list[idx]), k);
+    var url;
+    if (k === "best") url = "https://bpickmall.co.kr/coway/#best-" + nn;
+    else if (k === "refurb") url = "https://bpickmall.co.kr/coway/refurb/";
+    else url = "https://bpickmall.co.kr/coway/#poster-" + k + "-" + nn + "-" + CAT_YM;
+    return "[27년 1월 코웨이 프로모션] " + g.n + " · 포스터 " + (idx + 1) + "/" + list.length + (code ? " · " + code : "") + " · " + url + " — 이 제품 조건 문의드립니다.";
+  }
+  if (galCopy) galCopy.addEventListener("click", function () { if (!gal.hidden) copyWithToast(currentInquiryText()); });
+  var catCopyBtns = document.querySelectorAll("[data-copy-cat]");
+  for (var cbi = 0; cbi < catCopyBtns.length; cbi++) {
+    catCopyBtns[cbi].addEventListener("click", function () {
+      var c = parseInt(this.getAttribute("data-copy-cat"), 10) || 0;
+      var g = G[c];
+      if (!g) return;
+      copyWithToast("[27년 1월 코웨이 프로모션] " + g.n + " 프로모션 포스터 " + g.u.length + "장 · " + (CAT_LINKS[c] || g.m) + " — 이 제품 조건 문의드립니다.");
+    });
+  }
+
+  /* ===== P1: 유효하지 않거나 지난 월 딥링크 안내 ===== */
+  var staleBanner = document.getElementById("staleBanner");
+  function checkHash() {
+    var h = location.hash || "";
+    if (!h) { if (staleBanner) staleBanner.hidden = true; return; }
+    if (/^#cat-[a-z]+$/.test(h)) {
+      var el = document.getElementById(h.slice(1));
+      if (el) { if (staleBanner) staleBanner.hidden = true; return; }
+    }
+    if (/^#(poster|best|guide|cat)-/.test(h)) { if (staleBanner) staleBanner.hidden = false; return; }
+    if (staleBanner) staleBanner.hidden = true;
+  }
+  checkHash();
+  window.addEventListener("hashchange", checkHash);
 
   document.addEventListener("click", function (e) {
     var t = e.target;
@@ -801,6 +972,7 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
     </div>  </div></footer>
 <script src="../assets/bpick-config.js"></script>
 <script src="../assets/bpick-footer.js"></script>
+<script src="../assets/bpick-analytics.js"></script>
 <script>(function(){if(window.BPickFooter)BPickFooter.mount();})();</script>
 <!-- BPICK-PLATFORM:TAIL:END -->
 </body>

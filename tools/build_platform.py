@@ -265,11 +265,13 @@ def ensure_css(text, base):
     return upsert_marked(text, CSS_START, CSS_END, link, anchor_before="</head>")
 
 
-def tail_block(pl, base, ftype, page_id, consent=False, cta=True, collapsible=False):
+def tail_block(pl, base, ftype, page_id, consent=False, cta=True, collapsible=False, analytics=False):
     scripts = [
         '<script src="%sassets/bpick-config.js"></script>' % base,
         '<script src="%sassets/bpick-footer.js"></script>' % base,
     ]
+    if analytics:
+        scripts.append('<script src="%sassets/bpick-analytics.js"></script>' % base)
     if consent:
         scripts.append('<script src="%sassets/bpick-consent.js"></script>' % base)
         scripts.append(
@@ -391,13 +393,13 @@ def patch_landing_js(text, page_key):
 # =====================================================================
 #  페이지별 패치
 # =====================================================================
-def patch_simple_page(pl, path, base, ftype, page_id, cta=True, drop_footer=True):
+def patch_simple_page(pl, path, base, ftype, page_id, cta=True, drop_footer=True, analytics=False):
     p = ROOT / path
     s = p.read_text(encoding="utf-8")
     s = ensure_css(s, base)
     if drop_footer:
         s = drop_old_footer(s)
-    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=cta))
+    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=cta, analytics=analytics))
     p.write_text(s, encoding="utf-8")
 
 
@@ -504,7 +506,7 @@ def patch_internet(pl):
         old = "\n    + '  <div class=\"foot\">' + bizNoteHTML() + '</div>'"
         assert s.count(old) == 4, s.count(old)
         s = s.replace(old, "")
-    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=True))
+    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=True, analytics=True))
     p.write_text(s, encoding="utf-8")
 
 
@@ -521,7 +523,7 @@ def patch_customer(pl):
         s = s.replace("휴대폰, 코웨이 고객용 페이지를 한곳에서 확인하세요.", "인터넷·TV, 코웨이 고객용 페이지를 한곳에서 확인하세요.")
         s = s.replace("고객에게 보내는 링크 4개를 모았어요.", "고객에게 보내는 링크 3개를 모았어요.")
     s = drop_old_footer(s)
-    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=True))
+    s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=True, analytics=True))
     p.write_text(s, encoding="utf-8")
 
 
@@ -1037,10 +1039,12 @@ def main(argv=None):
         print("[staging] 공개 빌드 차단 사유 %d건 (테스트 사본 빌드는 계속 진행)" % len(blockers))
 
     patch_root(pl)
-    patch_simple_page(pl, "coway/index.html", "../", "RENTAL", "coway")
-    patch_simple_page(pl, "coway-photo/index.html", "../", "RENTAL", "coway-photo")
+    patch_simple_page(pl, "coway/index.html", "../", "RENTAL", "coway", analytics=True)
+    patch_simple_page(pl, "coway-photo/index.html", "../", "RENTAL", "coway-photo", analytics=True)
+    patch_simple_page(pl, "coway/best/index.html", "../../", "RENTAL", "coway-best", analytics=True)
+    patch_simple_page(pl, "coway/refurb/index.html", "../../", "RENTAL", "coway-refurb", analytics=True)
     patch_internet(pl)
-    patch_simple_page(pl, "internet-chart/index.html", "../", "TELECOM", "internet-chart", drop_footer=False)
+    patch_simple_page(pl, "internet-chart/index.html", "../", "TELECOM", "internet-chart", drop_footer=False, analytics=True)
     patch_customer(pl)
     patch_mobile_page(pl, "mobile/index.html", "../", "mobile")
     patch_mobile_page(pl, "landing/mobile/index.html", "../../", "landing-mobile")

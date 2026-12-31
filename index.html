@@ -637,6 +637,7 @@ var CARD_LOG_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx8dNgNAoLNb1UV
 <script>
 (function () {
   'use strict';
+  window.__BPICK_ANALYTICS_ACTIVE__ = true; /* 공용 bpick-analytics.js 중복 page_view 방지 플래그 */
 
   /* ---- 1. 유입경로(?src= · utm_*) 를 읽어 sessionStorage 에 보관 (페이지 안에서 클릭이 여러 번이어도 유지) ---- */
   var ATTR_KEY = 'bpick_card_attr_v1';
