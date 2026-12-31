@@ -1,11 +1,11 @@
 /**
- * BPICK-PLATFORM-LEGAL-20261231 — Apps Script CONSENT_EVENTS 동의 이력 원장 후보 코드 (미배포)
+ * BPICK-PLATFORM-LEGAL-20261231 — Apps Script CONSENT_EVENTS 동의 이력 원장 운영 코드 (V1.2, 2026-12-31 cutover)
  * ============================================================================================
- * ■ 상태: 후보 코드(CANDIDATE) — 운영 Apps Script 프로젝트에 붙여넣지 않았고 배포하지 않았다.
- *   실제 운영 시트/운영 DB/운영 배포는 절대 금지(이번 작업 범위 밖). 검증은
- *   server/consent_events_server.py (동일 로직 격리 시뮬레이터) 로만 수행했다.
- * ■ 배포 전 필요한 것: ScriptProperties.CONSENT_EVENTS_SHEET_ID (= 테스트용 별도 시트 ID),
- *   ScriptProperties.CONSENT_EVENTS_TOKEN (호출 토큰), 시트 "CONSENT_EVENTS" 헤더(아래 COLUMNS).
+ * ■ 상태: 운영 배포(PROD) — 운영 Apps Script 프로젝트 `[PROD] BPICK CONSENT_EVENTS 운영`에 배포됨.
+ *   운영 시트 `[PROD] BPICK CONSENT_EVENTS`(CONSENT_EVENTS 탭, 32열, 소유자 단독)만 사용한다.
+ * ■ 운영 ScriptProperties: CONSENT_EVENTS_SHEET_ID(운영 시트 ID), CONSENT_EVENTS_TOKEN(운영 전용 토큰),
+ *   CONSENT_DOCUMENTS_JSON(레지스트리 documentIndex). CONSENT_EVENTS_TEST_MODE 는 미설정(또는 'false').
+ *   시트 "CONSENT_EVENTS" 헤더 1행 = 아래 CE_COLUMNS 32열.
  *   ※ 토큰/시크릿은 ScriptProperties 에만 보관한다. 공개 HTML·클라이언트 JS·본 코드에 하드코딩 금지.
  * ■ 설계 요약 (V1.2 rev2 P0 1~4 + V1.2 rev3 2차 검수 1·2·3·4):
  *   - 시트에는 appendRow 만 한다(수정·삭제 함수 없음) + prevHash/recordHash 해시 체인.
