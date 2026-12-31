@@ -506,6 +506,52 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 .stale-banner[hidden] { display: none; }
 .stale-banner p { margin: 0; }
 .stale-banner a { color: var(--navy); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* ===== P2: ② 제품명·모델명 검색 · ① 매트리스 228장 분류 필터 ===== */
+.psrch { margin: 0 0 16px; }
+.psrch-lb { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 800; color: var(--navy); }
+.psrch-lb small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.psrch-box { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 8px 0 12px; border: 1px solid var(--bp-border); border-radius: 12px; background: #FFFFFF; }
+.psrch-box:focus-within { border-color: var(--navy); }
+.psrch-ico { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+.psrch-in { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); -webkit-appearance: none; appearance: none; }
+.psrch-in::placeholder { color: var(--muted); font-weight: 600; }
+.psrch-in::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.psrch-clr { flex: 0 0 auto; width: 34px; height: 34px; margin: 0; padding: 0; border: 1px solid var(--bp-border); border-radius: 999px; background: #FFFFFF; color: var(--navy); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.psrch-clr[hidden] { display: none; }
+.psrch-res { margin-top: 8px; padding: 10px 10px 12px; border: 1px solid var(--bp-border); border-radius: 12px; background: #FFFFFF; }
+.psrch-res[hidden] { display: none; }
+.psrch-count { margin: 0 0 8px; font-size: 12px; font-weight: 800; color: var(--sub); }
+.psrch-count:empty { display: none; }
+.psrch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 6px; }
+.psrch-list li { margin: 0; padding: 0; }
+.psrch-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #FFFFFF; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.psrch-item:active { background: var(--navy-soft); }
+.psrch-item:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.psrch-thumb { flex: 0 0 auto; width: 44px; height: 44px; border: 1px solid var(--bp-border); border-radius: 8px; background: #F8FAFC; object-fit: cover; }
+.psrch-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.psrch-nm { font-size: 13.5px; font-weight: 800; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.psrch-meta { font-size: 11.5px; font-weight: 700; color: var(--sub); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.psrch-empty { margin: 2px 0 0; font-size: 12.5px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.psrch-empty[hidden] { display: none; }
+.mflt { margin: 0 0 10px; padding: 10px 10px 8px; border: 1px solid var(--bp-border); border-radius: 12px; background: #F8FAFC; }
+.mflt[hidden] { display: none; }
+.mflt-row { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 4px; min-width: 0; }
+.mflt-row[hidden] { display: none; }
+.mflt-k { flex: 0 0 auto; width: 42px; padding-top: 9px; font-size: 11.5px; font-weight: 800; color: var(--sub); }
+.mflt-chips { display: flex; gap: 6px; min-width: 0; margin: 0 -2px; padding: 2px 2px 4px; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none; }
+.mflt-chips::-webkit-scrollbar { display: none; }
+.mflt-chip { flex: 0 0 auto; min-height: 34px; margin: 0; padding: 0 11px; border: 1px solid var(--bp-border); border-radius: 999px; background: #FFFFFF; color: var(--navy); font: inherit; font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.mflt-chip[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #FFFFFF; }
+.mflt-chip[aria-pressed="true"]:active { background: var(--navy); }
+.mflt-chip[aria-disabled="true"] { opacity: .42; cursor: default; }
+.mflt-chip:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.mflt-foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; min-height: 32px; }
+.mflt-count { font-size: 12.5px; font-weight: 800; color: var(--navy); }
+.mflt-reset { margin-left: auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--gold-line); border-radius: 999px; background: var(--gold-soft); color: var(--navy); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.mflt-reset[hidden] { display: none; }
+.pthumb[hidden] { display: none; }
+@media (min-width: 768px) { .psrch-list { grid-template-columns: 1fr 1fr; } }
 </style>
 <!-- BPICK-PLATFORM:CSS:START -->
 <link rel="stylesheet" href="../assets/bpick-platform.css" />
@@ -535,6 +581,22 @@ html.gm-open, html.gm-open body { overflow: hidden; }
   <div class="stale-banner" id="staleBanner" role="status" hidden>
     <p>종료되었거나 갱신된 프로모션입니다 — <a href="./" id="staleLatest">최신 목록 보기</a></p>
   </div>
+
+
+  <!-- P2: ② 제품명·모델명 검색 (공개 데이터만 · 즉시 필터 · 결과 누르면 포스터 모달 바로 열기) -->
+  <section class="sec psrch" id="psrch" aria-label="제품·모델 검색">
+    <label class="psrch-lb" for="psrchInput">제품·모델 검색<small>제품명이나 모델코드로 27년 1월 포스터를 바로 찾아 보세요. (예: 모디, 아이콘3, CHP-7220N)</small></label>
+    <div class="psrch-box">
+      <span class="psrch-ico" aria-hidden="true">🔎</span>
+      <input id="psrchInput" class="psrch-in" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="제품명 · 모델코드 검색 (예: 모디, CMQ-SE02H)" aria-controls="psrchRes" aria-expanded="false">
+      <button type="button" class="psrch-clr" id="psrchClear" aria-label="검색어 지우기" hidden>✕</button>
+    </div>
+    <div class="psrch-res" id="psrchRes" role="region" aria-label="검색 결과" hidden>
+      <p class="psrch-count" id="psrchCount" aria-live="polite"></p>
+      <ul class="psrch-list" id="psrchList"></ul>
+      <p class="psrch-empty" id="psrchEmpty" hidden></p>
+    </div>
+  </section>
 
   <!-- ===== 맨 위 강조 구역 ===== -->
   <section class="sec" aria-label="주요 안내">
@@ -896,6 +958,13 @@ html.gm-open, html.gm-open body { overflow: hidden; }
             <div class="poster-head">
               <h4 class="poster-title">27년 1월 매트리스 포스터</h4>
               <span class="poster-count">228장</span>
+            </div>
+            <!-- P2: ① 매트리스 228장 분류 필터 (타입 · 사이즈 · 라인) -->
+            <div class="mflt" id="mflt" role="group" aria-label="매트리스 포스터 필터">
+              <div class="mflt-row"><span class="mflt-k" id="mfltLbType">타입</span><div class="mflt-chips" role="group" aria-labelledby="mfltLbType" data-mflt-dim="type"></div></div>
+              <div class="mflt-row"><span class="mflt-k" id="mfltLbSize">사이즈</span><div class="mflt-chips" role="group" aria-labelledby="mfltLbSize" data-mflt-dim="size"></div></div>
+              <div class="mflt-row"><span class="mflt-k" id="mfltLbLine">라인</span><div class="mflt-chips" role="group" aria-labelledby="mfltLbLine" data-mflt-dim="line"></div></div>
+              <div class="mflt-foot"><span class="mflt-count" id="mfltCount" aria-live="polite">전체 228장</span><button type="button" class="mflt-reset" id="mfltReset" hidden>필터 초기화</button></div>
             </div>
             <div class="poster-rail" role="group" aria-label="매트리스 27년 1월 포스터 228장 — 옆으로 넘겨 보기">
               <button type="button" class="pthumb" data-poster="mattress" data-poster-i="0" aria-label="매트리스 27년 1월 포스터 1번째 크게 보기"><img src="../coway-photo/img/t/c04/01_mattress_cover_202701.webp" alt="" width="120" height="120" loading="lazy" decoding="async"></button>
@@ -1508,8 +1577,8 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     try { history.replaceState(null, "", "#" + list[cur].slug); } catch (e) {}
   }
 
-  function open(group, i, opener) {
-    list = (group === "best") ? BEST : (group === "guide") ? GUIDES : (POSTERS[group] || GUIDES);
+  function open(group, i, opener, customList) {
+    list = customList || ((group === "best") ? BEST : (group === "guide") ? GUIDES : (POSTERS[group] || GUIDES));
     lastFocus = opener || document.activeElement;
     render(i);
     gm.hidden = false;
@@ -1599,7 +1668,12 @@ html.gm-open, html.gm-open body { overflow: hidden; }
       ev.preventDefault();
       var k = this.getAttribute("data-poster");
       if (!POSTERS[k]) return;
-      open(k, parseInt(this.getAttribute("data-poster-i"), 10) || 0, this);
+      var pi = parseInt(this.getAttribute("data-poster-i"), 10) || 0;
+      if (k === "mattress" && mf.active && mf.list && mf.list.length) {
+        var fi = mf.list.indexOf(POSTERS.mattress[pi]);
+        if (fi >= 0) { open(k, fi, this, mf.list); return; }
+      }
+      open(k, pi, this, null);
     });
   }
 
@@ -1681,6 +1755,333 @@ html.gm-open, html.gm-open body { overflow: hidden; }
     if (r === "stale" || /^#(poster|best|guide|cat)-/.test(h)) { showStale(true); return; }
     showStale(false);
   }
+
+  /* =====================================================================
+     P2: ② 제품명·모델명 검색 + ① 매트리스 228장 분류·필터
+     - 공개 데이터만 사용: coway-photo/data/posters-<ym>.json
+       (파일명 모델코드 + 공개 카탈로그 제품명·라인명). 가격 정보 없음.
+     - 매니페스트를 못 읽어도 파일명에서 타입·사이즈·라인을 계산해 필터는 동작한다.
+     ===================================================================== */
+  var P2_CAT = {};
+  var M_META = [];
+  var mf = { active: false, type: "all", size: "all", line: "all", list: [] };
+  var MF_TYPES = [{ v: "all", l: "전체" }, { v: "mattress", l: "매트리스" }, { v: "frame", l: "프레임" }, { v: "guide", l: "표지·안내" }];
+  var MF_SIZES = ["K", "LK", "Q", "SS", "GK", "S"];
+
+  function p2Lower(s) { return String(s || "").toLowerCase(); }
+  function p2Compact(s) { return p2Lower(s).replace(/[^a-z0-9가-힣]/g, ""); }
+
+  /* 파일명만으로 매트리스 포스터 분류 (매니페스트가 없을 때의 폴백) */
+  function mParseFile(file) {
+    var base = String(file || "").replace(/\.(webp|png|jpe?g)$/i, "").replace(/_\d{6}$/, "");
+    var parts = base.split("_");
+    if (/^\d+$/.test(parts[0] || "")) parts = parts.slice(1);
+    var typ = parts[0] === "frame" ? "frame" : "mattress";
+    var tail = parts.slice(1).join("_");
+    var raw = "", ci = parts.length;
+    for (var i = 1; i < parts.length; i++) {
+      var t = parts[i].toLowerCase();
+      if (t === "v1" || t === "v2") continue;
+      if (/^[a-z][a-z0-9-]*\d{2,}[a-z0-9-]*$/.test(t)) { raw = t; ci = i; break; }
+    }
+    if (!raw && (tail === "cover" || tail === "promo_summary")) return { type: "guide", size: "", line: "", lineName: "" };
+    var line = parts.slice(1, ci).join("_");
+    if (line.indexOf("mattress_") === 0) line = line.slice(9);
+    if (line.length > 9 && line.slice(-9) === "_mattress") line = line.slice(0, -9);
+    var size = "";
+    if (raw) {
+      var pref = raw.split("-")[0].toUpperCase();
+      var sufs = ["GK", "LK", "SS", "K", "Q", "S"];
+      for (var s = 0; s < sufs.length; s++) if (pref.slice(-sufs[s].length) === sufs[s]) { size = sufs[s]; break; }
+    }
+    return { type: typ, size: size, line: line, lineName: line };
+  }
+
+  function buildMattressMeta() {
+    var files = POSTER_FILES.mattress.files;
+    var items = (P2_CAT.mattress && P2_CAT.mattress.items) || [];
+    M_META = [];
+    for (var i = 0; i < files.length; i++) {
+      var it = items[i], m = mParseFile(files[i]);
+      M_META.push({
+        type: (it && it.type) || m.type,
+        size: (it && it.size !== undefined) ? it.size : m.size,
+        line: (it && it.line !== undefined) ? it.line : m.line,
+        lineName: (it && it.lineName) || m.lineName,
+        name: (it && it.name) || "",
+        code: (it && it.code) || POSTERS.mattress[i].code
+      });
+    }
+  }
+
+  /* 매니페스트 이름으로 포스터 모달 제목·설명 보강 (마지막에 불러온 공개 이름만 사용) */
+  function applyPosterNames() {
+    for (var k in POSTERS) {
+      if (!Object.prototype.hasOwnProperty.call(POSTERS, k)) continue;
+      var items = (P2_CAT[k] && P2_CAT[k].items) || [];
+      for (var i = 0; i < POSTERS[k].length; i++) {
+        var g = POSTERS[k][i], it = items[i];
+        if (!it || !it.name) continue;
+        if (k === "mattress") {
+          var mm = M_META[i] || {};
+          g.title = it.name + (it.code ? " · " + it.code : "") + " · 27년 1월 포스터";
+          g.cap = "27년 1월 매트리스 프로모션 · " + it.name + (it.code ? " · " + it.code : "") + (mm.size ? " · " + mm.size + " 사이즈" : "") + (mm.lineName ? " · " + mm.lineName + " 라인" : "") + " — 이미지를 누르면 100% 크기로 확대됩니다.";
+        } else {
+          g.title = it.name + " · " + g.catName + " · 27년 1월 포스터";
+        }
+      }
+    }
+  }
+
+  /* ---------- ① 매트리스 필터 ---------- */
+  function mfMatch(x, type, size, line) {
+    if (type !== "all" && x.type !== type) return false;
+    if (size !== "all" && x.size !== size) return false;
+    if (line !== "all" && x.line !== line) return false;
+    return true;
+  }
+  function mfCount(type, size, line) {
+    var n = 0;
+    for (var i = 0; i < M_META.length; i++) if (mfMatch(M_META[i], type, size, line)) n++;
+    return n;
+  }
+  function mfLinesFor(type) {
+    var seen = {}, out = [];
+    for (var i = 0; i < M_META.length; i++) {
+      var x = M_META[i];
+      if (!x.line) continue;
+      if (type !== "all" && x.type !== type) continue;
+      if (!seen[x.line]) { seen[x.line] = 1; out.push({ v: x.line, l: x.lineName || x.line }); }
+    }
+    return out;
+  }
+  function mfChip(dim, v, label, count, pressed) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "mflt-chip";
+    b.setAttribute("data-mf-dim", dim);
+    b.setAttribute("data-mf-val", v);
+    b.setAttribute("aria-pressed", pressed ? "true" : "false");
+    if (count === 0 && !pressed) b.setAttribute("aria-disabled", "true");
+    b.textContent = label + " " + count;
+    return b;
+  }
+  function mfRender() {
+    var box = document.getElementById("mflt");
+    if (!box) return;
+    var wrapT = box.querySelector('[data-mflt-dim="type"]');
+    var wrapS = box.querySelector('[data-mflt-dim="size"]');
+    var wrapL = box.querySelector('[data-mflt-dim="line"]');
+    if (!wrapT || !wrapS || !wrapL) return;
+    var lines = mfLinesFor(mf.type);
+    var lineValid = mf.line === "all";
+    for (var li0 = 0; li0 < lines.length; li0++) if (lines[li0].v === mf.line) lineValid = true;
+    wrapT.innerHTML = "";
+    for (var i = 0; i < MF_TYPES.length; i++) {
+      var o = MF_TYPES[i];
+      var c = mfCount(o.v, mf.size, (mf.type === o.v ? mf.line : (function (tv) {
+        var ls = mfLinesFor(tv);
+        for (var j = 0; j < ls.length; j++) if (ls[j].v === mf.line) return mf.line;
+        return "all";
+      })(o.v)));
+      wrapT.appendChild(mfChip("type", o.v, o.l, c, mf.type === o.v));
+    }
+    wrapS.innerHTML = "";
+    wrapS.appendChild(mfChip("size", "all", "전체", mfCount(mf.type, "all", mf.line), mf.size === "all"));
+    for (var si = 0; si < MF_SIZES.length; si++) {
+      var sv = MF_SIZES[si];
+      wrapS.appendChild(mfChip("size", sv, sv, mfCount(mf.type, sv, mf.line), mf.size === sv));
+    }
+    wrapL.innerHTML = "";
+    wrapL.appendChild(mfChip("line", "all", "전체", mfCount(mf.type, mf.size, "all"), mf.line === "all"));
+    for (var lj = 0; lj < lines.length; lj++) {
+      wrapL.appendChild(mfChip("line", lines[lj].v, lines[lj].l, mfCount(mf.type, mf.size, lines[lj].v), mf.line === lines[lj].v));
+    }
+    wrapL.parentNode.hidden = (lines.length === 0);
+  }
+  function mfApply() {
+    mf.active = (mf.type !== "all" || mf.size !== "all" || mf.line !== "all");
+    var btns = document.querySelectorAll("#cat-mattress .pthumb");
+    var n = 0;
+    mf.list = [];
+    for (var i = 0; i < btns.length && i < M_META.length; i++) {
+      var ok = !mf.active || mfMatch(M_META[i], mf.type, mf.size, mf.line);
+      btns[i].hidden = !ok;
+      if (ok) { n++; mf.list.push(POSTERS.mattress[i]); }
+    }
+    var total = M_META.length;
+    var cnt = document.getElementById("mfltCount");
+    if (cnt) cnt.textContent = mf.active ? ("매칭 " + n + "장 / 전체 " + total + "장") : ("전체 " + total + "장");
+    var reset = document.getElementById("mfltReset");
+    if (reset) reset.hidden = !mf.active;
+    var pc = document.querySelector("#cat-mattress .poster-count");
+    if (pc) pc.textContent = mf.active ? ("매칭 " + n + "장") : (total + "장");
+    var hint = document.querySelector("#cat-mattress .poster-hint");
+    if (hint) hint.textContent = mf.active
+      ? ("← 옆으로 넘겨 필터에 맞는 " + n + "장을 볼 수 있어요. 포스터를 누르면 크게 볼 수 있어요. (전체 " + total + "장)")
+      : ("← 옆으로 넘겨 전체 " + total + "장을 볼 수 있어요. 포스터를 누르면 크게 볼 수 있어요.");
+    mfRender();
+  }
+  function mfLineExists(type, line) {
+    var ls = mfLinesFor(type);
+    for (var i = 0; i < ls.length; i++) if (ls[i].v === line) return true;
+    return false;
+  }
+
+  /* ---------- ② 검색 인덱스 ---------- */
+  var S_IDX = [];
+  function buildSearchIndex() {
+    S_IDX = [];
+    for (var k in POSTER_FILES) {
+      if (!Object.prototype.hasOwnProperty.call(POSTER_FILES, k)) continue;
+      var files = POSTER_FILES[k].files, catName = POSTER_FILES[k].name;
+      var items = (P2_CAT[k] && P2_CAT[k].items) || [];
+      for (var i = 0; i < files.length; i++) {
+        var g = POSTERS[k][i], it = items[i] || {};
+        var code = it.code || g.code || "";
+        var name = it.name || "";
+        var extra = "";
+        if (k === "mattress") {
+          var mm = M_META[i] || {};
+          extra = [mm.lineName, mm.line, mm.size, mm.type === "frame" ? "프레임" : (mm.type === "guide" ? "표지 안내" : "매트리스")].join(" ");
+        }
+        var text = [catName, name, code, g.code, files[i].replace(/\.[a-z0-9]+$/i, ""), extra].join(" ").toLowerCase();
+        S_IDX.push({
+          key: k, i: i, name: name || (catName + " 포스터"), code: code,
+          thumb: g.src.replace("/img/", "/img/t/"),
+          meta: [catName, code].filter(Boolean).join(" · "),
+          text: text, compact: text.replace(/[^a-z0-9가-힣]/g, "")
+        });
+      }
+    }
+  }
+  function searchRun(q) {
+    var resEl = document.getElementById("psrchRes");
+    var listEl = document.getElementById("psrchList");
+    var cntEl = document.getElementById("psrchCount");
+    var emEl = document.getElementById("psrchEmpty");
+    var inp = document.getElementById("psrchInput");
+    if (!resEl) return;
+    var raw = String(q || "").trim();
+    if (!raw) {
+      resEl.hidden = true;
+      if (inp) inp.setAttribute("aria-expanded", "false");
+      return;
+    }
+    var words = raw.toLowerCase().split(/\s+/).filter(function (w) { return w; });
+    var hits = [];
+    for (var i = 0; i < S_IDX.length; i++) {
+      var d = S_IDX[i], ok = true;
+      for (var w = 0; w < words.length; w++) {
+        var wd = words[w], cw = wd.replace(/[^a-z0-9가-힣]/g, "");
+        if (d.text.indexOf(wd) < 0 && (!cw || d.compact.indexOf(cw) < 0)) { ok = false; break; }
+      }
+      if (ok) hits.push(d);
+    }
+    resEl.hidden = false;
+    if (inp) inp.setAttribute("aria-expanded", "true");
+    listEl.innerHTML = "";
+    var MAX = 30;
+    cntEl.textContent = hits.length ? ("검색 결과 " + hits.length + "장" + (hits.length > MAX ? " · 상위 " + MAX + "장 표시" : "")) : "";
+    emEl.hidden = hits.length > 0;
+    emEl.textContent = hits.length ? "" : ("'" + raw + "'에 맞는 포스터가 없어요. 제품명(예: 모디, 아이콘3)이나 모델코드(예: CMQ-SE02H)로 다시 검색해 보세요.");
+    for (var h = 0; h < hits.length && h < MAX; h++) {
+      (function (d) {
+        var li = document.createElement("li");
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "psrch-item";
+        b.setAttribute("data-key", d.key);
+        b.setAttribute("data-i", d.i);
+        b.setAttribute("data-track", "검색 결과 열기");
+        b.setAttribute("aria-label", d.name + (d.code ? " " + d.code : "") + " 포스터 크게 보기");
+        var im = document.createElement("img");
+        im.className = "psrch-thumb"; im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.src = d.thumb;
+        var tx = document.createElement("span"); tx.className = "psrch-txt";
+        var nm = document.createElement("span"); nm.className = "psrch-nm"; nm.textContent = d.name;
+        var mt = document.createElement("span"); mt.className = "psrch-meta"; mt.textContent = d.meta;
+        tx.appendChild(nm); tx.appendChild(mt);
+        b.appendChild(im); b.appendChild(tx);
+        li.appendChild(b);
+        listEl.appendChild(li);
+      })(hits[h]);
+    }
+  }
+
+  var mfltEl = document.getElementById("mflt");
+  if (mfltEl) {
+    mfltEl.addEventListener("click", function (ev) {
+      var t = ev.target, b = null;
+      while (t && t !== mfltEl) {
+        if (t.className && String(t.className).indexOf("mflt-chip") >= 0) { b = t; break; }
+        t = t.parentNode;
+      }
+      if (!b || b.getAttribute("aria-disabled") === "true") return;
+      var dim = b.getAttribute("data-mf-dim"), val = b.getAttribute("data-mf-val");
+      if (dim === "type") {
+        mf.type = val;
+        if (mf.line !== "all" && !mfLineExists(mf.type, mf.line)) mf.line = "all";
+      } else if (dim === "size") {
+        mf.size = val;
+      } else if (dim === "line") {
+        mf.line = val;
+      }
+      mfApply();
+    });
+    var mfReset = document.getElementById("mfltReset");
+    if (mfReset) mfReset.addEventListener("click", function () {
+      mf.type = "all"; mf.size = "all"; mf.line = "all";
+      mfApply();
+      var rb = mfltEl.querySelector('.mflt-chip[aria-pressed="true"]');
+      if (rb) rb.focus();
+    });
+  }
+  var psInput = document.getElementById("psrchInput");
+  var psClear = document.getElementById("psrchClear");
+  var psList = document.getElementById("psrchList");
+  var psTimer = null;
+  if (psInput) {
+    psInput.addEventListener("input", function () {
+      if (psClear) psClear.hidden = !psInput.value;
+      if (psTimer) clearTimeout(psTimer);
+      psTimer = setTimeout(function () { searchRun(psInput.value); }, 110);
+    });
+    psInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); if (psTimer) clearTimeout(psTimer); searchRun(psInput.value); }
+    });
+  }
+  if (psClear) psClear.addEventListener("click", function () {
+    if (psInput) { psInput.value = ""; psInput.focus(); }
+    psClear.hidden = true;
+    searchRun("");
+  });
+  if (psList) psList.addEventListener("click", function (ev) {
+    var t = ev.target, b = null;
+    while (t && t !== psList) {
+      if (t.className && String(t.className).indexOf("psrch-item") >= 0) { b = t; break; }
+      t = t.parentNode;
+    }
+    if (!b) return;
+    var k = b.getAttribute("data-key"), i = parseInt(b.getAttribute("data-i"), 10) || 0;
+    if (!POSTERS[k]) return;
+    open(k, i, b, null);
+  });
+
+  buildMattressMeta();
+  buildSearchIndex();
+  mfApply();
+  fetch("../coway-photo/data/posters-" + CURRENT_YM + ".json", { cache: "no-cache" })
+    .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+    .then(function (j) {
+      P2_CAT = (j && j.cats) || {};
+      buildMattressMeta();
+      applyPosterNames();
+      buildSearchIndex();
+      mfApply();
+      if (psInput && psInput.value.trim()) searchRun(psInput.value);
+    })
+    .catch(function () { /* 매니페스트 없이도 파일명 기준 필터·코드 검색은 그대로 동작 */ });
+
   handleHash();
   window.addEventListener("hashchange", function () {
     /* 모달이 열린 상태에서 해시가 바뀌면 새 해시 기준으로 다시 판정한다(다른 포스터 열기·닫기·종료 안내) */
