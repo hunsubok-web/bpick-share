@@ -503,6 +503,34 @@ def e2e_tests():
                     ctx.close()
             rec("U03", "PC 1280·모바일 390·360 반응형: 15개 페이지 가로 넘침 0px", not overflow, "; ".join(overflow[:8]), "3 widths × 15 pages")
 
+            # ---------- 3b) 휴대폰 안내 페이지(/mobile/·/landing/mobile/): body flex 세로 1열 정렬(공통 푸터가 본문과 가로 2열로 붙지 않음) ----------
+            mob_layout = []
+            for path in ["/mobile/index.html", "/landing/mobile/index.html"]:
+                for vw, vh in [(390, 844), (360, 740), (1280, 800)]:
+                    ctx = browser.new_context(viewport={"width": vw, "height": vh})
+                    page = ctx.new_page(); page.route("**/*", route_handler)
+                    page.goto(base + path, wait_until="load")
+                    page.wait_for_timeout(250)
+                    ml = page.evaluate("""() => {
+                        var f = document.querySelector('.bp-footer'), mn = document.querySelector('main');
+                        if (!f || !mn) return null;
+                        var fr = f.getBoundingClientRect(), mr = mn.getBoundingClientRect();
+                        var ov = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+                        var fo = f.scrollWidth - f.clientWidth;
+                        var sideBySide = (mr.top < fr.bottom - 1 && fr.top < mr.bottom - 1 && (mr.right <= fr.left + 1 || fr.right <= mr.left + 1));
+                        return { overflow: ov, footerOverflow: fo, sideBySide: sideBySide,
+                                 mainW: Math.round(mr.width), footW: Math.round(fr.width),
+                                 mainBottom: Math.round(mr.bottom + window.scrollY), footTop: Math.round(fr.top + window.scrollY),
+                                 vw: window.innerWidth };
+                    }""")
+                    if (not ml or ml["overflow"] > 0 or ml["footerOverflow"] > 0 or ml["sideBySide"]
+                            or ml["mainW"] < ml["vw"] - 1 or ml["footW"] < ml["vw"] - 1
+                            or ml["footTop"] + 1 < ml["mainBottom"]):
+                        mob_layout.append("%s@%d: %s" % (path, vw, ml))
+                    ctx.close()
+            rec("U03b", "/mobile/·/landing/mobile/ 390·360·1280: body가 세로 1열(flex-direction:column)로 본문→공통 푸터 순 전체 폭 정렬, 가로 2열 쪼개짐 0·가로 넘침 0px",
+                not mob_layout, "; ".join(mob_layout[:6]), "3 widths × 2 pages")
+
             # ---------- 4) 동의 UI: 초기값 전부 미체크, 필수 미체크 차단 (landing/coway) ----------
             ctx = browser.new_context(viewport={"width": 1280, "height": 900})
             page = ctx.new_page(); page.route("**/*", route_handler)

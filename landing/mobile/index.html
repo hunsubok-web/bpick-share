@@ -36,9 +36,9 @@
     min-height: 100vh;
     min-height: 100dvh;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px 18px;
+    flex-direction: column;   /* 본문 → 공통 푸터 순 세로 1열 (가로 2열로 붙지 않게) */
+    align-items: stretch;
+    padding: 0;
     background: #F7F8FA;
     color: #0B1B33;
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Malgun Gothic", sans-serif;
@@ -49,8 +49,18 @@
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
-  .wrap { width: 100%; max-width: 360px; }
+  /* .wrap 이 남는 높이를 채워 안내 카드를 화면 가운데에 두고, 공통 푸터는 그 아래 전체 폭으로 붙인다 */
+  .wrap {
+    flex: 1 0 auto;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+  }
   .card {
+    width: 100%;
+    max-width: 360px;
     position: relative;
     padding: 30px 22px 22px;
     border: 1px solid #E5E7EB;
