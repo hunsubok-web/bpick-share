@@ -353,6 +353,72 @@ img { max-width: 100%; }
 /* 하단 고정 카카오톡 상담 바 */
 .bar { border-top-color: var(--bp-border); }
 
+/* ===== 렌탈 이용 안내 카드 4종 (27년 1월 기준 · v3) ===== */
+.guides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.gcard {
+  display: flex; flex-direction: column; width: 100%; min-width: 0;
+  margin: 0; padding: 0; text-align: left;
+  background: #FFFFFF; border: 1px solid var(--bp-border); border-radius: var(--radius);
+  overflow: hidden; cursor: pointer; font: inherit; color: var(--navy);
+  -webkit-appearance: none; appearance: none;
+}
+.gcard:active { background: var(--navy-soft); }
+.gcard:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.gcard-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; background: #FFFFFF; }
+.gcard-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gcard-cap {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 9px 10px 10px; border-top: 1px solid var(--bp-border);
+  font-size: 13px; font-weight: 800; letter-spacing: -.2px; line-height: 1.35;
+}
+.gcard-no {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--navy); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 0;
+}
+.gcard-cap span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-hint { margin: 10px 0 0; font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+@media (min-width: 768px) {
+  .guides { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .gcard-cap { font-size: 14px; padding: 10px 12px 12px; }
+}
+
+/* ===== 안내 카드 확대 모달 ===== */
+html.gm-open, html.gm-open body { overflow: hidden; }
+.gm { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; display: flex; flex-direction: column; background: rgba(8, 12, 24, .96); color: #FFFFFF; }
+.gm[hidden] { display: none; }
+.gm-top { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; padding-top: calc(10px + env(safe-area-inset-top)); }
+.gm-title { min-width: 0; font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-count { margin-left: auto; flex: 0 0 auto; font-size: 13px; font-weight: 800; color: #CBD5E1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.gm-x { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, .24); border-radius: 12px; background: rgba(255, 255, 255, .06); color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.gm-x:active { background: rgba(255, 255, 255, .18); }
+.gm-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.gm-stage { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 4px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.gm-img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 6px; background: #FFFFFF; }
+.gm-stage.is-zoom { align-items: flex-start; justify-content: flex-start; }
+.gm-stage.is-zoom .gm-img { max-width: none; max-height: none; width: 1080px; height: 1080px; border-radius: 0; }
+.gm-nav { position: absolute; top: 50%; z-index: 2; display: none; align-items: center; justify-content: center; width: 44px; height: 64px; margin-top: -32px; padding: 0; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #FFFFFF; font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
+.gm-nav:active { background: rgba(255, 255, 255, .24); }
+.gm-prev { left: 8px; }
+.gm-next { right: 8px; }
+.gm-foot { flex: 0 0 auto; border-top: 1px solid rgba(255, 255, 255, .12); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+.gm-cap { margin: 0 auto; max-width: 760px; font-size: 13px; font-weight: 700; color: #E2E8F0; line-height: 1.5; }
+.gm-acts { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; max-width: 760px; margin: 10px auto 0; }
+.gm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border: 1px solid rgba(255, 255, 255, .24); border-radius: 12px; background: rgba(255, 255, 255, .06); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.gm-btn:active { background: rgba(255, 255, 255, .18); }
+.gm-btn[aria-pressed="true"] { background: #FFFFFF; color: #0B1B33; border-color: #FFFFFF; }
+.gm-orig-wrap { margin: 8px auto 0; max-width: 760px; text-align: center; }
+.gm-orig { display: inline-flex; align-items: center; min-height: 32px; font-size: 12px; font-weight: 700; color: #93C5FD; text-decoration: underline; }
+.gm :focus-visible { outline: 2px solid #93C5FD; outline-offset: 2px; }
+@media (min-width: 768px) {
+  .gm-top { padding: 14px 20px; }
+  .gm-title { font-size: 17px; }
+  .gm-stage { padding: 8px 64px; }
+  .gm-nav { display: flex; }
+  .gm-foot { padding: 10px 20px 14px; }
+  .gm-acts { grid-template-columns: 1fr 1fr 1.4fr; }
+  .gm-btn { font-size: 14px; }
+}
 </style>
 </head>
 <body>
@@ -390,12 +456,12 @@ img { max-width: 100%; }
     </a>
 
     <div class="hero-grid">
-      <a class="hero-card" href="http://pf.kakao.com/_rxaiYn/115110479" target="_blank" rel="noopener noreferrer" aria-label="렌탈서비스 이해 (새 창)">
-        <span>🔔 렌탈서비스 이해</span>
+      <a class="hero-card" href="#guide-01" data-guide="0" aria-label="렌탈서비스 이해 안내 카드 크게 보기">
+        <span>🔔 렌탈서비스 이해<small>안내 카드 01 · 약정 기간과 소유권 이전</small></span>
         <span class="ar" aria-hidden="true">→</span>
       </a>
-      <a class="hero-card" href="http://pf.kakao.com/_rxaiYn/115110414" target="_blank" rel="noopener noreferrer" aria-label="렌탈 계약 후 다시 확인해주세요 (새 창)">
-        <span>⭐ 렌탈 계약 후 다시 확인해주세요</span>
+      <a class="hero-card" href="#guide-02" data-guide="1" aria-label="렌탈 계약 후 다시 확인해주세요 안내 카드 크게 보기">
+        <span>⭐ 렌탈 계약 후 다시 확인해주세요<small>안내 카드 02·03 · 위약금·이사·자주 묻는 질문</small></span>
         <span class="ar" aria-hidden="true">→</span>
       </a>
       <a class="hero-card" href="./refurb/" aria-label="27년 1월 코웨이 리퍼브 안내 보기">
@@ -403,6 +469,33 @@ img { max-width: 100%; }
         <span class="ar" aria-hidden="true">→</span>
       </a>
     </div>
+  </section>
+
+  <!-- ===== 렌탈 이용 안내 카드 4종 ===== -->
+  <section class="sec" id="guides" aria-labelledby="guides-h">
+    <div class="sec-head">
+      <h2 id="guides-h">렌탈 이용 안내 카드</h2>
+      <p>렌탈 전 꼭 확인해야 할 내용을 4장 카드로 정리했습니다. 카드를 누르면 크게 볼 수 있어요.</p>
+    </div>
+    <div class="guides">
+      <button type="button" class="gcard" id="guide-01" data-guide="0" aria-label="안내 카드 01 렌탈서비스 이해 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/01_렌탈서비스의이해.png?v=20261231" alt="렌탈서비스의 이해 안내 카드 — 약정 기간별 소유권 이전, 렌탈 비용 포함 항목, 반환할 때 생기는 비용" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">01</span><span>렌탈서비스 이해</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-02" data-guide="1" aria-label="안내 카드 02 렌탈 계약 후 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/02_렌탈계약후.png?v=20261231" alt="렌탈 계약 후 안내 카드 — 약정기간·계약기간의 차이, 반환할 때 드는 비용" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">02</span><span>렌탈 계약 후</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-03" data-guide="2" aria-label="안내 카드 03 다시 확인해주세요 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/03_다시확인해주세요.png?v=20261231" alt="다시 확인해주세요 안내 카드 — 이사할 때 해지비용·설치비용, 이용 중 자주 묻는 질문 5가지" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">03</span><span>다시 확인해주세요</span></span>
+      </button>
+      <button type="button" class="gcard" id="guide-04" data-guide="3" aria-label="안내 카드 04 체크포인트 — 크게 보기">
+        <span class="gcard-thumb"><img src="./guides/04_체크포인트.png?v=20261231" alt="체크포인트 안내 카드 — 정수기·공기청정기·비데·매트리스 선택 시 핵심 체크포인트" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="gcard-cap"><span class="gcard-no">04</span><span>체크포인트</span></span>
+      </button>
+    </div>
+    <p class="guide-hint">02 · 03은 ‘렌탈 계약 후’와 ‘다시 확인해주세요’를 이어 보는 세트입니다.</p>
   </section>
 
   <!-- ===== 카테고리별 카드 ===== -->
@@ -423,8 +516,8 @@ img { max-width: 100%; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110305" target="_blank" rel="noopener noreferrer" aria-label="정수기 선택 시 체크포인트 (새 창)">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="정수기 선택 시 체크포인트 — 안내 카드 04 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="정수기 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -441,8 +534,8 @@ img { max-width: 100%; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110333" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 선택 시 체크포인트 (새 창)">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="공기청정기 선택 시 체크포인트 — 안내 카드 04 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="공기청정기 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -474,8 +567,8 @@ img { max-width: 100%; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110351" target="_blank" rel="noopener noreferrer" aria-label="비데 선택 시 체크포인트 (새 창)">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="비데 선택 시 체크포인트 — 안내 카드 04 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="비데 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -507,8 +600,8 @@ img { max-width: 100%; }
           <span class="chev" aria-hidden="true"></span>
         </summary>
         <div class="cat-body">
-          <a class="lnk lnk-cp" href="http://pf.kakao.com/_rxaiYn/115110370" target="_blank" rel="noopener noreferrer" aria-label="매트리스 선택 시 체크포인트 (새 창)">
-            <span class="lnk-t">체크포인트</span><span class="lnk-c">체크포인트</span><span class="lnk-ar" aria-hidden="true">→</span>
+          <a class="lnk lnk-cp" href="#guide-04" data-guide="3" aria-label="매트리스 선택 시 체크포인트 — 안내 카드 04 크게 보기">
+            <span class="lnk-t">체크포인트</span><span class="lnk-c">안내 카드 04</span><span class="lnk-ar" aria-hidden="true">→</span>
           </a>
           <a class="lnk lnk-pro" href="http://pf.kakao.com/_rxaiYn/chat" target="_blank" rel="noopener noreferrer" aria-label="매트리스 1월 프로모션·카탈로그 카카오톡 상담 (새 창)">
             <span class="lnk-t">1월 프로모션 상담</span><span class="lnk-c">상담 시 안내</span><span class="lnk-ar" aria-hidden="true">→</span>
@@ -597,5 +690,149 @@ img { max-width: 100%; }
   </div>
 </div>
 
+<!-- ===== 안내 카드 확대 모달 ===== -->
+<div class="gm" id="gm" role="dialog" aria-modal="true" aria-labelledby="gmTitle" hidden>
+  <div class="gm-top">
+    <span class="gm-title" id="gmTitle"></span>
+    <span class="gm-count" id="gmCount" aria-live="polite"></span>
+    <button type="button" class="gm-x" id="gmClose" aria-label="안내 카드 닫기">✕</button>
+  </div>
+  <div class="gm-body">
+    <div class="gm-stage" id="gmStage">
+      <img class="gm-img" id="gmImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" decoding="async">
+    </div>
+    <button type="button" class="gm-nav gm-prev" id="gmPrev" aria-label="이전 안내 카드">‹</button>
+    <button type="button" class="gm-nav gm-next" id="gmNext" aria-label="다음 안내 카드">›</button>
+  </div>
+  <div class="gm-foot">
+    <p class="gm-cap" id="gmCap"></p>
+    <div class="gm-acts">
+      <button type="button" class="gm-btn" id="gmPrev2">‹ 이전</button>
+      <button type="button" class="gm-btn" id="gmNext2">다음 ›</button>
+      <button type="button" class="gm-btn" id="gmZoom" aria-pressed="false">100% 크기로 보기</button>
+    </div>
+    <p class="gm-orig-wrap"><a class="gm-orig" id="gmOrig" href="#" target="_blank" rel="noopener noreferrer">원본 크기로 새 창에서 열기 ↗</a></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var GUIDES = [
+    { src: "./guides/01_렌탈서비스의이해.png?v=20261231", title: "01 렌탈서비스 이해",
+      cap: "약정 기간별 소유권 이전 시점, 렌탈 비용에 포함되는 항목, 반환할 때 생기는 비용을 정리했습니다.",
+      alt: "렌탈서비스의 이해 — 약정 기간별 소유권 이전, 렌탈 비용 포함 항목, 반환할 때 생기는 비용 안내 카드" },
+    { src: "./guides/02_렌탈계약후.png?v=20261231", title: "02 렌탈 계약 후",
+      cap: "약정기간과 계약기간의 차이, 반환할 때 드는 비용(소모품 교체비·회수비)을 확인하세요.",
+      alt: "렌탈 계약 후 — 약정기간·계약기간의 차이와 반환할 때 드는 비용 안내 카드" },
+    { src: "./guides/03_다시확인해주세요.png?v=20261231", title: "03 다시 확인해주세요",
+      cap: "이사할 때 드는 해지비용·설치비용과 이용 중 자주 묻는 질문 5가지를 확인하세요.",
+      alt: "다시 확인해주세요 — 이사할 때 해지비용·설치비용과 이용 중 자주 묻는 질문 안내 카드" },
+    { src: "./guides/04_체크포인트.png?v=20261231", title: "04 체크포인트",
+      cap: "정수기·공기청정기·비데·매트리스, 선택 전에 꼭 확인할 체크포인트를 모았습니다.",
+      alt: "체크포인트 — 정수기·공기청정기·비데·매트리스 선택 시 핵심 체크포인트 안내 카드" }
+  ];
+
+  var gm = document.getElementById("gm");
+  if (!gm) return;
+  var stage = document.getElementById("gmStage");
+  var img = document.getElementById("gmImg");
+  var cap = document.getElementById("gmCap");
+  var title = document.getElementById("gmTitle");
+  var count = document.getElementById("gmCount");
+  var orig = document.getElementById("gmOrig");
+  var closeBtn = document.getElementById("gmClose");
+  var zoomBtn = document.getElementById("gmZoom");
+  var prevBtn = document.getElementById("gmPrev");
+  var nextBtn = document.getElementById("gmNext");
+  var prevBtn2 = document.getElementById("gmPrev2");
+  var nextBtn2 = document.getElementById("gmNext2");
+  var cur = 0, lastFocus = null, touchX = 0, touchY = 0;
+
+  function setZoom(on) {
+    stage.classList.toggle("is-zoom", on);
+    zoomBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    zoomBtn.textContent = on ? "화면에 맞추기" : "100% 크기로 보기";
+    if (on) {
+      stage.scrollTop = 0;
+      stage.scrollLeft = Math.max(0, (stage.scrollWidth - stage.clientWidth) / 2);
+    }
+  }
+
+  function render(i) {
+    cur = (i + GUIDES.length) % GUIDES.length;
+    var g = GUIDES[cur];
+    setZoom(false);
+    img.src = g.src;
+    img.alt = g.alt;
+    title.textContent = g.title;
+    cap.textContent = g.cap;
+    count.textContent = (cur + 1) + " / " + GUIDES.length;
+    orig.href = g.src.split("?")[0];
+    stage.scrollTop = 0;
+    stage.scrollLeft = 0;
+  }
+
+  function open(i, opener) {
+    lastFocus = opener || document.activeElement;
+    render(i);
+    gm.hidden = false;
+    document.documentElement.classList.add("gm-open");
+    try { history.replaceState(null, "", "#guide-0" + (cur + 1)); } catch (e) {}
+    closeBtn.focus();
+  }
+
+  function close() {
+    gm.hidden = true;
+    document.documentElement.classList.remove("gm-open");
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  function go(d) { render(cur + d); }
+
+  var openers = document.querySelectorAll("[data-guide]");
+  for (var k = 0; k < openers.length; k++) {
+    openers[k].addEventListener("click", function (ev) {
+      ev.preventDefault();
+      open(parseInt(this.getAttribute("data-guide"), 10) || 0, this);
+    });
+  }
+
+  closeBtn.addEventListener("click", close);
+  prevBtn.addEventListener("click", function () { go(-1); });
+  nextBtn.addEventListener("click", function () { go(1); });
+  prevBtn2.addEventListener("click", function () { go(-1); });
+  nextBtn2.addEventListener("click", function () { go(1); });
+  zoomBtn.addEventListener("click", function () { setZoom(!stage.classList.contains("is-zoom")); });
+  img.addEventListener("click", function () { setZoom(!stage.classList.contains("is-zoom")); });
+
+  stage.addEventListener("touchstart", function (ev) {
+    if (stage.classList.contains("is-zoom") || ev.touches.length !== 1) return;
+    touchX = ev.touches[0].clientX; touchY = ev.touches[0].clientY;
+  }, { passive: true });
+  stage.addEventListener("touchend", function (ev) {
+    if (stage.classList.contains("is-zoom") || ev.changedTouches.length !== 1) return;
+    var dx = ev.changedTouches[0].clientX - touchX;
+    var dy = ev.changedTouches[0].clientY - touchY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  document.addEventListener("keydown", function (ev) {
+    if (gm.hidden) return;
+    if (ev.key === "Escape") { ev.preventDefault(); close(); return; }
+    if (ev.key === "ArrowRight") { ev.preventDefault(); go(1); return; }
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); go(-1); return; }
+    if (ev.key === "Tab") {
+      var f = gm.querySelectorAll("button, a[href]");
+      var first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+  });
+
+  var m = /^#guide-0([1-4])$/.exec(location.hash || "");
+  if (m) open(parseInt(m[1], 10) - 1, document.getElementById("guide-0" + m[1]));
+})();
+</script>
 </body>
 </html>
