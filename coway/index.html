@@ -388,6 +388,60 @@ img { max-width: 100%; }
   .guide-sub .gcard-no { height: 24px; font-size: 12px; }
 }
 
+/* ===== 27년 1월 베스트 추천 (상단 · 5장 카드 + 한눈에 모아보기) ===== */
+.best-rail {
+  display: flex; gap: 10px; margin: 0 -2px; padding: 2px 2px 8px;
+  overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.best-rail::-webkit-scrollbar { display: none; }
+.bcard {
+  flex: 0 0 64%; min-width: 0; scroll-snap-align: start;
+  display: flex; flex-direction: column; margin: 0; padding: 0; text-align: left;
+  background: #FFFFFF; border: 1px solid var(--bp-border); border-radius: var(--radius);
+  overflow: hidden; cursor: pointer; font: inherit; color: var(--navy);
+  -webkit-appearance: none; appearance: none;
+}
+.bcard:active { background: var(--navy-soft); }
+.bcard:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.bcard-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; background: #FFFFFF; border-bottom: 1px solid var(--bp-border); }
+.bcard-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bcard-cap {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 9px 10px 10px;
+  font-size: 13px; font-weight: 800; letter-spacing: -.2px; line-height: 1.35;
+}
+.bcard-no {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--navy); color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 0;
+}
+.bcard-cap span:last-child { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.bcard-wide { width: 100%; margin-top: 2px; }
+.bcard-wide .bcard-thumb { aspect-ratio: 2570 / 647; }
+.best-hint { margin: 8px 0 0; font-size: 12px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.best-all {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; min-height: 48px; margin-top: 12px; padding: 0 16px;
+  background: var(--navy); color: #FFFFFF; border-radius: 12px;
+  text-decoration: none; font-size: 14px; font-weight: 800; letter-spacing: -.1px;
+}
+.best-all:active { background: #16294A; }
+.best-all:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.best-all .ar { color: var(--gold); font-size: 15px; font-weight: 800; }
+@media (min-width: 768px) {
+  .best-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; overflow: visible; overscroll-behavior-x: auto; }
+  .bcard { flex: none; }
+  .best-hint { display: none; }
+  .bcard-cap { font-size: 14px; padding: 10px 12px 12px; }
+  .bcard-wide { margin-top: 12px; }
+  .best-all { width: auto; max-width: 420px; margin: 14px auto 0; }
+}
+@media (min-width: 1024px) {
+  .best-rail { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+}
+
 /* ===== 안내 카드 확대 모달 ===== */
 html.gm-open, html.gm-open body { overflow: hidden; }
 .gm { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; display: flex; flex-direction: column; background: rgba(8, 12, 24, .96); color: #FFFFFF; }
@@ -401,7 +455,7 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 .gm-stage { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; padding: 4px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .gm-img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 6px; background: #FFFFFF; }
 .gm-stage.is-zoom { align-items: flex-start; justify-content: flex-start; }
-.gm-stage.is-zoom .gm-img { max-width: none; max-height: none; width: 1080px; height: 1080px; border-radius: 0; }
+.gm-stage.is-zoom .gm-img { max-width: none; max-height: none; width: auto; height: auto; border-radius: 0; }
 .gm-nav { position: absolute; top: 50%; z-index: 2; display: none; align-items: center; justify-content: center; width: 44px; height: 64px; margin-top: -32px; padding: 0; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .12); color: #FFFFFF; font: inherit; font-size: 26px; line-height: 1; cursor: pointer; }
 .gm-nav:active { background: rgba(255, 255, 255, .24); }
 .gm-prev { left: 8px; }
@@ -474,6 +528,44 @@ html.gm-open, html.gm-open body { overflow: hidden; }
         <span class="ar" aria-hidden="true">→</span>
       </a>
     </div>
+  </section>
+
+  <!-- ===== 27년 1월 베스트 추천 (상단 · 5장 카드 + 한눈에 모아보기) ===== -->
+  <section class="sec" id="best" aria-labelledby="best-h">
+    <div class="sec-head">
+      <h2 id="best-h">27년 1월 베스트 추천</h2>
+      <p>이번 달 가장 많이 찾는 코웨이 제품을 카드로 먼저 확인하세요. 카드를 누르면 크게 볼 수 있어요.</p>
+    </div>
+    <div class="best-rail" id="bestRail" role="group" aria-label="27년 1월 베스트 추천 5장 — 옆으로 넘겨 보기">
+      <button type="button" class="bcard" id="best-01" data-best="0" aria-label="베스트 추천 표지 2027년 1월 코웨이 베스트 TOP — 크게 보기">
+        <span class="bcard-thumb"><img src="./best/00_best_cover_202701.png?v=20261231" alt="2027년 1월 코웨이 베스트 TOP 표지 — 카테고리 4종 미리보기와 1월 핵심 혜택" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="bcard-cap"><span class="bcard-no">표지</span><span>1월 베스트 TOP</span></span>
+      </button>
+      <button type="button" class="bcard" id="best-02" data-best="1" aria-label="정수기 베스트 4 — 크게 보기">
+        <span class="bcard-thumb"><img src="./best/01_best_water_202701.png?v=20261231" alt="정수기 베스트 4 — 아이콘정수기2 V1, 아이콘 얼음정수기 미니, 아이콘 얼음정수기 오리지널, 워터 스탠드 플러스" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="bcard-cap"><span class="bcard-no">01</span><span>정수기 베스트 4</span></span>
+      </button>
+      <button type="button" class="bcard" id="best-03" data-best="2" aria-label="청정기·비데 베스트 4 — 크게 보기">
+        <span class="bcard-thumb"><img src="./best/02_best_air_bidet_202701.png?v=20261231" alt="청정기·비데 베스트 4 — 노블 공기청정기2, 아이콘 공기청정기, 더매너 비데 플러스, 더블케어 비데 플러스" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="bcard-cap"><span class="bcard-no">02</span><span>청정기·비데 베스트 4</span></span>
+      </button>
+      <button type="button" class="bcard" id="best-04" data-best="3" aria-label="BEREX 매트리스·안마의자 베스트 4 — 크게 보기">
+        <span class="bcard-thumb"><img src="./best/03_best_berex_202701.png?v=20261231" alt="BEREX 매트리스·안마의자 베스트 4 — 모디 매트리스, 루네어 매트리스, 트리플체어2 슬림, 페블체어2" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="bcard-cap"><span class="bcard-no">03</span><span>BEREX 매트리스·안마의자</span></span>
+      </button>
+      <button type="button" class="bcard" id="best-05" data-best="4" aria-label="리퍼브 특가 하이라이트 — 크게 보기">
+        <span class="bcard-thumb"><img src="./best/04_best_refurb_202701.png?v=20261231" alt="리퍼브 특가 하이라이트 — 아이콘2 리퍼브 3종 프로모션과 BEREX 모디·루네어 리퍼브 매트리스" width="1080" height="1080" loading="lazy" decoding="async"></span>
+        <span class="bcard-cap"><span class="bcard-no">04</span><span>리퍼브 특가 하이라이트</span></span>
+      </button>
+    </div>
+    <p class="best-hint">← 옆으로 넘겨 5장을 모두 볼 수 있어요.</p>
+    <button type="button" class="bcard bcard-wide" id="best-06" data-best="5" aria-label="한눈에 모아보기 — 베스트 추천 5장 한 장에 — 크게 보기">
+      <span class="bcard-thumb"><img src="./best/sheet_best_5_202701.png?v=20261231" alt="한눈에 모아보기 — 베스트 추천 5장을 한 장에 모은 시트" width="2570" height="647" loading="lazy" decoding="async"></span>
+      <span class="bcard-cap"><span class="bcard-no">모아보기</span><span>한눈에 모아보기 — 베스트 추천 5장 한 장에</span></span>
+    </button>
+    <a class="best-all" href="https://bpickmall.co.kr/coway-photo/" aria-label="전체 포스터·카탈로그 보기">
+      <span>전체 포스터·카탈로그 보기</span><span class="ar" aria-hidden="true">→</span>
+    </a>
   </section>
 
   <!-- ===== 렌탈 이용 안내 카드 (01~03 + 카테고리별 체크포인트 04-1~04-4) ===== -->
@@ -739,6 +831,27 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 
 <script>
 (function () {
+  var BEST = [
+    { slug: "best-01", src: "./best/00_best_cover_202701.png?v=20261231", title: "표지 · 2027년 1월 코웨이 베스트 TOP",
+      cap: "이달의 핵심 혜택을 한눈에 — 카테고리 4종 미리보기와 1월 핵심 혜택(반값 할인·순신규·결합플러스·타사보상·리퍼브)을 정리했습니다.",
+      alt: "2027년 1월 코웨이 베스트 TOP 표지 카드" },
+    { slug: "best-02", src: "./best/01_best_water_202701.png?v=20261231", title: "정수기 베스트 4",
+      cap: "아이콘정수기2 V1 · 아이콘 얼음정수기 미니 · 아이콘 얼음정수기 오리지널 · 워터 스탠드 플러스 — 6년 약정 기준 월 렌탈료입니다.",
+      alt: "정수기 베스트 4 카드" },
+    { slug: "best-03", src: "./best/02_best_air_bidet_202701.png?v=20261231", title: "청정기·비데 베스트 4",
+      cap: "노블 공기청정기2 · 아이콘 공기청정기 · 더매너 비데 플러스 · 더블케어 비데 플러스 — 6년 약정 기준 월 렌탈료입니다.",
+      alt: "청정기·비데 베스트 4 카드" },
+    { slug: "best-04", src: "./best/03_best_berex_202701.png?v=20261231", title: "BEREX 매트리스·안마의자 베스트 4",
+      cap: "모디 매트리스 · 루네어 매트리스 · 트리플체어2 슬림 · 페블체어2 — 매트리스·안마의자는 가격·반값 개월 수를 상담 시 안내합니다.",
+      alt: "BEREX 매트리스·안마의자 베스트 4 카드" },
+    { slug: "best-05", src: "./best/04_best_refurb_202701.png?v=20261231", title: "리퍼브 특가 하이라이트",
+      cap: "아이콘2 리퍼브 3종 프로모션과 BEREX 모디·루네어 리퍼브 매트리스 — 재고가 있어야 주문 접수가 가능합니다.",
+      alt: "리퍼브 특가 하이라이트 카드" },
+    { slug: "best-06", src: "./best/sheet_best_5_202701.png?v=20261231", title: "한눈에 모아보기",
+      cap: "베스트 추천 5장을 한 장에 모은 시트입니다.",
+      alt: "베스트 추천 5장 한눈에 모아보기 시트" }
+  ];
+
   var GUIDES = [
     { slug: "guide-01", src: "./guides/01_렌탈서비스의이해.png?v=20261231", title: "01 렌탈서비스 이해",
       cap: "약정 기간별 소유권 이전 시점, 렌탈 비용에 포함되는 항목, 반환할 때 생기는 비용을 정리했습니다.",
@@ -777,6 +890,7 @@ html.gm-open, html.gm-open body { overflow: hidden; }
   var nextBtn = document.getElementById("gmNext");
   var prevBtn2 = document.getElementById("gmPrev2");
   var nextBtn2 = document.getElementById("gmNext2");
+  var list = GUIDES;
   var cur = 0, lastFocus = null, touchX = 0, touchY = 0;
 
   function setZoom(on) {
@@ -790,24 +904,25 @@ html.gm-open, html.gm-open body { overflow: hidden; }
   }
 
   function render(i) {
-    cur = (i + GUIDES.length) % GUIDES.length;
-    var g = GUIDES[cur];
+    cur = (i + list.length) % list.length;
+    var g = list[cur];
     setZoom(false);
     img.src = g.src;
     img.alt = g.alt;
     title.textContent = g.title;
     cap.textContent = g.cap;
-    count.textContent = (cur + 1) + " / " + GUIDES.length;
+    count.textContent = (cur + 1) + " / " + list.length;
     orig.href = g.src.split("?")[0];
     stage.scrollTop = 0;
     stage.scrollLeft = 0;
   }
 
   function setHash() {
-    try { history.replaceState(null, "", "#" + GUIDES[cur].slug); } catch (e) {}
+    try { history.replaceState(null, "", "#" + list[cur].slug); } catch (e) {}
   }
 
-  function open(i, opener) {
+  function open(group, i, opener) {
+    list = (group === "best") ? BEST : GUIDES;
     lastFocus = opener || document.activeElement;
     render(i);
     gm.hidden = false;
@@ -825,13 +940,17 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 
   function go(d) { render(cur + d); if (!gm.hidden) setHash(); }
 
-  var openers = document.querySelectorAll("[data-guide]");
-  for (var k = 0; k < openers.length; k++) {
-    openers[k].addEventListener("click", function (ev) {
-      ev.preventDefault();
-      open(parseInt(this.getAttribute("data-guide"), 10) || 0, this);
-    });
+  function bindOpeners(sel, attr, group) {
+    var openers = document.querySelectorAll(sel);
+    for (var k = 0; k < openers.length; k++) {
+      openers[k].addEventListener("click", function (ev) {
+        ev.preventDefault();
+        open(group, parseInt(this.getAttribute(attr), 10) || 0, this);
+      });
+    }
   }
+  bindOpeners("[data-guide]", "data-guide", "guide");
+  bindOpeners("[data-best]", "data-best", "best");
 
   closeBtn.addEventListener("click", close);
   prevBtn.addEventListener("click", function () { go(-1); });
@@ -867,11 +986,13 @@ html.gm-open, html.gm-open body { overflow: hidden; }
 
   function openFromHash() {
     var h = location.hash || "";
+    var mb = /^#best-0([1-6])$/.exec(h);
+    if (mb) { var bn = parseInt(mb[1], 10); open("best", bn - 1, document.getElementById("best-0" + mb[1])); return true; }
     var m3 = /^#guide-0([1-3])$/.exec(h);
-    if (m3) { open(parseInt(m3[1], 10) - 1, document.getElementById("guide-0" + m3[1])); return true; }
+    if (m3) { open("guide", parseInt(m3[1], 10) - 1, document.getElementById("guide-0" + m3[1])); return true; }
     var m4 = /^#guide-04-([1-4])$/.exec(h);
-    if (m4) { var n = parseInt(m4[1], 10); open(3 + n - 1, document.getElementById("guide-04-" + n)); return true; }
-    if (/^#guide-04$/.test(h)) { open(3, document.getElementById("guide-04-1")); return true; } /* 구 딥링크 호환 */
+    if (m4) { var n = parseInt(m4[1], 10); open("guide", 3 + n - 1, document.getElementById("guide-04-" + n)); return true; }
+    if (/^#guide-04$/.test(h)) { open("guide", 3, document.getElementById("guide-04-1")); return true; } /* 구 딥링크 호환 */
     return false;
   }
   openFromHash();
