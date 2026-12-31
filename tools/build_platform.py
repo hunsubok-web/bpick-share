@@ -83,9 +83,72 @@ ROOT_ANCHOR = "<!-- 신뢰 · 소개 -->"
 
 # =====================================================================
 #  공개 빌드 차단 게이트 (P0-5) — --mode=production/release 에서 법정 필수값 미확정 시 실패
+#  V1.2 최종 교차검증 보완 3: 사업 공개 조건(코웨이·인터넷·IPTV)과 휴대폰 재개 조건(사전승낙서·확인 링크)을 분리.
+#  휴대폰 공개·판매·접수·마케팅이 모두 비활성이고 실제 판매 목적 노출이 차단된 경우에는
+#  사전승낙서 미확정이 다른 사업(코웨이·인터넷·IPTV)의 공개를 막지 않는다.
+#  휴대폰이 하나라도 활성화되면 사전승낙서·확인 링크를 필수 검증(없으면 차단)한다.
 # =====================================================================
-def release_blockers(cfg):
-    """공개(운영) 빌드를 막아야 하는 미확정·미승인 설정 목록을 반환한다."""
+def mobile_activation_state(cfg):
+    """휴대폰(MOBILE) 활성화 여부와 실제 판매 목적 노출 차단 상태를 판정한다."""
+    c = cfg
+    svc = ((c.get("SERVICES") or {}).get("MOBILE") or {})
+    flags = {k: svc.get(k) is True for k in ("public", "intake", "marketing")}
+    active = any(flags.values())
+    problems = []
+    pages = {p.get("pageId"): p for p in (c.get("PAGES") or []) if isinstance(p, dict)}
+    for pid in ("mobile", "landing-mobile"):
+        pg = pages.get(pid)
+        if not pg:
+            problems.append("PAGES.%s 없음" % pid)
+            continue
+        if pg.get("role") != "BLOCKED_NOTICE":
+            problems.append("PAGES.%s.role=%r (BLOCKED_NOTICE 아님)" % (pid, pg.get("role")))
+        if pg.get("canIntake") is not False or pg.get("canView") is not False:
+            problems.append("PAGES.%s.canIntake/canView 가 false 아님" % pid)
+        if pg.get("salesDisabled") is not True:
+            problems.append("PAGES.%s.salesDisabled!=true" % pid)
+        if pg.get("noindex") is not True:
+            problems.append("PAGES.%s.noindex!=true" % pid)
+    marketing = c.get("MARKETING") or {}
+    if "MOBILE" in (marketing.get("allowedProducts") or []):
+        problems.append("MARKETING.allowedProducts 에 MOBILE 포함")
+    for ch_name, ch in (marketing.get("channels") or {}).items():
+        if "MOBILE" in (ch.get("products") or []):
+            problems.append("MARKETING.channels.%s 에 MOBILE 포함" % ch_name)
+    cross = (((c.get("CONSENT") or {}).get("optional") or {}).get("crossShare") or {})
+    approved_combos = set(marketing.get("approvedCombinations") or [])
+    for combo in (cross.get("combinations") or []):
+        is_mobile = ("MOBILE" in (combo.get("id") or "") or combo.get("fromProduct") == "MOBILE"
+                     or combo.get("toProduct") == "MOBILE")
+        if is_mobile and (combo.get("approved") is True or combo.get("id") in approved_combos):
+            problems.append("교차마케팅 MOBILE 조합 승인됨(%s)" % combo.get("id"))
+    exposure_blocked = (not active) and (not problems)
+    if active:
+        status = "ACTIVE"
+    elif exposure_blocked:
+        status = "READY_INACTIVE_BLOCKED"
+    else:
+        status = "INACTIVE_BUT_EXPOSED"
+    return {"active": active, "flags": flags, "exposureBlocked": exposure_blocked,
+            "exposureProblems": problems, "status": status}
+
+
+def mobile_resume_blockers(cfg):
+    """휴대폰 활성화(재개) 시에만 적용되는 필수 조건(사전승낙서·확인 링크).
+    휴대폰이 완전 비활성·노출 차단 상태이면 이 조건들은 다른 사업 공개를 막지 않는다."""
+    tel = (cfg.get("BUSINESSES") or {}).get("TELECOM") or {}
+    out = []
+    if not tel.get("preApprovalDocument"):
+        out.append("BUSINESSES.TELECOM.preApprovalDocument=null (휴대폰 사전승낙서 발급·확인 정보 미확정 — 휴대폰 활성화 시 필수)")
+    if tel.get("preApprovalConfirmed") is not True:
+        out.append("BUSINESSES.TELECOM.preApprovalConfirmed!=true (휴대폰 사전승낙서 확인 완료 전 — 휴대폰 활성화 시 필수)")
+    if not tel.get("preApprovalUrl"):
+        out.append("BUSINESSES.TELECOM.preApprovalUrl=null (사전승낙 확인 링크 미확정 — 휴대폰 활성화 시 필수)")
+    return out
+
+
+def business_release_blockers(cfg):
+    """코웨이·인터넷·IPTV 등 사업 공개(운영 빌드)를 막아야 하는 미확정·미승인 설정 목록."""
     c = cfg
     blockers = []
     meta = c.get("META", {})
@@ -105,9 +168,6 @@ def release_blockers(cfg):
         for field in ("complaintAddress", "businessVerifyUrl"):
             if not b.get(field):
                 blockers.append("BUSINESSES.%s.%s=null (확인 필요)" % (bid, field))
-    tel = (c.get("BUSINESSES") or {}).get("TELECOM", {})
-    if not tel.get("preApprovalUrl"):
-        blockers.append("BUSINESSES.TELECOM.preApprovalUrl=null (사전승낙 확인 링크 확인 필요)")
     for key, doc in legal.items():
         if not doc.get("effectiveAt"):
             blockers.append("LEGAL_DOCS.%s.effectiveAt=null (시행일 미정)" % key)
@@ -122,6 +182,25 @@ def release_blockers(cfg):
                 if ch.get("senderApproved") is not True:
                     blockers.append("MARKETING.channels.%s.senderApproved!=true" % ch_name)
     return blockers
+
+
+def release_gate_details(cfg):
+    """공개 빌드 게이트를 [사업 공개] 와 [휴대폰 재개 조건] 으로 분리해 반환한다."""
+    business = business_release_blockers(cfg)
+    st = mobile_activation_state(cfg)
+    resume = mobile_resume_blockers(cfg)
+    mobile_blockers = []
+    if st["active"]:
+        mobile_blockers.extend(resume)
+    if st["exposureProblems"]:
+        mobile_blockers.append("휴대폰 판매·접수 노출 차단 조건 위반: " + "; ".join(st["exposureProblems"]))
+    return {"business": business, "mobileResumeConditions": resume, "mobileBlockers": mobile_blockers,
+            "mobileState": st, "blockers": business + mobile_blockers}
+
+
+def release_blockers(cfg):
+    """공개(운영) 빌드를 막아야 하는 미확정·미승인 설정 목록을 반환한다."""
+    return release_gate_details(cfg)["blockers"]
 
 
 def root_banner_html(cfg):
@@ -888,17 +967,30 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     pl = Platform()
-    blockers = release_blockers(pl.cfg)
+    details = release_gate_details(pl.cfg)
+    blockers = details["blockers"]
     if args.mode in ("production", "release"):
         if blockers:
-            sys.stderr.write("[RELEASE GATE] 공개 빌드 차단 — 미확정·미승인 법정 설정 %d건:\n" % len(blockers))
+            sys.stderr.write("[RELEASE GATE] 공개 빌드 차단 — 미확정·미승인 법정 설정 %d건 (사업 공개 %d건 · 휴대폰 재개 %d건):\n"
+                             % (len(blockers), len(details["business"]), len(details["mobileBlockers"])))
             for b in blockers:
                 sys.stderr.write("  - " + b + "\n")
+            if details["mobileBlockers"]:
+                sys.stderr.write("[RELEASE GATE] 휴대폰 활성화 상태: %s — 사전승낙서·확인 링크 필수 검증으로 차단.\n" % details["mobileState"]["status"])
             sys.stderr.write("공개 빌드(운영 배포)를 중단했습니다. 테스트 사본 빌드는 --mode=staging을 사용하세요.\n")
             return 2
     if args.check_release:
+        st = details["mobileState"]
         print("release blockers:", len(blockers))
-        for b in blockers:
+        print("[사업 공개(코웨이·인터넷·IPTV) 차단 사유] %d건" % len(details["business"]))
+        for b in details["business"]:
+            print("  - " + b)
+        print("[휴대폰 재개 조건 — 휴대폰 비활성·판매 노출 차단 시 다른 사업 공개를 막지 않음] 상태=%s active=%s exposureBlocked=%s"
+              % (st["status"], st["active"], st["exposureBlocked"]))
+        for b in details["mobileResumeConditions"]:
+            print("  - (휴대폰 활성화 시 필수) " + b)
+        print("[휴대폰 활성화 차단 사유] %d건" % len(details["mobileBlockers"]))
+        for b in details["mobileBlockers"]:
             print("  - " + b)
         return 0
     if blockers:

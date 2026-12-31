@@ -1277,6 +1277,111 @@ def final_revision_tests():
 
 
 
+def rc_revision_tests():
+    """V1.2 RC 최종 교차검증 보완: 휴대폰 사전승낙 배포 게이트 분리 + 동의 원장 잠금 보안 보완 + LockService waitLock 수정."""
+    import copy as _copy
+    sys.path.insert(0, str(REPO / "tools"))
+    import build_platform as bp  # noqa: E402
+    pl = bp.Platform()
+    base = pl.cfg
+    d = bp.release_gate_details(base)
+    st = d["mobileState"]
+    default_blockers = bp.release_blockers(base)
+    no_pre = [b for b in default_blockers if "preApproval" in b or "사전승낙" in b]
+    tel = base["BUSINESSES"]["TELECOM"]
+    rec("R21a", "휴대폰 사전승낙 배포 게이트 분리(기본): 휴대폰 공개·판매·접수·마케팅 모두 false + 판매 노출 차단(BLOCKED_NOTICE·salesDisabled·allowedProducts 제외) → 상태 READY_INACTIVE_BLOCKED·release_blockers 20건 중 사전승낙(preApproval) 차단 0건(기존 21건에서 분리)·preApprovalUrl/Document/Confirmed 는 미확정 유지",
+        st["status"] == "READY_INACTIVE_BLOCKED" and st["active"] is False and st["exposureBlocked"] is True
+        and st["flags"] == {"public": False, "intake": False, "marketing": False}
+        and not no_pre and len(default_blockers) == len(d["business"]) and len(d["mobileBlockers"]) == 0
+        and tel.get("preApprovalUrl") is None and tel.get("preApprovalDocument") is None and tel.get("preApprovalConfirmed") is False
+        and len(d["mobileResumeConditions"]) == 3,
+        "status=%s blockers=%d biz=%d mobileBlockers=%d no_pre=%s" % (st["status"], len(default_blockers), len(d["business"]), len(d["mobileBlockers"]), no_pre[:2]))
+
+    filled = _copy.deepcopy(base)
+    filled["META"]["approvalStatus"] = "APPROVED"
+    filled["CONSENT"]["approvalStatus"] = "APPROVED"
+    filled["CONSENT"]["effectiveAt"] = "2027-01-01"
+    filled["COMMON"]["hostingProvider"] = "테스트 호스팅 주체"
+    for bid in filled["BUSINESSES"]:
+        filled["BUSINESSES"][bid]["complaintAddress"] = "테스트 주소"
+        filled["BUSINESSES"][bid]["businessVerifyUrl"] = "https://example.test/verify"
+    for k in filled["LEGAL_DOCS"]:
+        filled["LEGAL_DOCS"][k]["effectiveAt"] = "2027-01-01"
+        filled["LEGAL_DOCS"][k]["approvalStatus"] = "APPROVED"
+    rec("R21b", "핵심 분리: 모든 사업 법정 필수값은 채우고 휴대폰은 비활성(노출 차단)인 설정에서 사전승낙서·확인 링크가 미확정(null/false)이어도 release_blockers 0건 — 사전승낙 미확정이 코웨이·인터넷·IPTV 공개를 막지 않음",
+        filled["BUSINESSES"]["TELECOM"]["preApprovalUrl"] is None and bp.release_blockers(filled) == [],
+        str(bp.release_blockers(filled)))
+
+    act = _copy.deepcopy(filled)
+    act["SERVICES"]["MOBILE"]["public"] = True
+    act["SERVICES"]["MOBILE"]["intake"] = True
+    act["SERVICES"]["MOBILE"]["marketing"] = True
+    da = bp.release_gate_details(act)
+    mb = da["mobileBlockers"]
+    rec("R21c", "휴대폰 활성화(public·intake·marketing=true) + 사전승낙서·확인 링크 미확정 → 휴대폰 재개 차단 사유 3건(preApprovalDocument·preApprovalConfirmed·preApprovalUrl)으로 공개 빌드 차단(사업 공개 차단 0건과 분리)",
+        da["mobileState"]["status"] == "ACTIVE" and len(da["business"]) == 0 and len(mb) == 3
+        and any("preApprovalDocument" in b for b in mb) and any("preApprovalConfirmed" in b for b in mb)
+        and any("preApprovalUrl" in b for b in mb),
+        "status=%s mobile=%s" % (da["mobileState"]["status"], [b[:40] for b in mb]))
+
+    act2 = _copy.deepcopy(act)
+    act2["BUSINESSES"]["TELECOM"]["preApprovalDocument"] = "제2026-0001호"
+    act2["BUSINESSES"]["TELECOM"]["preApprovalUrl"] = "https://example.test/preapproval"
+    d2 = bp.release_gate_details(act2)
+    act3 = _copy.deepcopy(act2)
+    act3["BUSINESSES"]["TELECOM"]["preApprovalConfirmed"] = True
+    d3 = bp.release_gate_details(act3)
+    rec("R21d", "휴대폰 활성화 검증: 사전승낙서·확인 링크가 있어도 확인 완료(preApprovalConfirmed) 전이면 1건 차단 유지 · 셋 다 확정 시에만 휴대폰 차단 0건(다른 법정 공개 조건은 별도 검증 유지)",
+        len(d2["mobileBlockers"]) == 1 and "preApprovalConfirmed" in d2["mobileBlockers"][0] and d3["mobileBlockers"] == [],
+        "d2=%s d3=%s" % (len(d2["mobileBlockers"]), d3["mobileBlockers"]))
+
+    exp = _copy.deepcopy(filled)
+    exp["MARKETING"]["allowedProducts"] = ["COWAY_RENTAL", "TELECOM_INTERNET", "MOBILE"]
+    de = bp.release_gate_details(exp)
+    exp2 = _copy.deepcopy(filled)
+    exp2["PAGES"] = [dict(p, role="INTAKE", canIntake=True) if p["pageId"] == "mobile" else p for p in exp2["PAGES"]]
+    de2 = bp.release_gate_details(exp2)
+    part = _copy.deepcopy(filled)
+    part["SERVICES"]["MOBILE"]["public"] = True
+    dp = bp.release_gate_details(part)
+    rec("R21e", "휴대폰 비활성이지만 판매 노출 차단 위반(마케팅 허용 상품에 MOBILE 포함 / /mobile/ 페이지 접수 허용) → INACTIVE_BUT_EXPOSED + 노출 차단 위반 차단 사유 · 일부만 활성화(public=true)해도 ACTIVE 로 판정해 사전승낙 3건 차단",
+        de["mobileState"]["status"] == "INACTIVE_BUT_EXPOSED" and any("노출 차단 조건 위반" in b for b in de["mobileBlockers"])
+        and de2["mobileState"]["status"] == "INACTIVE_BUT_EXPOSED" and any("노출 차단 조건 위반" in b for b in de2["mobileBlockers"])
+        and dp["mobileState"]["status"] == "ACTIVE" and len(dp["mobileBlockers"]) == 3,
+        "allow=%s page=%s partial=%s" % (de["mobileState"]["status"], de2["mobileState"]["status"], dp["mobileState"]["status"]))
+
+    p_chk = subprocess.run([sys.executable, "tools/build_platform.py", "--check-release"], cwd=str(REPO), capture_output=True, text=True)
+    p_prod = subprocess.run([sys.executable, "tools/build_platform.py", "--mode=production"], cwd=str(REPO), capture_output=True, text=True)
+    ready = (base["SERVICES"]["MOBILE"]["public"] is False and base["SERVICES"]["MOBILE"]["intake"] is False
+             and base["SERVICES"]["MOBILE"]["marketing"] is False
+             and "휴대폰" in base["ROOT_SEO"]["title"] and "휴대폰" in base["ROOT_SEO"]["keywords"]
+             and base["COMPONENTS"]["rootBanner"]["enabled"] is True
+             and base["COMPONENTS"]["rootBanner"]["kind"] == "BRAND_INFO_BANNER"
+             and base["COMPONENTS"]["rootBanner"].get("salesActivationSeparated") is True)
+    cli_ok = (p_chk.returncode == 0 and "release blockers:" in p_chk.stdout
+              and "[사업 공개(코웨이·인터넷·IPTV) 차단 사유]" in p_chk.stdout
+              and "[휴대폰 재개 조건" in p_chk.stdout and "READY_INACTIVE_BLOCKED" in p_chk.stdout
+              and "[휴대폰 활성화 차단 사유] 0건" in p_chk.stdout
+              and p_prod.returncode == 2 and "RELEASE GATE" in p_prod.stderr and "휴대폰 재개 0건" in p_prod.stderr)
+    rec("R21f", "--check-release 출력이 [사업 공개 차단 사유]·[휴대폰 재개 조건]·[휴대폰 활성화 차단 사유] 로 분리되고 production 빌드는 exit 2 유지 · 휴대폰·알뜰폰 배너(BRAND_INFO_BANNER, 판매 활성화 분리)와 루트 SEO 휴대폰 후보는 기존 대표 결정대로 준비 상태 유지(SERVICES.MOBILE 전부 false)",
+        cli_ok and ready, "chk=%s prod=%s ready=%s" % (p_chk.returncode, p_prod.returncode, ready))
+
+    py = (REPO / "server" / "consent_events_server.py").read_text(encoding="utf-8")
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    need_py = ["is_lock_store_corrupted", "find_manual_review_lock", "lockStoreCorrupted", "_ledger_lock_gate", "matchedBy", "relatedIdempotencyKeys", "lock_manual_review"]
+    need_gs = ["ceLockStoreCorrupted_", "ceFindManualReviewLock_", "lockStoreCorrupted", "ceLedgerLockGate_", "matchedBy", "relatedIdempotencyKeys", "ceLedgerLockError_"]
+    rec("R21g", "동의 원장 보안 보완(Python·ConsentEvents.gs 동일 적용): 잠금 저장소 손상 검사(idempotencyKey 미전달 тоже)·idempotencyKey/requestId/customerId/subjectRef/intakeId 잠금 인덱스·원장 최신 상태 idempotencyKey(관련 키 포함) 잠금 확인",
+        all(x in py for x in need_py) and all(x in gs for x in need_gs),
+        "py=%s gs=%s" % ([x for x in need_py if x not in py], [x for x in need_gs if x not in gs]))
+
+    gs_withlock = gs[gs.index("function ceWithLock_"):gs.index("function ceWithLock_") + 1400]
+    rec("R21h", "T-04 LOCK_TIMEOUT 원인 수정(ConsentEvents.gs): Lock.waitLock 은 성공 시 undefined·타임아웃 시 예외를 던지므로 `if (!lock.waitLock(30000))` 를 제거하고 try/catch + hasLock() 재확인으로 수정, finally 에서 SpreadsheetApp.flush() 후 releaseLock()",
+        "!lock.waitLock" not in gs and "lock.waitLock(30000);" in gs_withlock and "catch" in gs_withlock
+        and "lock.hasLock" in gs_withlock and "SpreadsheetApp.flush" in gs_withlock and "LOCK_TIMEOUT" in gs_withlock,
+        "negated=%s hasLock=%s flush=%s" % ("!lock.waitLock" in gs, "lock.hasLock" in gs_withlock, "SpreadsheetApp.flush" in gs_withlock))
+
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
     if mode in ("all", "unit"):
@@ -1285,6 +1390,7 @@ def main():
         rev2_unit_tests()
         rev2_static_tests()
         final_revision_tests()
+        rc_revision_tests()
     shot_log = []
     if mode in ("all", "e2e"):
         shot_log = e2e_tests()

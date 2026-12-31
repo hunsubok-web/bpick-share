@@ -19,6 +19,10 @@ BPICK-PLATFORM-LEGAL-20261231 — CONSENT_EVENTS 동의 이력 원장 격리 테
   7. V1.2 final 최종 보완 3건: ① 원장 스코프(상품·채널·사업자) 정본 검증(PRODUCT/CHANNEL/BUSINESS_SCOPE_MISMATCH)
      ② 통합 광고 발송 마케팅 동의·광고 수신동의 2년 만료(CONSENT_EXPIRED) ③ 저장 실패+롤백 실패 시
      idempotencyKey MANUAL_REVIEW_LOCKED 영속 잠금(재시도·후속 광고/교차공유 판정 즉시 차단, retryable=false)
+  8. V1.2 RC 최종 교차검증 보완 1: ① idempotencyKey 미전달 요청에서도 잠금 저장소 손상 여부 확인(손상 시 즉시 fail-closed)
+     ② 원장에서 조회한 최신 동의 상태의 idempotencyKey(관련 키 포함) 잠금 여부 확인
+     ③ 부분 저장·복구 실패로 오염된 접수·고객을 idempotencyKey·requestId·customerId·subjectRef·intakeId
+        잠금 인덱스로 다른 요청 키 우회 차단 ④ MANUAL_REVIEW_LOCKED 상태에서는 광고 발송·교차 제공·자동 재시도·단건 이벤트·철회 전면 금지
 
 ■ 실행 (격리 테스트):
     python3 server/consent_events_server.py --state-dir /workspace/work_platform_legal_v12/artifacts/consent_events --port 0
@@ -380,19 +384,71 @@ _CHANNEL_SCOPE_CODES = ("CHANNEL_CONSENT_LIST_MISSING", "CHANNEL_NOT_CONSENTED")
 
 MANUAL_REVIEW_LOCKED = "MANUAL_REVIEW_LOCKED"
 MANUAL_REVIEW_WARNING = (
-    "관리자 수동 점검 필요: 원장 저장 실패 후 롤백까지 실패하여 해당 idempotencyKey 가 "
+    "관리자 수동 점검 필요: 원장 저장 실패 후 롤백까지 실패하여 해당 접수·고객이 "
     "MANUAL_REVIEW_LOCKED 상태로 잠겼습니다. 자동 재시도·후속 광고/교차공유 판정은 차단됩니다."
 )
 
 
-def _manual_review_gate(key):
-    """MANUAL_REVIEW_LOCKED 잠긴 키에 대한 공통 차단 응답(자동 재시도·통과 금지 + 관리자 경고)."""
-    return {
+def _manual_review_gate(key=None, matched_by=None, entry=None, corrupted=False):
+    """MANUAL_REVIEW_LOCKED 잠긴 접수·고객(또는 손상된 잠금 저장소)에 대한 공통 차단 응답."""
+    g = {
         "allowed": False, "code": MANUAL_REVIEW_LOCKED,
-        "reason": "원장 저장 실패·롤백 실패로 잠긴 키(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단",
+        "reason": ("잠금 저장소가 손상되어 fail-closed 차단 중입니다(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 모든 접수·재시도·후속 판정 차단"
+                   if corrupted else
+                   "원장 저장 실패·롤백 실패로 잠긴 접수·고객(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단"),
         "source": "SERVER_LEDGER", "manualReviewRequired": True, "retryable": False,
         "warning": MANUAL_REVIEW_WARNING, "adminAlert": True, "idempotencyKey": key,
     }
+    if corrupted:
+        g["lockStoreCorrupted"] = True
+    if matched_by:
+        g["matchedBy"] = matched_by
+    e = entry if isinstance(entry, dict) else {}
+    if e.get("idempotencyKey"):
+        g["lockedIdempotencyKey"] = e.get("idempotencyKey")
+    if e.get("lockedAt"):
+        g["lockedAt"] = e.get("lockedAt")
+    if e.get("reason"):
+        g["lockReason"] = e.get("reason")
+    return g
+
+
+def _ledger_lock_gate(ledger, request=None, states=()):
+    """MANUAL_REVIEW_LOCKED fail-closed 확인 (V1.2 최종 교차검증 보완 1).
+    - idempotencyKey 미전달 요청에서도 잠금 저장소 손상 여부를 먼저 확인한다(손상 시 즉시 차단).
+    - 요청의 idempotencyKey·requestId·customerId·subjectRef·intakeId 인덱스로 잠금을 확인한다.
+    - 원장에서 조회한 최신 동의 상태(레코드)의 idempotencyKey·requestId·subjectRef 와 그 이력의
+      관련 키도 확인한다 — 오염된 접수·고객의 동의 이력이 다른 요청 키(idempotencyKey)로 우회되지 않도록 차단.
+    반환: 잠금이면 차단 gate dict, 아니면 None.
+    """
+    if ledger.is_lock_store_corrupted():
+        return _manual_review_gate(corrupted=True)
+    r = request or {}
+    entry, by = ledger.find_manual_review_lock(
+        idempotency_key=r.get("idempotencyKey"), request_id=r.get("requestId"),
+        customer_id=r.get("customerId"), subject_ref=r.get("subjectRef"), intake_id=r.get("intakeId"))
+    if entry is not None:
+        return _manual_review_gate(r.get("idempotencyKey") or (entry.get("idempotencyKey") if isinstance(entry, dict) else None),
+                                   matched_by=by, entry=entry)
+    for st in states or ():
+        if not st:
+            continue
+        entry, by = ledger.find_manual_review_lock(
+            idempotency_key=st.get("idempotencyKey"), request_id=st.get("requestId"),
+            subject_ref=st.get("subjectRef"), intake_id=st.get("intakeId"))
+        if entry is not None:
+            return _manual_review_gate(entry.get("idempotencyKey") if isinstance(entry, dict) else st.get("idempotencyKey"),
+                                       matched_by="ledger:" + by, entry=entry)
+        for k in (st.get("relatedIdempotencyKeys") or []):
+            entry, by = ledger.find_manual_review_lock(idempotency_key=k)
+            if entry is not None:
+                return _manual_review_gate(k, matched_by="ledger:" + by, entry=entry)
+        for rq in (st.get("relatedRequestIds") or []):
+            entry, by = ledger.find_manual_review_lock(request_id=rq)
+            if entry is not None:
+                return _manual_review_gate(entry.get("idempotencyKey") if isinstance(entry, dict) else None,
+                                           matched_by="ledger:" + by, entry=entry)
+    return None
 
 
 def _ledger_business_scope_ok(request, states):
@@ -483,9 +539,9 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
     """원장 기반 canSendAds. 요청의 decision/withdrawnAt/grantedAt/증빙/마케팅 플래그는 전부 무시하고
     subjectRef 로 원장의 최신 광고 수신 동의 상태를 조회해 판정한다. 원장이 미동의/철회/만료면 무조건 차단."""
     r = dict(request or {})
-    lock_key = r.get("idempotencyKey")
-    if lock_key and ledger.is_manual_review_locked(lock_key):
-        return _manual_review_gate(lock_key)
+    lock_gate = _ledger_lock_gate(ledger, r)
+    if lock_gate is not None:
+        return lock_gate
     subject = r.get("subjectRef")
     state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
     r["clientClaimedConsent"] = {"decision": r.get("decision"), "marketingOptIn": r.get("marketingOptIn")}
@@ -498,6 +554,9 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
             return dict(base, source="SERVER_LEDGER", ledgerConsentState="NONE")
         return dict(gate("LEDGER_CONSENT_MISSING", "원장에 광고 수신 동의 이력 없음 — 클라이언트 동의 값(marketingOptIn/decision=true)은 신뢰하지 않고 발송 차단"),
                     source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    lock_gate = _ledger_lock_gate(ledger, None, (state,))
+    if lock_gate is not None:
+        return lock_gate
     auth = dict(r)
     auth.update(_ledger_consent_fields(state, "PRIVACY_CONSENT_AD_RECEIPT"))
     # 원장 정본 범위만 사용한다 — 원장에 범위가 없으면 빈 목록으로 두어 스코프 위반으로 차단(최종 보완 1)
@@ -515,9 +574,9 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
 def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
     """원장 기반 교차마케팅 조합 게이트. 클라이언트 동의 플래그를 무시하고 원장 최신 상태로만 판정한다."""
     r = dict(request or {})
-    lock_key = r.get("idempotencyKey")
-    if lock_key and ledger.is_manual_review_locked(lock_key):
-        return _manual_review_gate(lock_key)
+    lock_gate = _ledger_lock_gate(ledger, r)
+    if lock_gate is not None:
+        return lock_gate
     subject = r.get("subjectRef")
     state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
     if state is None:
@@ -529,6 +588,9 @@ def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
             return dict(base, source="SERVER_LEDGER", ledgerConsentState="NONE")
         return dict(gate("NO_CROSS_SHARE_CONSENT", "원장에 교차마케팅 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단"),
                     source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    lock_gate = _ledger_lock_gate(ledger, None, (state,))
+    if lock_gate is not None:
+        return lock_gate
     auth = dict(r)
     auth.update(_ledger_consent_fields(state, "PRIVACY_CONSENT_CROSS_SHARE"))
     # 사업자·수령 사업자는 원장 기록을 정본으로 사용 (클라이언트가 바꿔 보낼 수 없음)
@@ -546,9 +608,9 @@ def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
 def can_send_marketing_message_with_ledger(ledger, request, now, rules):
     """원장 기반 광고 발송 통합 검증: 마케팅 동의·광고 수신동의·교차 제공 동의를 원장 최신 상태로만 판정한다."""
     r = dict(request or {})
-    lock_key = r.get("idempotencyKey")
-    if lock_key and ledger.is_manual_review_locked(lock_key):
-        return _manual_review_gate(lock_key)
+    lock_gate = _ledger_lock_gate(ledger, r)
+    if lock_gate is not None:
+        return lock_gate
     subject = r.get("subjectRef")
     mk_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_MARKETING") if subject else None
     ad_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
@@ -569,6 +631,9 @@ def can_send_marketing_message_with_ledger(ledger, request, now, rules):
                         source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
         return dict(gate("AD_RECEIPT_CONSENT_MISSING", "원장에 광고 수신 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단"),
                     source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    lock_gate = _ledger_lock_gate(ledger, None, (mk_state, ad_state))
+    if lock_gate is not None:
+        return lock_gate
     auth = dict(r)
     mk = dict(r.get("marketingConsent") or {})
     mk.update(_ledger_consent_fields(mk_state, "PRIVACY_CONSENT_MARKETING"))
@@ -582,6 +647,10 @@ def can_send_marketing_message_with_ledger(ledger, request, now, rules):
     cs_state = None
     if r.get("sourceBusinessId") and r.get("sourceBusinessId") != r.get("businessId"):
         cs_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
+        if cs_state is not None:
+            lock_gate = _ledger_lock_gate(ledger, None, (cs_state,))
+            if lock_gate is not None:
+                return lock_gate
         cs_auth = dict(r.get("crossShareConsent") or {})
         if cs_state is None:
             cs_auth.update(decision="NONE", grantedAt=None, withdrawnAt=None, documentTextHash=None,
@@ -794,38 +863,118 @@ class ConsentLedger:
     def _load_locks(self):
         self.manual_review_locks = {}
         p = Path(self._locks_path)
-        if p.exists():
-            try:
-                data = json.loads(p.read_text(encoding="utf-8"))
-                if isinstance(data, dict):
-                    self.manual_review_locks = data
-                    for k in data:
-                        self.intake_states[k] = MANUAL_REVIEW_LOCKED
-            except Exception:
-                # 잠금 파일이 손상된 경우에도 fail-closed: 잠금을 무시하고 통과시키지 않는다.
-                self.manual_review_locks = {"__CORRUPTED__": {"status": MANUAL_REVIEW_LOCKED, "reason": "LOCK_FILE_CORRUPTED"}}
+        if not p.exists():
+            return
+        try:
+            raw = p.read_text(encoding="utf-8")
+            if not raw.strip():
+                raise ValueError("empty lock store")
+            data = json.loads(raw)
+            if not isinstance(data, dict):
+                raise ValueError("lock store is not an object")
+            self.manual_review_locks = data
+            for k in data:
+                self.intake_states[k] = MANUAL_REVIEW_LOCKED
+        except Exception:
+            # 잠금 파일이 손상된 경우(빈 파일·JSON 오류·형식 불일치)에도 fail-closed:
+            # 잠금을 무시하고 통과시키지 않는다.
+            self.manual_review_locks = {"__CORRUPTED__": {"status": MANUAL_REVIEW_LOCKED, "reason": "LOCK_FILE_CORRUPTED"}}
 
     def _save_locks(self):
         tmp = Path(self._locks_path + ".tmp")
-        tmp.write_text(json.dumps(self.manual_review_locks, ensure_ascii=False, sort_keys=True, indent=2), encoding="utf-8")
-        os.replace(str(tmp), self._locks_path)
+        try:
+            tmp.write_text(json.dumps(self.manual_review_locks, ensure_ascii=False, sort_keys=True, indent=2), encoding="utf-8")
+            os.replace(str(tmp), self._locks_path)
+        except Exception:
+            # 잠금 저장 자체가 실패하면 이 프로세스에서도 전면 fail-closed(손상 표시)로 전환한다.
+            self.manual_review_locks["__CORRUPTED__"] = {"status": MANUAL_REVIEW_LOCKED, "reason": "LOCK_FILE_SAVE_FAILED"}
+            raise
+
+    def is_lock_store_corrupted(self):
+        """잠금 저장소가 손상(또는 저장 실패) 상태인지. idempotencyKey 유무와 무관하게 확인한다."""
+        return "__CORRUPTED__" in (self.manual_review_locks or {})
 
     def is_manual_review_locked(self, idempotency_key):
         locks = self.manual_review_locks or {}
-        return (bool(idempotency_key) and idempotency_key in locks) or "__CORRUPTED__" in locks
+        return self.is_lock_store_corrupted() or (bool(idempotency_key) and idempotency_key in locks)
 
-    def lock_manual_review(self, idempotency_key, reason=""):
-        """idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 처리 전면 차단)."""
+    def find_manual_review_lock(self, idempotency_key=None, request_id=None, customer_id=None,
+                                subject_ref=None, intake_id=None):
+        """잠금 저장소 손상 여부와 잠금 인덱스(idempotencyKey·requestId·customerId·subjectRef·intakeId)에서
+        잠금 항목을 찾는다. 반환: (entry, matched_by) 또는 (None, None)."""
+        locks = self.manual_review_locks or {}
+        if "__CORRUPTED__" in locks:
+            return locks["__CORRUPTED__"], "LOCK_STORE_CORRUPTED"
+        if idempotency_key and idempotency_key in locks:
+            return locks[idempotency_key], "idempotencyKey"
+        idx = {}
+        if request_id:
+            idx["requestId"] = request_id
+        if customer_id:
+            idx["customerId"] = customer_id
+        if subject_ref:
+            idx["subjectRef"] = subject_ref
+        if intake_id:
+            idx["intakeId"] = intake_id
+        if not idx:
+            return None, None
+        for _, entry in locks.items():
+            if not isinstance(entry, dict):
+                continue
+            for field, val in idx.items():
+                if entry.get(field) and str(entry.get(field)) == str(val):
+                    return entry, field
+        return None, None
+
+    def lock_manual_review(self, idempotency_key, reason="", request_id=None, customer_id=None,
+                           subject_ref=None, intake_id=None, contaminated_records=None):
+        """접수·고객을 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 처리 전면 차단).
+        idempotencyKey 뿐 아니라 requestId·customerId·subjectRef·intakeId 인덱스도 함께 저장해
+        다른 idempotencyKey 로 우회하는 재시도를 차단한다."""
         with self._critical():
             entry = {
-                "idempotencyKey": idempotency_key, "status": MANUAL_REVIEW_LOCKED,
+                "idempotencyKey": idempotency_key, "requestId": request_id or None,
+                "customerId": customer_id or None, "subjectRef": subject_ref or None,
+                "intakeId": intake_id or None, "status": MANUAL_REVIEW_LOCKED,
                 "retryable": False, "manualReviewRequired": True, "adminAlert": True,
                 "reason": reason, "lockedAt": iso_kst(self.now()), "warning": MANUAL_REVIEW_WARNING,
+                "contaminatedRecords": int(contaminated_records or 0),
             }
             self.manual_review_locks[idempotency_key] = entry
             self.intake_states[idempotency_key] = MANUAL_REVIEW_LOCKED
             self._save_locks()
             return entry
+
+    def _count_contaminated(self, idem):
+        """디스크 원장에서 해당 idempotencyKey 로 남아 있는(롤백 실패로 오염된) 레코드 수."""
+        n = 0
+        try:
+            for line in self.path.read_text(encoding="utf-8").splitlines():
+                if line.strip() and json.loads(line).get("idempotencyKey") == idem:
+                    n += 1
+        except Exception:
+            return n
+        return n
+
+    def _manual_review_ledger_error(self, idem, matched_by=None, entry=None, corrupted=False):
+        """MANUAL_REVIEW_LOCKED 차단 시 LedgerError(503) 생성 + 관리자 경고/corrupted 플래그."""
+        extra = {"status": "ROLLBACK_FAILED", "idempotencyState": MANUAL_REVIEW_LOCKED,
+                 "retryable": False, "manualReviewRequired": True, "adminAlert": True,
+                 "locked": True, "warning": MANUAL_REVIEW_WARNING, "idempotencyKey": idem}
+        if corrupted:
+            extra["lockStoreCorrupted"] = True
+            extra["status"] = "LOCK_STORE_CORRUPTED"
+        if matched_by:
+            extra["matchedBy"] = matched_by
+        e = entry if isinstance(entry, dict) else {}
+        if e.get("idempotencyKey"):
+            extra["lockedIdempotencyKey"] = e.get("idempotencyKey")
+        if e.get("lockedAt"):
+            extra["lockedAt"] = e.get("lockedAt")
+        msg = ("잠금 저장소가 손상되어 fail-closed 차단 중입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다."
+               if corrupted else
+               "원장 저장 실패·롤백 실패로 잠긴 접수·고객(idempotencyKey·requestId·subjectRef 인덱스)입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.")
+        return LedgerError(MANUAL_REVIEW_LOCKED, msg, 503, extra=extra)
 
     def now(self, requested=None):
         """서버 시각 반환. 클라이언트가 보낸 requested(body.now)는 격리 테스트 플래그가 있을 때만 사용한다."""
@@ -903,6 +1052,11 @@ class ConsentLedger:
             "grantedAt": None,
             "withdrawnAt": None,
             "serverTimestamp": ts,
+            "idempotencyKey": last.get("idempotencyKey"),
+            "requestId": last.get("requestId"),
+            "subjectRef": last.get("subjectRef"),
+            "relatedIdempotencyKeys": sorted({x.get("idempotencyKey") for x in evs if x.get("idempotencyKey")}),
+            "relatedRequestIds": sorted({x.get("requestId") for x in evs if x.get("requestId")}),
         }
         if decision == "GRANTED":
             out["grantedAt"] = ts.get("kst") or last.get("recordedAt")
@@ -1040,6 +1194,18 @@ class ConsentLedger:
     def append_event(self, event, now_requested=None, intake_id=None, idempotency_key=None, subject_ref=None,
                      ledger_role="CONSENT_EVENT", payload_hash=None):
         with self._critical():
+            # 잠금 저장소 손상·잠긴 접수/고객(다른 요청 키 우회 포함)은 이벤트 append 도 fail-closed 차단
+            lock_gate = _ledger_lock_gate(self, {
+                "idempotencyKey": idempotency_key or event.get("idempotencyKey"),
+                "requestId": event.get("requestId"), "customerId": event.get("customerId"),
+                "subjectRef": (None if subject_ref in (None, "", "anonymous") else subject_ref) or
+                              (None if event.get("subjectRef") in (None, "", "anonymous") else event.get("subjectRef")),
+                "intakeId": intake_id or event.get("intakeId"),
+            })
+            if lock_gate is not None:
+                raise self._manual_review_ledger_error(
+                    lock_gate.get("idempotencyKey"), matched_by=lock_gate.get("matchedBy"),
+                    corrupted=bool(lock_gate.get("lockStoreCorrupted")))
             now = self.now(now_requested)
             doc = self.validate_event(event, intake_id)
             rec = {
@@ -1118,19 +1284,21 @@ class ConsentLedger:
         원자적으로 수행된다. 배치 중 일부 저장 실패 시 전체 롤백하고 성공 응답을 보내지 않는다."""
         with self._critical():
             p = payload or {}
+            # 1) idempotencyKey 미전달 요청에서도 잠금 저장소 손상 여부를 먼저 확인한다(손상 시 즉시 fail-closed).
+            if self.is_lock_store_corrupted():
+                raise self._manual_review_ledger_error(None, matched_by="LOCK_STORE_CORRUPTED", corrupted=True)
             idem = p.get("idempotencyKey") or p.get("requestId")
             if not idem:
                 raise LedgerError("IDEMPOTENCY_KEY_REQUIRED", "idempotencyKey(또는 requestId)가 필요합니다", 400)
-            if idem in (self.manual_review_locks or {}) or "__CORRUPTED__" in (self.manual_review_locks or {}):
-                entry = self.manual_review_locks.get(idem) or self.manual_review_locks.get("__CORRUPTED__")
-                raise LedgerError(
-                    MANUAL_REVIEW_LOCKED,
-                    "원장 저장 실패·롤백 실패로 잠긴 idempotencyKey 입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.",
-                    503,
-                    extra={"status": "ROLLBACK_FAILED", "idempotencyState": MANUAL_REVIEW_LOCKED,
-                           "retryable": False, "manualReviewRequired": True, "adminAlert": True,
-                           "locked": True, "warning": MANUAL_REVIEW_WARNING, "idempotencyKey": idem,
-                           "lockedAt": entry.get("lockedAt") if isinstance(entry, dict) else None})
+            phone = str(p.get("phone") or "")
+            subject_ref = "sub_" + hashlib.sha256(("bpick-test-salt:" + phone).encode("utf-8")).hexdigest()[:16]
+            # 2) idempotencyKey 뿐 아니라 requestId·customerId·subjectRef(고객)·intakeId 인덱스로도 잠금을 확인해
+            #    부분 저장·복구 실패로 오염된 접수·고객이 다른 요청 키로 우회 접수하지 못하게 차단한다.
+            entry, matched_by = self.find_manual_review_lock(
+                idempotency_key=idem, request_id=p.get("requestId"), customer_id=p.get("customerId"),
+                subject_ref=subject_ref)
+            if entry is not None:
+                raise self._manual_review_ledger_error(idem, matched_by=matched_by, entry=entry)
             payload_hash = hashlib.sha256(canonical_json({
                 "name": p.get("name"), "phone": p.get("phone"), "interest": p.get("interest"),
                 "detail": p.get("detail"), "businessId": p.get("businessId"), "pageId": p.get("pageId"),
@@ -1181,8 +1349,6 @@ class ConsentLedger:
                 raise LedgerError("REQUIRED_CONSENT_MISSING", "필수 상담 동의(GRANTED) 이벤트가 없습니다", 422)
 
             intake_id = "IN-%s-%s" % (now.astimezone(KST).strftime("%Y%m%d"), secrets.token_hex(3).upper())
-            phone = str(p.get("phone") or "")
-            subject_ref = "sub_" + hashlib.sha256(("bpick-test-salt:" + phone).encode("utf-8")).hexdigest()[:16]
             recs = []
             for e in events:
                 doc = self.validate_event(e)
@@ -1226,7 +1392,11 @@ class ConsentLedger:
             except StorageError as e:
                 if e.status == "ROLLBACK_FAILED":
                     # 롤백마저 실패 → idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 판정 전면 차단)
-                    entry = self.lock_manual_review(idem, reason="STORAGE_WRITE_FAILED_ROLLBACK_FAILED")
+                    entry = self.lock_manual_review(
+                        idem, reason="STORAGE_WRITE_FAILED_ROLLBACK_FAILED",
+                        request_id=p.get("requestId"), customer_id=p.get("customerId"),
+                        subject_ref=subject_ref,
+                        contaminated_records=self._count_contaminated(idem))
                     e.extra = dict(e.extra or {}, idempotencyKey=idem, idempotencyState=MANUAL_REVIEW_LOCKED,
                                    retryable=False, manualReviewRequired=True, adminAlert=True, locked=True,
                                    committed=False, httpStatus=503, warning=MANUAL_REVIEW_WARNING,

@@ -101,7 +101,9 @@
       kakaoUrl: 'https://pf.kakao.com/_TxfqQn',
       kakaoLabel: '다쏜다 B픽통신점 카카오톡 상담',
       businessVerifyUrl: null,
-      preApprovalUrl: null, /* 온라인 판매점 사전승낙 확인 링크: 유효성·표시대상 확인 후 해당 시만 표시 */
+      preApprovalUrl: null, /* 온라인 판매점 사전승낙 확인 링크: 유효성·표시대상 확인 후 해당 시만 표시 (휴대폰 활성화 시 필수) */
+      preApprovalDocument: null, /* 휴대폰 사전승낙서 발급·확인 정보(발급번호·확인일 등): 미확정 — 휴대폰 활성화 시 필수 */
+      preApprovalConfirmed: false, /* 휴대폰 사전승낙서 발급·유효성 대조 완료 여부: 미확인 — 휴대폰 활성화 시 true 필수 */
       products: ['TELECOM_INTERNET'],
       marketingProductLabel: '인터넷·IPTV',
       intakeOptions: ['인터넷·TV', '인터넷 단독', 'TV만', '소호(사업자)', '아직 비교 중이에요'],

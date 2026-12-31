@@ -29,6 +29,12 @@
  *   - V1.2 final 최종 보완 3건: ① 원장 스코프(상품 scopeProducts·채널 scopeChannels·사업자) 정본 검증
  *     (PRODUCT/CHANNEL/BUSINESS_SCOPE_MISMATCH, CE_COLUMNS 32열) ② 통합 광고 발송 2년 만료(CONSENT_EXPIRED)
  *     ③ 저장 실패 + 롤백 실패 시 idempotencyKey MANUAL_REVIEW_LOCKED 영속 잠금(재시도·후속 판정 즉시 차단, retryable=false).
+ *   - V1.2 RC 최종 교차검증 보완 1: ① idempotencyKey 미전달 요청에서도 잠금 저장소 손상 검사(손상 시 fail-closed)
+ *     ② 원장 최신 상태의 idempotencyKey(관련 키 포함) 잠금 확인 ③ 잠금 인덱스(idempotencyKey·requestId·customerId·
+ *     subjectRef·intakeId)로 오염 접수·고객의 다른 요청 키 우회 차단 ④ MANUAL_REVIEW_LOCKED 시 광고·교차·재시도 전면 금지.
+ *   - V1.2 RC T-04: ceWithLock_ 의 LOCK_TIMEOUT 원인 수정 — Apps Script Lock.waitLock(timeout) 은 성공 시
+ *     undefined 를 반환하고 타임아웃 시에만 예외를 던지므로 try/catch + hasLock() 재확인으로 판정하고
+ *     finally 에서 SpreadsheetApp.flush() 후 releaseLock() 한다.
  * ============================================================================================
  */
 
@@ -161,28 +167,101 @@ function ceManualReviewLocks_() {
   try {
     var raw = ceProps_().getProperty(CE_MANUAL_REVIEW_STORE_KEY_);
     var m = raw ? JSON.parse(raw) : {};
-    return (m && typeof m === 'object') ? m : { '__CORRUPTED__': { status: 'MANUAL_REVIEW_LOCKED', reason: 'LOCK_STORE_CORRUPTED' } };
+    return (m && typeof m === 'object' && !(m instanceof Array)) ? m : { '__CORRUPTED__': { status: 'MANUAL_REVIEW_LOCKED', reason: 'LOCK_STORE_CORRUPTED' } };
   } catch (e) {
     return { '__CORRUPTED__': { status: 'MANUAL_REVIEW_LOCKED', reason: 'LOCK_STORE_CORRUPTED' } };
   }
 }
+function ceLockStoreCorrupted_() {
+  var m = ceManualReviewLocks_();
+  return !!m['__CORRUPTED__'];
+}
 function ceIsManualReviewLocked_(key) {
   var m = ceManualReviewLocks_();
-  return (!!key && !!m[key]) || !!m['__CORRUPTED__'];
+  return !!m['__CORRUPTED__'] || (!!key && !!m[key]);
 }
-function ceLockManualReview_(key, reason) {
+function ceFindManualReviewLock_(fields) {
+  // 잠금 저장소 손상·idempotencyKey·requestId·customerId·subjectRef·intakeId 인덱스에서 잠금 항목을 찾는다.
   var m = ceManualReviewLocks_();
-  var entry = { idempotencyKey: key, status: 'MANUAL_REVIEW_LOCKED', retryable: false, manualReviewRequired: true,
-    adminAlert: true, reason: reason || '', lockedAt: ceKstIso_(ceServerNow_()), warning: CE_MANUAL_REVIEW_WARNING_ };
+  if (m['__CORRUPTED__']) return { entry: m['__CORRUPTED__'], matchedBy: 'LOCK_STORE_CORRUPTED' };
+  var f = fields || {};
+  if (f.idempotencyKey && m[f.idempotencyKey]) return { entry: m[f.idempotencyKey], matchedBy: 'idempotencyKey' };
+  var idx = {};
+  ['requestId', 'customerId', 'subjectRef', 'intakeId'].forEach(function (k) { if (f[k]) idx[k] = String(f[k]); });
+  var keys = Object.keys(idx);
+  if (!keys.length) return null;
+  var names = Object.keys(m);
+  for (var i = 0; i < names.length; i++) {
+    var e = m[names[i]];
+    if (!e || typeof e !== 'object') continue;
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      if (e[k] && String(e[k]) === idx[k]) return { entry: e, matchedBy: k };
+    }
+  }
+  return null;
+}
+function ceLockManualReview_(key, reason, index) {
+  var m = ceManualReviewLocks_();
+  var idx = index || {};
+  var entry = { idempotencyKey: key, requestId: idx.requestId || null, customerId: idx.customerId || null,
+    subjectRef: idx.subjectRef || null, intakeId: idx.intakeId || null,
+    status: 'MANUAL_REVIEW_LOCKED', retryable: false, manualReviewRequired: true,
+    adminAlert: true, reason: reason || '', lockedAt: ceKstIso_(ceServerNow_()),
+    warning: CE_MANUAL_REVIEW_WARNING_, contaminatedRecords: idx.contaminatedRecords || 0 };
   m[key] = entry;
-  ceProps_().setProperty(CE_MANUAL_REVIEW_STORE_KEY_, JSON.stringify(m));
+  try { ceProps_().setProperty(CE_MANUAL_REVIEW_STORE_KEY_, JSON.stringify(m)); }
+  catch (e) { /* 저장 실패 시에도 메모리 내 잠금은 유지하고 이후 조회에서 fail-closed 로 동작 */ }
   return entry;
 }
-function ceManualReviewGate_(key) {
-  return { allowed: false, code: 'MANUAL_REVIEW_LOCKED',
-    reason: '원장 저장 실패·롤백 실패로 잠긴 키(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단',
+function ceManualReviewGate_(key, opts) {
+  var o = opts || {};
+  var g = { allowed: false, code: 'MANUAL_REVIEW_LOCKED',
+    reason: o.corrupted ? '잠금 저장소가 손상되어 fail-closed 차단 중입니다(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 모든 접수·재시도·후속 판정 차단'
+      : '원장 저장 실패·롤백 실패로 잠긴 접수·고객(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단',
     source: 'SERVER_LEDGER', manualReviewRequired: true, retryable: false, warning: CE_MANUAL_REVIEW_WARNING_,
     adminAlert: true, idempotencyKey: key };
+  if (o.corrupted) g.lockStoreCorrupted = true;
+  if (o.matchedBy) g.matchedBy = o.matchedBy;
+  if (o.entry && typeof o.entry === 'object') {
+    if (o.entry.idempotencyKey) g.lockedIdempotencyKey = o.entry.idempotencyKey;
+    if (o.entry.lockedAt) g.lockedAt = o.entry.lockedAt;
+    if (o.entry.reason) g.lockReason = o.entry.reason;
+  }
+  return g;
+}
+function ceLedgerLockGate_(request, states) {
+  // idempotencyKey 미전달 요청에서도 잠금 저장소 손상·잠금 인덱스(requestId·customerId·subjectRef·intakeId)·
+  // 원장 최신 상태의 idempotencyKey 잠금을 확인해 다른 요청 키 우회를 차단한다.
+  var r = request || {};
+  var direct = ceFindManualReviewLock_(r);
+  if (direct) return ceManualReviewGate_(r.idempotencyKey || (direct.entry && direct.entry.idempotencyKey) || null,
+    { matchedBy: direct.matchedBy, entry: direct.entry, corrupted: direct.matchedBy === 'LOCK_STORE_CORRUPTED' });
+  for (var i = 0; i < (states || []).length; i++) {
+    var s = states[i]; if (!s) continue;
+    var hit = ceFindManualReviewLock_({ idempotencyKey: s.idempotencyKey, requestId: s.requestId, subjectRef: s.subjectRef, intakeId: s.intakeId });
+    if (hit) return ceManualReviewGate_((hit.entry && hit.entry.idempotencyKey) || s.idempotencyKey || null,
+      { matchedBy: 'ledger:' + hit.matchedBy, entry: hit.entry, corrupted: hit.matchedBy === 'LOCK_STORE_CORRUPTED' });
+    var rel = s.relatedIdempotencyKeys || [];
+    for (var j = 0; j < rel.length; j++) {
+      var hk = ceFindManualReviewLock_({ idempotencyKey: rel[j] });
+      if (hk) return ceManualReviewGate_(rel[j], { matchedBy: 'ledger:' + hk.matchedBy, entry: hk.entry, corrupted: hk.matchedBy === 'LOCK_STORE_CORRUPTED' });
+    }
+  }
+  return null;
+}
+function ceLedgerLockError_(idem, opts) {
+  var o = opts || {};
+  var e = ceErr_('MANUAL_REVIEW_LOCKED', o.corrupted ? '잠금 저장소가 손상되어 fail-closed 차단 중입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.'
+    : '원장 저장 실패·롤백 실패로 잠긴 idempotencyKey 입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.', 503);
+  e.idempotencyState = 'MANUAL_REVIEW_LOCKED'; e.retryable = false; e.manualReviewRequired = true;
+  e.adminAlert = true; e.locked = true; e.warning = CE_MANUAL_REVIEW_WARNING_;
+  e.statusOverride = o.corrupted ? 'LOCK_STORE_CORRUPTED' : 'ROLLBACK_FAILED';
+  if (o.corrupted) e.lockStoreCorrupted = true;
+  if (o.matchedBy) e.matchedBy = o.matchedBy;
+  if (o.entry && o.entry.lockedAt) e.lockedAt = o.entry.lockedAt;
+  if (o.entry && o.entry.idempotencyKey) e.lockedIdempotencyKey = o.entry.idempotencyKey;
+  return e;
 }
 function cePad_(n) { return (n < 10 ? '0' : '') + n; }
 function ceKstIso_(d) {
@@ -252,12 +331,24 @@ function ceTestFailRollbackForIsolatedTest_(flag) {
 /* ------------------------------ 원자적 잠금 ------------------------------ */
 function ceWithLock_(fn) {
   // 중복 접수 검사(idempotencyKey) → 검증 → 저장 전체를 같은 스크립트 잠금 범위 안에서 수행한다.
+  // ■ 주의(LOCK_TIMEOUT 원인 수정): Apps Script Lock.waitLock(timeout) 은 성공 시 undefined 를 반환하고
+  //   타임아웃 시에만 예외를 던진다(반환값 boolean 이 아님). 이전 코드는 waitLock 반환값을 boolean 으로
+  //   오해해 부정 조건으로 검사했기 때문에 잠금을 정상 획득해도 항상 참이 되어 실제 LockService 환경에서
+  //   LOCK_TIMEOUT 을 던졌다. → 타임아웃은 try/catch 로 판정하고, 획득 후 hasLock() 으로 재확인한다.
   var lock = LockService.getScriptLock();
-  if (!lock.waitLock(30000)) throw ceErr_('LOCK_TIMEOUT', '원장 잠금 대기 시간 초과', 503);
+  try {
+    lock.waitLock(30000);
+  } catch (e) {
+    throw ceErr_('LOCK_TIMEOUT', '원장 잠금 대기 시간 초과: ' + (e && e.message ? e.message : e), 503);
+  }
+  if (typeof lock.hasLock === 'function' && !lock.hasLock()) {
+    throw ceErr_('LOCK_TIMEOUT', '원장 잠금 획득 실패', 503);
+  }
   try {
     return fn();
   } finally {
-    try { lock.releaseLock(); } catch (e) {}
+    try { if (typeof SpreadsheetApp !== 'undefined' && typeof SpreadsheetApp.flush === 'function') SpreadsheetApp.flush(); } catch (e2) {}
+    try { lock.releaseLock(); } catch (e3) {}
   }
 }
 
@@ -334,6 +425,16 @@ function ceFindRowByIdempotency_(key) {
     }
   }
   return null;
+}
+function ceCountRowsByIdempotency_(key) {
+  try {
+    var sh = ceSheet_(); var last = sh.getLastRow();
+    if (last < 2) return 0;
+    var col = CE_COLUMNS.indexOf('idempotencyKey') + 1;
+    var vals = sh.getRange(2, col, last - 1, 1).getValues(); var n = 0;
+    for (var i = 0; i < vals.length; i++) if (String(vals[i][0]) === String(key)) n++;
+    return n;
+  } catch (e) { return 0; }
 }
 function ceFindRowByEventId_(eventId) {
   var sh = ceSheet_(); var last = sh.getLastRow();
@@ -417,6 +518,9 @@ function doPost(e) {
     if (err.warning) { out.warning = err.warning; }
     if (err.locked) { out.locked = true; }
     if (err.lockedAt) { out.lockedAt = err.lockedAt; }
+    if (err.lockStoreCorrupted) { out.lockStoreCorrupted = true; }
+    if (err.matchedBy) { out.matchedBy = err.matchedBy; }
+    if (err.lockedIdempotencyKey) { out.lockedIdempotencyKey = err.lockedIdempotencyKey; }
     if (err.statusOverride) { out.status = err.statusOverride; }
     return ceJson_(out);
   }
@@ -427,6 +531,12 @@ function ceJson_(obj) {
 }
 
 function ceAppendSingle_(ev) {
+  ev = ev || {};
+  // 잠금 저장소 손상·잠긴 접수/고객(다른 요청 키 우회 포함)은 단건 이벤트도 fail-closed 차단
+  var hit = ceFindManualReviewLock_({ idempotencyKey: ev.idempotencyKey, requestId: ev.requestId, customerId: ev.customerId,
+    subjectRef: (ev.subjectRef && ev.subjectRef !== 'anonymous') ? ev.subjectRef : null, intakeId: ev.intakeId });
+  if (hit) throw ceLedgerLockError_(ev.idempotencyKey || (hit.entry && hit.entry.idempotencyKey) || null,
+    { matchedBy: hit.matchedBy, entry: hit.entry, corrupted: hit.matchedBy === 'LOCK_STORE_CORRUPTED' });
   var now = ceServerNow_(); // 서버 시각만 사용(클라이언트 body.now / serverTimestamp 무시)
   var doc = ceValidateEvent_(ev);
   var rec = ceBuildRow_(ev, doc, { now: now });
@@ -437,6 +547,9 @@ function ceWithdraw_(body) {
   var prior = ceFindRowByEventId_(body.priorEventId || '');
   if (!prior) throw ceErr_('PRIOR_EVENT_NOT_FOUND', '철회 대상 이전 이벤트 없음', 404);
   if (prior.decision === 'WITHDRAWN') throw ceErr_('ALREADY_WITHDRAWN', '이미 철회된 이벤트', 409);
+  var hit = ceFindManualReviewLock_({ idempotencyKey: prior.idempotencyKey, subjectRef: prior.subjectRef, intakeId: prior.intakeId });
+  if (hit) throw ceLedgerLockError_(prior.idempotencyKey || null,
+    { matchedBy: hit.matchedBy, entry: hit.entry, corrupted: hit.matchedBy === 'LOCK_STORE_CORRUPTED' });
   var doc = ceDocs_()[prior.documentType];
   var ev = {
     eventId: body.eventId || ('evt_wd_' + Math.random().toString(36).slice(2, 10)),
@@ -452,8 +565,16 @@ function ceWithdraw_(body) {
 
 function ceIntake_(p) {
   // ceWithLock_ 잠금 보유 상태에서 호출된다: 중복 검사 → 검증 → 저장이 같은 잠금 범위.
+  p = p || {};
+  // 1) idempotencyKey 미전달 요청에서도 잠금 저장소 손상 여부를 먼저 확인한다(손상 시 즉시 fail-closed).
+  if (ceLockStoreCorrupted_()) throw ceLedgerLockError_(null, { corrupted: true, matchedBy: 'LOCK_STORE_CORRUPTED' });
   var idem = p.idempotencyKey || p.requestId;
   if (!idem) throw ceErr_('IDEMPOTENCY_KEY_REQUIRED', 'idempotencyKey(또는 requestId) 필요', 400);
+  var subjectRef = 'sub_' + ceSha256_('bpick-test-salt:' + String(p.phone || '')).slice(0, 16);
+  // 2) idempotencyKey 뿐 아니라 requestId·customerId·subjectRef(고객) 인덱스로도 잠금을 확인해
+  //    부분 저장·복구 실패로 오염된 접수·고객이 다른 요청 키로 우회 접수하지 못하게 차단한다.
+  var hit0 = ceFindManualReviewLock_({ idempotencyKey: idem, requestId: p.requestId, customerId: p.customerId, subjectRef: subjectRef });
+  if (hit0) throw ceLedgerLockError_(idem, { matchedBy: hit0.matchedBy, entry: hit0.entry });
   if (ceIsManualReviewLocked_(idem)) {
     // 잠긴 키(저장 실패 + 롤백 실패)는 자동 재시도 없이 즉시 차단 + 관리자 수동 점검 경고.
     var le = ceErr_('MANUAL_REVIEW_LOCKED', '원장 저장 실패·롤백 실패로 잠긴 idempotencyKey 입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.', 503);
@@ -478,7 +599,6 @@ function ceIntake_(p) {
   if (!hasReq) throw ceErr_('REQUIRED_CONSENT_MISSING', '필수 상담 동의(GRANTED) 이벤트 없음', 422);
   var now = ceServerNow_(); // 서버 시각만 부여 (body.now 무시)
   var intakeId = 'IN-' + (new Date(now.getTime() + CE_KST_OFFSET_MS)).toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
-  var subjectRef = 'sub_' + ceSha256_('bpick-test-salt:' + String(p.phone || '')).slice(0, 16);
   var rows = events.map(function (e) {
     var doc = ceValidateEvent_(e);
     return ceBuildRow_(e, doc, { now: now, intakeId: intakeId, subjectRef: subjectRef, idempotencyKey: idem, payloadHash: payloadHash, pageId: p.pageId });
@@ -488,8 +608,9 @@ function ceIntake_(p) {
   } catch (e) {
     if (e && e.code === 'STORAGE_WRITE_FAILED') {
       if (e.rollbackStatus === 'ROLLBACK_FAILED') {
-        // 롤백마저 실패 → idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 처리 전면 차단)
-        var lockEntry = ceLockManualReview_(idem, 'STORAGE_WRITE_FAILED_ROLLBACK_FAILED');
+        // 롤백마저 실패 → idempotencyKey·requestId·customerId·subjectRef 인덱스를 MANUAL_REVIEW_LOCKED 로 영속 잠금
+        var lockEntry = ceLockManualReview_(idem, 'STORAGE_WRITE_FAILED_ROLLBACK_FAILED',
+          { requestId: p.requestId, customerId: p.customerId, subjectRef: subjectRef, contaminatedRecords: ceCountRowsByIdempotency_(idem) });
         e.idempotencyState = 'MANUAL_REVIEW_LOCKED'; e.retryable = false; e.manualReviewRequired = true;
         e.adminAlert = true; e.locked = true; e.warning = CE_MANUAL_REVIEW_WARNING_;
         e.lockedAt = lockEntry.lockedAt; e.statusOverride = 'ROLLBACK_FAILED';
@@ -527,7 +648,17 @@ function ceLedgerLatestConsent_(subjectRef, documentType) {
     documentTextHash: String(lastEv[idx.displayedTextHash] || ''),
     evidenceRef: String(lastEv[idx.evidenceRef] || ''),
     products: ceScopeList_(lastEv[idx.scopeProducts]), channels: ceScopeList_(lastEv[idx.scopeChannels]),
-    grantedAt: null, withdrawnAt: null, requiredPrivacyGranted: false
+    grantedAt: null, withdrawnAt: null, requiredPrivacyGranted: false,
+    idempotencyKey: String(lastEv[idx.idempotencyKey] || ''), requestId: '',
+    subjectRef: String(lastEv[idx.subjectRef] || ''),
+    relatedIdempotencyKeys: (function () {
+      var a = [], seen = {};
+      for (var q = 0; q < evs.length; q++) {
+        var k = String(evs[q][idx.idempotencyKey] || '');
+        if (k && !seen[k]) { seen[k] = 1; a.push(k); }
+      }
+      return a;
+    })()
   };
   if (decision === 'GRANTED') {
     out.grantedAt = String(lastEv[idx.recordedAt] || '');
@@ -572,7 +703,8 @@ function ceNoConsentProbe_(r) {
 function ceCanSendAdsLedger_(record) {
   // 클라이언트 동의 플래그(decision=GRANTED, marketingOptIn=true 등)는 무시하고 원장 최신 상태로만 판정한다.
   var r = record || {};
-  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
+  var lg_ = ceLedgerLockGate_(r, null);
+  if (lg_) return lg_;
   var t = ceServerNow_();
   var state = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_AD_RECEIPT') : null;
   if (!state) {
@@ -581,6 +713,8 @@ function ceCanSendAdsLedger_(record) {
     var g0 = ceGate_('LEDGER_CONSENT_MISSING', '원장에 광고 수신 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 발송 차단');
     g0.source = 'SERVER_LEDGER'; g0.ledgerConsentState = 'NONE'; return g0;
   }
+  lg_ = ceLedgerLockGate_(null, [state]);
+  if (lg_) return lg_;
   var auth = {}; Object.keys(r).forEach(function (k) { auth[k] = r[k]; });
   var f = ceLedgerAuthFields_(state, 'PRIVACY_CONSENT_AD_RECEIPT');
   Object.keys(f).forEach(function (k) { auth[k] = f[k]; });
@@ -595,7 +729,8 @@ function ceCanSendAdsLedger_(record) {
 }
 function ceCanCrossShareLedger_(comboId, record) {
   var r = record || {};
-  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
+  var lg_ = ceLedgerLockGate_(r, null);
+  if (lg_) return lg_;
   var t = ceServerNow_();
   var state = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_CROSS_SHARE') : null;
   if (!state) {
@@ -604,6 +739,8 @@ function ceCanCrossShareLedger_(comboId, record) {
     var g0 = ceGate_('NO_CROSS_SHARE_CONSENT', '원장에 교차마케팅 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단');
     g0.source = 'SERVER_LEDGER'; g0.ledgerConsentState = 'NONE'; return g0;
   }
+  lg_ = ceLedgerLockGate_(null, [state]);
+  if (lg_) return lg_;
   var auth = {}; Object.keys(r).forEach(function (k) { auth[k] = r[k]; });
   var f = ceLedgerAuthFields_(state, 'PRIVACY_CONSENT_CROSS_SHARE');
   Object.keys(f).forEach(function (k) { auth[k] = f[k]; });
@@ -617,7 +754,8 @@ function ceCanCrossShareLedger_(comboId, record) {
 }
 function ceCanSendMarketingMessageLedger_(request) {
   var r = request || {};
-  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
+  var lg_ = ceLedgerLockGate_(r, null);
+  if (lg_) return lg_;
   var t = ceServerNow_();
   var mkState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_MARKETING') : null;
   var adState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_AD_RECEIPT') : null;
@@ -631,6 +769,8 @@ function ceCanSendMarketingMessageLedger_(request) {
       '원장에 ' + (mkState ? '광고 수신' : '마케팅') + ' 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단');
     g0.source = 'SERVER_LEDGER'; g0.ledgerConsentState = 'NONE'; return g0;
   }
+  lg_ = ceLedgerLockGate_(null, [mkState, adState]);
+  if (lg_) return lg_;
   var auth = {}; Object.keys(r).forEach(function (k) { auth[k] = r[k]; });
   var mk = {}; Object.keys(r.marketingConsent || {}).forEach(function (k) { mk[k] = r.marketingConsent[k]; });
   var mkF = ceLedgerAuthFields_(mkState, 'PRIVACY_CONSENT_MARKETING');
@@ -646,6 +786,10 @@ function ceCanSendMarketingMessageLedger_(request) {
   var csState = null;
   if (r.sourceBusinessId && r.sourceBusinessId !== r.businessId) {
     csState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_CROSS_SHARE') : null;
+    if (csState) {
+      var lg2_ = ceLedgerLockGate_(null, [csState]);
+      if (lg2_) return lg2_;
+    }
     var csAuth = {};
     Object.keys(r.crossShareConsent || {}).forEach(function (k) { csAuth[k] = r.crossShareConsent[k]; });
     if (csState) {

@@ -14,11 +14,11 @@
 | `tools/export_consent_registry.py` | 레지스트리 재생성 스크립트 (드리프트 검증용) |
 | `server/apps_script/ConsentEvents.gs` | Apps Script 후보 코드 (doPost 라우터 · 시트 appendRow · LockService.waitLock 원자적 잠금 · read-back/롤백 · 원장 기반 게이트) |
 | `server/APPS_SCRIPT_INTEGRATION_TEST_PLAN.md` | 격리 Apps Script 테스트 시트 구성 · LockService 동시성/부분 실패/시각 조작/철회 후 발송 시나리오 · 토큰/시크릿 노출 금지 원칙 |
-| `server/tests/run_consent_events_tests.py` | 자동 검증 90건 (SE01~SE38) · 실패 시 종료 코드 1 |
-| `server/tests/run_t01_t10_integration_tests.py` | 최종 통합 테스트 T-01~T-10 + Playwright E2E(가상 더미) + 최종 UI 회귀 · 실패 시 종료 코드 1 |
-| `artifacts/consent_events/consent_events_server_test_log.txt` | 실제 실행 로그 증적 (90 PASS / 0 FAIL) |
-| `artifacts/v12_final/t01_t10_results.json` | T-01~T-10 + E2E + 최종 UI 실행 결과 |
-| `artifacts/consent_events/consent_events_sample.jsonl` | 실제 테스트 원장 샘플 (가상 고객 · 전화번호는 해시 `subjectRef` 만 저장) |
+| `server/tests/run_consent_events_tests.py` | 자동 검증 99건 (SE01~SE44) · 실패 시 종료 코드 1 |
+| `server/tests/run_t01_t10_integration_tests.py` | 최종 통합 테스트 T-01~T-11/T-04b~d + Playwright E2E(가상 더미) + 최종 UI 회귀 · 실패 시 종료 코드 1 |
+| `artifacts/v12_rc/consent_events/consent_events_server_test_log.txt` | 실제 실행 로그 증적 (99 PASS / 0 FAIL) |
+| `artifacts/v12_rc/t01_t10_results.json` | T-01~T-11 + T-04b~d + E2E + 최종 UI 실행 결과 |
+| `artifacts/v12_rc/consent_events/consent_events_sample.jsonl` | 실제 테스트 원장 샘플 (가상 고객 · 전화번호는 해시 `subjectRef` 만 저장) |
 
 ## 2. CONSENT_EVENTS 레코드 스키마 (append-only)
 
@@ -50,8 +50,14 @@
   테스트 시간 주입은 생성자에 `allow_test_now=True` 와 `test_env=True` 를 **둘 다 명시한 격리 테스트 인스턴스**에서만 허용되며,
   Apps Script 후보는 `ScriptProperties.CONSENT_EVENTS_TEST_MODE=true` + `ceTestSetNowForIsolatedTest_()` 에서만 허용된다.
 - **원자적 잠금**: `record_intake`/`append_event`/`withdraw` 는 `threading.RLock + fcntl.flock` 파일 락(Apps Script 는
-  `LockService.getScriptLock().waitLock(30000)`) 안에서 `중복 접수(idempotencyKey) 검사 → 검증 → 저장` 전체를 한 번에 수행한다.
+  `LockService.getScriptLock()` + `waitLock(30000)` — **타임아웃 예외를 try/catch 로 판정**하고 `hasLock()` 재확인, finally 에서 `SpreadsheetApp.flush()` 후 `releaseLock()`) 안에서 `중복 접수(idempotencyKey) 검사 → 검증 → 저장` 전체를 한 번에 수행한다.
   잠금 대기 초과는 `LOCK_TIMEOUT`(503)으로 차단한다.
+  ※ V1.2 RC 수정: Apps Script `Lock.waitLock(timeout)` 은 **성공 시 `undefined` 반환·타임아웃 시에만 예외**를 던진다. 이전 코드의 `if (!lock.waitLock(30000))` 는 성공해도 항상 참이 되어 실제 LockService 환경(편집기 실제 실행)에서 항상 `LOCK_TIMEOUT` 을 던졌다(모의 stub 이 `true` 를 반환해 테스트에서는 가려졌다). 지금은 try/catch + `hasLock()` 로 판정한다.
+- **MANUAL_REVIEW_LOCKED 잠금 보안 보완(교차검증 항목 1)**:
+  - `idempotencyKey` **미전달 요청**에서도 **잠금 저장소 손상 여부**(`__CORRUPTED__` / 파일 파싱 오류·빈 파일·형식 불일치)를 먼저 확인해 손상 시 즉시 fail-closed(`MANUAL_REVIEW_LOCKED`, `lockStoreCorrupted:true`, `status:'LOCK_STORE_CORRUPTED'`)로 차단한다.
+  - 원장에서 조회한 **최신 동의 상태의 `idempotencyKey`(및 해당 이력의 관련 키)** 가 잠겨 있으면 요청 `idempotencyKey` 가 없거나 다른 키여도 `matchedBy:'ledger:idempotencyKey'` 로 차단한다.
+  - 부분 저장·복구 실패로 오염된 접수·고객이 **다른 요청 키로 우회**하지 못하도록 잠금 항목에 `subjectRef`(고객)·`requestId`·`customerId`·`intakeId`·`contaminatedRecords` 를 함께 저장하고, 접수·단건 이벤트·철회·게이트가 이 인덱스로도 잠금을 확인한다(`matchedBy: subjectRef|requestId|customerId|intakeId|idempotencyKey`).
+  - `MANUAL_REVIEW_LOCKED` 상태에서는 광고 발송(`gate/ad`)·통합 광고(`gate/marketing-message`)·교차 제공(`gate/cross-share`)·자동 재시도(접수 재전송)·단건 이벤트 append·철회가 전면 차단된다(`retryable:false`, `manualReviewRequired:true`, `adminAlert:true`, `warning`).
 - **부분 저장 실패 롤백**: N개 배치 중 K번째 레코드 쓰기가 실패하면 이번 트랜잭션에서 쓴 부분을 원래 크기로 되돌리고
   (`truncate+fsync`, Apps Script `ceRollbackRows_` 의 `deleteRows` — 커밋된 원장은 불변) 해시 체인을 재확인한다.
   실패한 접수는 성공으로 처리하지 않으며 응답은 HTTP **503** `{ok:false, code:'STORAGE_WRITE_FAILED', status:'FAILED_ROLLED_BACK', rolledBack:true, idempotencyState:'ROLLED_BACK', retryable:true, committed:false}` 이다.

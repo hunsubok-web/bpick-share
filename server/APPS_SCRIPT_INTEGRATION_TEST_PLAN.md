@@ -77,6 +77,20 @@
 | T-09 | 교차마케팅 6조합 | `gateCrossShare` 로 `RENTAL>TELECOM`, `TELECOM>RENTAL`, `TELECOM>MOBILE`, `MOBILE>TELECOM`, `RENTAL>MOBILE`, `MOBILE>RENTAL` 호출(기본 설정/permissive) | 전 조합 기본 차단. 휴대폰 대상 `TELECOM>MOBILE`·`RENTAL>MOBILE` → `TARGET_PRODUCT_BLOCKED`, 휴대폰 출처 `MOBILE>TELECOM`·`MOBILE>RENTAL` → `SOURCE_PRODUCT_BLOCKED`(판매·접수 재개 승인 전까지 유지) |
 | T-10 | append-only·감사 | 시트 직접 수정 시도 대신 코드 경로 확인: 수정·삭제 액션 없음, 롤백용 `deleteRows` 는 `ceRollbackRows_` 1곳만 | 공개 액션 목록에 update/delete 없음. 해시 체인 재검증(`ledgerSeq`·`prevHash`·`recordHash`) 통과 |
 
+### LOCK_TIMEOUT 원인과 T-04 동시성 검증 상태 (V1.2 RC)
+
+- **원인(확정)**: Apps Script `Lock.waitLock(timeoutInMillis)` 은 공식 문서상 **성공 시 반환값이 없고(void/undefined), 타임아웃 시에만 예외를 던진다**. 이전 `ceWithLock_` 은 `if (!lock.waitLock(30000)) throw LOCK_TIMEOUT` 으로 반환값을 boolean 처럼 검사했으므로 **잠금을 정상 획득해도 항상 LOCK_TIMEOUT 을 던졌다**. 테스트 모의 stub 이 `waitLock` 에서 `true` 를 반환해 이 결함이 가려졌고, 실제 격리 실행 첫 실행에서 모든 잠금 경유 액션이 `LOCK_TIMEOUT`(503)을 반환했다. (같은 실행에서 별도 `tryLock(500)` 은 성공 → 잠금이 비어 있었음도 확인).
+- **수정**: `try { lock.waitLock(30000); } catch (e) { throw LOCK_TIMEOUT(503) }` + `hasLock()` 재확인, `finally` 에서 `SpreadsheetApp.flush()` 후 `releaseLock()`.
+- **승인 없이 완료한 검증**: (1) quickjs 로 실제 시그니처(`waitLock` 성공=undefined·타임아웃=예외) 모의 — 이전 코드는 OLD_CHECK_ALWAYS_TRUE, 수정 후 정상 실행·타임아웃 시 LOCK_TIMEOUT (T-04b / SE44b), (2) GAS 스크립트 잠금 모델(1개 잠금·대기 초과 시 예외)로 2 실행 동시 침입 시뮬레이션 — 대기 초과분 LOCK_TIMEOUT 후 재시도 dedupe, 대기 성공분 dedupe, 원장 1세트 (T-04c·T-04d), (3) Python 8-thread HTTP 동시 요청 1저장+7dedupe (T-04), (4) 원장 잠금 내부 임계구역(`threading.RLock + fcntl.flock`, 인스턴스 2개 파일 락) (SE31a·SE31b).
+- **별도 승인이 필요한 실제 동시 실행(미수행)**: 웹앱 배포 2탭 동시 호출 또는 시간 기반 트리거 2중 실행. 절대 임의 배포·트리거 등록 금지. 절차·리스크·정리 방법은 제출물 `v12_rc_t04_approval_and_plan.md` 참조.
+
+### V1.2 RC 동의 원장 잠금 보안 보완 (T-11·SE39~SE44)
+
+- `idempotencyKey` 미전달 요청에서도 잠금 저장소 손상 여부를 먼저 확인해 손상 시 즉시 `MANUAL_REVIEW_LOCKED`(`lockStoreCorrupted:true`, `status:'LOCK_STORE_CORRUPTED'`)로 차단한다.
+- 원장 최신 동의 상태의 `idempotencyKey`(관련 키 포함) 잠금을 확인해 요청 키가 없거나 다른 키여도 차단한다.
+- 잠금 항목에 `subjectRef`·`requestId`·`customerId`·`intakeId`·`contaminatedRecords` 를 저장해 오염 접수·고객의 다른 요청 키 우회를 차단한다.
+- `MANUAL_REVIEW_LOCKED` 상태에서는 광고 발송·교차 제공·자동 재시도·단건 이벤트·철회를 전면 금지한다.
+
 ### 최종 보완 3건 추가 확인 (V1.2 final)
 
 - **원장 기준 범위 검증**: 원장 동의 이벤트에 기록된 `scopeProducts`·`scopeChannels`·`businessId`/`recipientId`를 정본으로 하여, 요청 상품·채널·사업자가 범위를 벗어나거나 원장에 해당 범위가 없으면 `PRODUCT_SCOPE_MISMATCH` · `CHANNEL_SCOPE_MISMATCH` · `BUSINESS_SCOPE_MISMATCH` 로 차단한다.

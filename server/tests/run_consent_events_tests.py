@@ -1233,7 +1233,7 @@ def test_final_revision_manual_review_lock():
         th.start()
         base = "http://127.0.0.1:%d" % port
         try:
-            p_http = mk_intake(idem="idem_lock_http_0001")
+            p_http = mk_intake(idem="idem_lock_http_0001", phone="01000002021")  # SE38a 잠금 고객(01000000000)과 다른 고객
             lg.fail_write_at = 2
             lg.fail_rollback = True
             st, r = http_json(base, "POST", "/api/intake/validate", {"intake": p_http})
@@ -1262,6 +1262,260 @@ def test_final_revision_manual_review_lock():
         all(x in gs for x in gs_need), str([x for x in gs_need if x not in gs]))
 
 
+def test_rc_lock_hardening():
+    """V1.2 RC 최종 교차검증 보완 1: 동의 원장 잠금 보안 보완(손상 fail-closed·원장 상태 키 잠금·오염 인덱스 우회 차단·MANUAL_REVIEW_LOCKED 전면 차단)."""
+    # ---------- SE39 잠금 저장소 손상: idempotencyKey 미전달 요청에서도 즉시 fail-closed ----------
+    lg, d = new_ledger()
+    try:
+        sub = lg.record_intake(mk_intake_full("idem_rc_base", phone="01000003001"))["subjectRef"]
+        Path(lg._locks_path).write_text("{broken-json", encoding="utf-8")
+        lg2 = S.ConsentLedger(lg.path, REG, now_fn=lambda: NOW)
+        p_nokey = mk_intake(phone="01000003002")
+        p_nokey.pop("idempotencyKey"); p_nokey.pop("requestId")
+        e1 = None
+        try:
+            lg2.record_intake(p_nokey)
+        except S.LedgerError as e:
+            e1 = e
+        e2 = None
+        try:
+            lg2.record_intake(mk_intake(idem="idem_rc_corrupt", phone="01000003003"))
+        except S.LedgerError as e:
+            e2 = e
+        ga = S.can_send_ads_with_ledger(lg2, ad_claim(sub), NOW, PERM)  # idempotencyKey 미전달
+        gm = S.can_send_marketing_message_with_ledger(lg2, marketing_claim(sub), NOW, PERM)
+        gc = S.can_cross_share_with_ledger(lg2, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM"), NOW, PERM)
+        ok = (lg2.is_lock_store_corrupted() is True
+              and e1 is not None and e1.code == "MANUAL_REVIEW_LOCKED" and e1.status == 503
+              and e1.extra.get("lockStoreCorrupted") is True and e1.extra.get("retryable") is False
+              and e1.extra.get("manualReviewRequired") is True and bool(e1.extra.get("warning"))
+              and e2 is not None and e2.code == "MANUAL_REVIEW_LOCKED" and e2.extra.get("lockStoreCorrupted") is True
+              and lg2.count() == 4
+              and all(x.get("allowed") is False and x.get("code") == "MANUAL_REVIEW_LOCKED"
+                      and x.get("lockStoreCorrupted") is True and x.get("retryable") is False
+                      and x.get("manualReviewRequired") is True for x in (ga, gm, gc)))
+        rec("SE39", "잠금 저장소 손상(fail-closed): idempotencyKey 미전달 접수도 IDEMPOTENCY_KEY_REQUIRED 이전에 즉시 MANUAL_REVIEW_LOCKED(503, lockStoreCorrupted)·키 있는 접수도 동일 차단·idempotencyKey 없는 gateAd/gateMarketingMessage/gateCrossShare 도 즉시 차단·원장 무변경",
+            ok, "corr=%s e1=%s/%s e2=%s/%s gates=%s/%s/%s count=%s" % (
+                lg2.is_lock_store_corrupted(), e1 and e1.code, e1 and e1.extra.get("lockStoreCorrupted"),
+                e2 and e2.code, e2 and e2.extra.get("lockStoreCorrupted"), ga.get("code"), gm.get("code"), gc.get("code"), lg2.count()))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---------- SE40 원장 최신 동의 상태의 idempotencyKey 잠금 확인(요청 키 없이·다른 키로 우회 불가) ----------
+    lg, d = new_ledger()
+    try:
+        sub = lg.record_intake(mk_intake_full("idem_rc_state_lock", phone="01000003011"))["subjectRef"]
+        before_ok = S.can_send_ads_with_ledger(lg, ad_claim(sub), NOW, PERM)["allowed"] is True
+        # 1차: 키만 잠긴 경우(요청에 idempotencyKey 없음·subjectRef 인덱스 없음) → 원장 상태의 idempotencyKey 로 차단
+        lg.lock_manual_review("idem_rc_state_lock", reason="TEST_STATE_LOCK")
+        r_ad = S.can_send_ads_with_ledger(lg, ad_claim(sub), NOW, PERM)  # idempotencyKey 없음
+        r_ad_k = S.can_send_ads_with_ledger(lg, ad_claim(sub, idempotencyKey="idem_bypass_new"), NOW, PERM)
+        r_mk = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub), NOW, PERM)
+        r_cs = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM"), NOW, PERM)
+        # 2차: 같은 키를 주체·requestId 인덱스까지 포함해 다시 잠금 → 새 키 우회 접수도 차단
+        lg.lock_manual_review("idem_rc_state_lock", reason="TEST_STATE_LOCK", subject_ref=sub,
+                              request_id="req_idem_rc_state_lock")
+        e_intake = None
+        try:
+            lg.record_intake(mk_intake_full("idem_rc_bypass_key2", phone="01000003011"))
+        except S.LedgerError as e:
+            e_intake = e
+        ok = (before_ok and all(x.get("allowed") is False and x.get("code") == "MANUAL_REVIEW_LOCKED"
+                                 and x.get("retryable") is False and x.get("adminAlert") is True
+                                 and x.get("matchedBy") == "ledger:idempotencyKey"
+                                 for x in (r_ad, r_ad_k, r_mk, r_cs))
+              and e_intake is not None and e_intake.code == "MANUAL_REVIEW_LOCKED"
+              and e_intake.extra.get("matchedBy") == "subjectRef" and lg.count() == 4)
+        rec("SE40", "원장 최신 동의 상태의 idempotencyKey 잠금: 잠금 전에는 정상 허용(통제군) → 원장 상태의 idempotencyKey 가 잠긴 뒤에는 idempotencyKey 없는 gateAd/gateMarketingMessage/gateCrossShare 와 새 idempotencyKey 로 우회한 요청 모두 MANUAL_REVIEW_LOCKED(matchedBy=ledger:idempotencyKey) 차단·새 키 접수도 subjectRef 인덱스로 차단",
+            ok, "before=%s ad=%s/%s adK=%s/%s mk=%s/%s cs=%s/%s intake=%s/%s count=%s" % (
+                before_ok, r_ad.get("code"), r_ad.get("matchedBy"), r_ad_k.get("code"), r_ad_k.get("matchedBy"),
+                r_mk.get("code"), r_mk.get("matchedBy"), r_cs.get("code"), r_cs.get("matchedBy"),
+                e_intake and e_intake.code, e_intake and e_intake.extra.get("matchedBy"), lg.count()))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---------- SE41 부분 저장/롤백 실패로 오염된 접수·고객의 다른 요청 키 우회 차단(주체·requestId 인덱스) ----------
+    lg, d = new_ledger()
+    try:
+        p1 = mk_intake_full("idem_rc_contam_1", phone="01000003021")
+        lg.fail_write_at = 3
+        lg.fail_rollback = True
+        caught = None
+        try:
+            lg.record_intake(p1)
+        except S.StorageError as e:
+            caught = e
+        sub_contam = subject_for("01000003021")
+        lg._load()  # 롤백 실패로 디스크에 남은 부분 행 포함
+        contam_rows = lg.count()
+        entry = lg.manual_review_locks.get("idem_rc_contam_1") or {}
+        e2 = None
+        try:
+            lg.record_intake(mk_intake_full("idem_rc_contam_2", phone="01000003021"))  # 같은 고객·새 키·새 requestId
+        except S.LedgerError as e:
+            e2 = e
+        p3 = mk_intake_full("idem_rc_contam_3", phone="01000003022")
+        p3["requestId"] = "req_idem_rc_contam_1"  # 다른 고객·새 키·같은 requestId
+        e3 = None
+        try:
+            lg.record_intake(p3)
+        except S.LedgerError as e:
+            e3 = e
+        r4 = lg.record_intake(mk_intake_full("idem_rc_contam_4", phone="01000003023"))  # 정상 다른 고객
+        g_newkey = S.can_send_ads_with_ledger(lg, ad_claim(sub_contam, idempotencyKey="idem_rc_contam_newkey"), NOW, PERM)
+        g_nokey = S.can_send_ads_with_ledger(lg, ad_claim(sub_contam), NOW, PERM)
+        ok = (caught is not None and caught.status == "ROLLBACK_FAILED" and contam_rows == 2
+              and entry.get("subjectRef") == sub_contam and entry.get("requestId") == "req_idem_rc_contam_1"
+              and entry.get("contaminatedRecords") == 2
+              and e2 is not None and e2.code == "MANUAL_REVIEW_LOCKED" and e2.extra.get("matchedBy") == "subjectRef"
+              and e3 is not None and e3.code == "MANUAL_REVIEW_LOCKED" and e3.extra.get("matchedBy") == "requestId"
+              and r4.get("ok") is True and lg.count() == 6
+              and g_newkey.get("code") == "MANUAL_REVIEW_LOCKED" and g_newkey.get("allowed") is False
+              and g_nokey.get("code") == "MANUAL_REVIEW_LOCKED")
+        rec("SE41", "부분 저장·롤백 실패로 오염된 접수·고객 우회 차단: 잠금 항목에 subjectRef·requestId·contaminatedRecords 저장 → 같은 고객을 새 idempotencyKey 로 재접수(subjectRef 차단)·같은 requestId 로 다른 키 접수(requestId 차단) 모두 MANUAL_REVIEW_LOCKED / 정상 다른 고객은 접수·게이트 우회 새 키도 오염 고객은 차단",
+            ok, "caught=%s rows=%s entry=%s e2=%s/%s e3=%s/%s r4=%s count=%s g=%s/%s" % (
+                caught and caught.status, contam_rows, {k: entry.get(k) for k in ("subjectRef", "requestId", "contaminatedRecords")},
+                e2 and e2.code, e2 and e2.extra.get("matchedBy"), e3 and e3.code, e3 and e3.extra.get("matchedBy"),
+                r4.get("ok"), lg.count(), g_newkey.get("code"), g_nokey.get("code")))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---------- SE42 customerId 수준 잠금 인덱스 ----------
+    lg, d = new_ledger()
+    try:
+        p1 = mk_intake_full("idem_rc_cust_1", phone="01000003031"); p1["customerId"] = "cust_rc_001"
+        lg.fail_write_at = 2
+        lg.fail_rollback = True
+        try:
+            lg.record_intake(p1)
+        except S.StorageError:
+            pass
+        p2 = mk_intake_full("idem_rc_cust_2", phone="01000003032"); p2["customerId"] = "cust_rc_001"
+        e2 = None
+        try:
+            lg.record_intake(p2)
+        except S.LedgerError as e:
+            e2 = e
+        p3 = mk_intake_full("idem_rc_cust_3", phone="01000003033"); p3["customerId"] = "cust_rc_002"
+        r3 = lg.record_intake(p3)
+        ok = (e2 is not None and e2.code == "MANUAL_REVIEW_LOCKED" and e2.extra.get("matchedBy") == "customerId"
+              and r3.get("ok") is True and r3.get("dedupe") is False)
+        rec("SE42", "customerId 수준 잠금 인덱스: 오염 잠금된 customerId(cust_rc_001)로 다른 전화번호·새 idempotencyKey 접수 시 MANUAL_REVIEW_LOCKED(matchedBy=customerId) 차단 · 다른 customerId(cust_rc_002)는 정상 접수",
+            ok, "e2=%s/%s r3=%s" % (e2 and e2.code, e2 and e2.extra.get("matchedBy"), r3.get("ok")))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---------- SE43 MANUAL_REVIEW_LOCKED 상태: 광고·교차 제공·자동 재시도·단건 이벤트·철회 전면 금지(HTTP 종단 포함) ----------
+    lg, d = new_ledger()
+    try:
+        sub = lg.record_intake(mk_intake_full("idem_rc_lock_all", phone="01000003041"))["subjectRef"]
+        before = lg.count()
+        lg.lock_manual_review("idem_rc_lock_all", reason="TEST_LOCK_ALL", subject_ref=sub)
+        append_err = None
+        try:
+            lg.append_event(mk_event("PRIVACY_CONSENT_AD_RECEIPT", "GRANTED"), subject_ref=sub)
+        except S.LedgerError as e:
+            append_err = e
+        ev0 = [r for r in lg.records() if r.get("subjectRef") == sub][0]
+        wd_err = None
+        try:
+            lg.withdraw({"priorEventId": ev0["eventId"]})
+        except S.LedgerError as e:
+            wd_err = e
+        srv = S.make_server(lg, port=0)
+        th = threading.Thread(target=srv.serve_forever, daemon=True); th.start()
+        base = "http://127.0.0.1:%d" % srv.server_address[1]
+        try:
+            st1, g1 = http_json(base, "POST", "/api/gate/ad", {"record": ad_claim(sub)})
+            st2, g2 = http_json(base, "POST", "/api/gate/marketing-message", {"request": marketing_claim(sub)})
+            st3, g3 = http_json(base, "POST", "/api/gate/cross-share", {"comboId": "RENTAL>TELECOM", "record": cs_claim(sub, "RENTAL>TELECOM")})
+            st4, r4 = http_json(base, "POST", "/api/intake/validate", {"intake": mk_intake_full("idem_rc_lock_all", phone="01000003041")})
+            st5, r5 = http_json(base, "POST", "/api/intake/validate", {"intake": mk_intake_full("idem_rc_lock_newkey", phone="01000003041")})
+            http_ok = (st1 == 200 and g1.get("code") == "MANUAL_REVIEW_LOCKED" and g1.get("retryable") is False
+                       and st2 == 200 and g2.get("code") == "MANUAL_REVIEW_LOCKED" and g2.get("allowed") is False
+                       and st3 == 200 and g3.get("code") == "MANUAL_REVIEW_LOCKED" and g3.get("allowed") is False
+                       and st4 == 503 and r4.get("code") == "MANUAL_REVIEW_LOCKED" and r4.get("retryable") is False
+                       and st5 == 503 and r5.get("code") == "MANUAL_REVIEW_LOCKED" and lg.count() == before)
+        finally:
+            srv.shutdown(); srv.server_close()
+        ok = (append_err is not None and append_err.code == "MANUAL_REVIEW_LOCKED"
+              and wd_err is not None and wd_err.code == "MANUAL_REVIEW_LOCKED" and http_ok)
+        rec("SE43", "MANUAL_REVIEW_LOCKED 전면 차단: 광고 발송(gate/ad)·통합 광고(gate/marketing-message)·교차 제공(gate/cross-share)·자동 재시도(같은 키 503)·새 키 우회 접수(503) 모두 차단(HTTP 200 allowed=false / 503)·단건 이벤트 append·철회도 차단·원장 무변경",
+            ok, "append=%s wd=%s http=%s count=%s" % (append_err and append_err.code, wd_err and wd_err.code, http_ok, lg.count()))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---------- SE44 ConsentEvents.gs 동일 반영(정적) + LockService.waitLock 실제 시그니처 회귀 + 잠금 로직 quickjs 실행 ----------
+    import quickjs
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    gs_need = ["ceLockStoreCorrupted_", "ceFindManualReviewLock_", "ceLockManualReview_", "ceLedgerLockGate_",
+               "ceLedgerLockError_", "lockStoreCorrupted", "matchedBy", "relatedIdempotencyKeys", "ceCountRowsByIdempotency_"]
+    gs_forbidden = ["!lock.waitLock"]
+    rec("SE44a", "ConsentEvents.gs 동일 반영(정적): 잠금 저장소 손상 검사·잠금 인덱스(idempotencyKey/requestId/customerId/subjectRef/intakeId)·원장 상태 idempotencyKey(관련 키 포함) 잠금 게이트·`!lock.waitLock` 오판정 제거",
+        all(x in gs for x in gs_need) and not any(x in gs for x in gs_forbidden),
+        "missing=%s forbidden=%s" % ([x for x in gs_need if x not in gs], [x for x in gs_forbidden if x in gs]))
+
+    ctx = quickjs.Context()
+    ctx.eval("""
+    var __props = { CONSENT_EVENTS_TOKEN: 'test-token' };
+    var __lock = { wait: 0, release: 0, flush: 0, mode: 'ok' };
+    var PropertiesService = { getScriptProperties: function(){
+      return { getProperty: function(k){ return Object.prototype.hasOwnProperty.call(__props,k) ? __props[k] : null; },
+        setProperty: function(k,v){ __props[k] = String(v); }, deleteProperty: function(k){ delete __props[k]; } };
+    } };
+    var SpreadsheetApp = { openById: function(){ return { getSheetByName: function(){ return null; } }; },
+      flush: function(){ __lock.flush++; } };
+    var ContentService = { MimeType: { JSON: 'json' }, createTextOutput: function(s){ return { _s: String(s), setMimeType: function(){ return this; }, getContent: function(){ return this._s; } }; } };
+    var Utilities = { DigestAlgorithm: { SHA_256: 'SHA_256' }, Charset: { UTF_8: 'UTF_8' }, computeDigest: function(a, s){ var o = [], t = String(s||''); for (var i=0;i<t.length;i++) o.push((t.charCodeAt(i)*31+i)&0xff); return o.length ? o : [0]; } };
+    var LockService = { getScriptLock: function(){ return {
+      // 실제 Apps Script 시그니처: 성공 시 undefined 반환, 타임아웃 시 예외를 던진다.
+      waitLock: function(ms){ __lock.wait++; if (__lock.mode === 'throw') throw new Error('Could not obtain lock after ' + ms + ' milliseconds.'); },
+      releaseLock: function(){ __lock.release++; },
+      hasLock: function(){ return __lock.mode !== 'nolock'; }
+    }; } };
+    function __post(body){ var out = doPost({ postData: { contents: JSON.stringify(body) } }); return JSON.parse(out.getContent()); }
+    """)
+    ctx.eval(gs)
+    ok_wait = (ctx.eval("ceWithLock_(function(){ return 'OK'; })") == "OK"
+               and ctx.eval("__lock.wait") == 1 and ctx.eval("__lock.release") == 1 and ctx.eval("__lock.flush") == 1
+               and ctx.eval("(function(){ __lock.mode='throw'; try { ceWithLock_(function(){ return 'X'; }); return 'NO_ERROR'; } catch(e) { return e.code + '/' + e.status; } })()") == "LOCK_TIMEOUT/503"
+               and ctx.eval("__lock.release") == 1)
+    rec("SE44b", "LockService.waitLock 실제 시그니처 회귀(quickjs 실행): waitLock 이 성공 시 undefined 를 반환해도 ceWithLock_ 이 정상 실행(fn 반환·finally 에서 flush 후 releaseLock)·타임아웃 예외 시 LOCK_TIMEOUT(503)으로 차단(이전 `!lock.waitLock(30000)` 은 실제 환경에서 항상 LOCK_TIMEOUT)",
+        ok_wait, "wait=%s release=%s flush=%s" % (ctx.eval("__lock.wait"), ctx.eval("__lock.release"), ctx.eval("__lock.flush")))
+    ctx.eval("__lock.mode='ok'; __props.CONSENT_MANUAL_REVIEW_LOCKED_KEYS='{broken-json';")
+    corr_intake = json.loads(ctx.eval("JSON.stringify(__post({action:'intake', token:'test-token', intake:{phone:'01000003051', name:'가상', interest:'정수기', businessId:'RENTAL', pageId:'landing-coway', consentVersion:'V1.2', consents:{requiredPrivacy:{granted:true}}, consentEvents:[]}}))"))
+    corr_gate = json.loads(ctx.eval("JSON.stringify(__post({action:'gateAd', token:'test-token', record:{subjectRef:'sub_x'}}))"))
+    corr_ok = (corr_intake.get("ok") is False and corr_intake.get("code") == "MANUAL_REVIEW_LOCKED"
+               and corr_intake.get("lockStoreCorrupted") is True and corr_intake.get("status") == "LOCK_STORE_CORRUPTED"
+               and corr_intake.get("retryable") is False and corr_intake.get("manualReviewRequired") is True
+               and corr_gate.get("allowed") is False and corr_gate.get("code") == "MANUAL_REVIEW_LOCKED"
+               and corr_gate.get("lockStoreCorrupted") is True)
+    rec("SE44c", "ConsentEvents.gs 잠금 저장소 손상 fail-closed(quickjs 실행): idempotencyKey 없는 intake 요청도 즉시 MANUAL_REVIEW_LOCKED(status LOCK_STORE_CORRUPTED·lockStoreCorrupted)·idempotencyKey 없는 gateAd 도 즉시 차단",
+        corr_ok, "intake=%s/%s/%s gate=%s/%s" % (corr_intake.get("code"), corr_intake.get("status"), corr_intake.get("lockStoreCorrupted"), corr_gate.get("code"), corr_gate.get("lockStoreCorrupted")))
+
+    ctx.eval("""
+    var __sub51 = 'sub_' + ceSha256_('bpick-test-salt:01000003051').slice(0, 16);
+    __props.CONSENT_MANUAL_REVIEW_LOCKED_KEYS = JSON.stringify({ k1: { idempotencyKey: 'k1', subjectRef: __sub51, requestId: 'req_k1', customerId: 'cust_k1', status: 'MANUAL_REVIEW_LOCKED', lockedAt: '2026-12-31T15:00:00+09:00' } });
+    """)
+    g_state = json.loads(ctx.eval("JSON.stringify(ceLedgerLockGate_(null, [{ idempotencyKey: 'k1', subjectRef: 'other' }]))"))
+    g_sub = json.loads(ctx.eval("JSON.stringify(ceLedgerLockGate_({ subjectRef: __sub51 }, null))"))
+    g_cid = json.loads(ctx.eval("JSON.stringify(ceLedgerLockGate_({ customerId: 'cust_k1' }, null))"))
+    g_rid = json.loads(ctx.eval("JSON.stringify(ceLedgerLockGate_({ requestId: 'req_k1' }, null))"))
+    g_rel = json.loads(ctx.eval("JSON.stringify(ceLedgerLockGate_({ idempotencyKey: 'k_other' }, [{ idempotencyKey: 'k_other', relatedIdempotencyKeys: ['k1'] }]))"))
+    g_none = ctx.eval("ceLedgerLockGate_({ idempotencyKey: 'k_free', subjectRef: 'sub_free' }, null)")
+    g_intake = json.loads(ctx.eval("JSON.stringify(__post({action:'intake', token:'test-token', intake:{idempotencyKey:'k_new_bypass', requestId:'req_new', phone:'01000003051', name:'가상', interest:'정수기', businessId:'RENTAL', pageId:'landing-coway', consentVersion:'V1.2', consents:{requiredPrivacy:{granted:true}}, consentEvents:[]}}))"))
+    idx_ok = (g_state.get("code") == "MANUAL_REVIEW_LOCKED" and g_state.get("matchedBy") == "ledger:idempotencyKey"
+              and g_sub.get("matchedBy") == "subjectRef" and g_cid.get("matchedBy") == "customerId"
+              and g_rid.get("matchedBy") == "requestId" and g_rel.get("matchedBy") == "ledger:idempotencyKey"
+              and g_none is None
+              and g_intake.get("ok") is False and g_intake.get("code") == "MANUAL_REVIEW_LOCKED"
+              and g_intake.get("matchedBy") == "subjectRef" and g_intake.get("retryable") is False)
+    rec("SE44d", "ConsentEvents.gs 잠금 인덱스·원장 상태 키 잠금(quickjs 실행): 원장 상태 idempotencyKey(관련 키 포함)·subjectRef·customerId·requestId 각 인덱스로 MANUAL_REVIEW_LOCKED(matchedBy) 차단·잠금 없는 요청은 통과·잠긴 고객을 새 idempotencyKey 로 우회 접수(subjectRef) 차단",
+        idx_ok, "state=%s sub=%s cid=%s rid=%s rel=%s none=%s intake=%s/%s" % (
+            g_state.get("matchedBy"), g_sub.get("matchedBy"), g_cid.get("matchedBy"), g_rid.get("matchedBy"), g_rel.get("matchedBy"), g_none,
+            g_intake.get("code"), g_intake.get("matchedBy")))
+
+
 def main():
     log_path = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     artifacts_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else None
@@ -1285,6 +1539,7 @@ def main():
     test_final_revision_scope_validation()
     test_final_revision_marketing_message_expiry()
     test_final_revision_manual_review_lock()
+    test_rc_lock_hardening()
 
     passed = sum(1 for r in RESULTS if r["ok"])
     failed = [r for r in RESULTS if not r["ok"]]

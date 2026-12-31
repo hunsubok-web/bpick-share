@@ -605,6 +605,114 @@ def e2e_and_ui(out_dir):
     return shot_files if "shot_files" in dir() else []
 
 
+def t04_gs_lock_semantics():
+    """T-04b~T-04d: GAS LockService 실제 시그니처 회귀(quickjs) + GAS 잠금 모델 동시 실행 시뮬레이션(Python).
+    ■ LOCK_TIMEOUT 원인: Apps Script Lock.waitLock(timeout) 은 성공 시 undefined 를 반환하고 타임아웃 시에만
+      예외를 던진다. 이전 ceWithLock_ 의 `if (!lock.waitLock(30000))` 는 성공해도 항상 참이 되어 실제
+      LockService 환경에서 항상 LOCK_TIMEOUT 을 던졌다(모의 stub 이 true 를 반환해 테스트에서는 가려짐).
+    """
+    import quickjs
+    ctx = quickjs.Context()
+    ctx.eval("""
+    var __lock = { wait: 0, release: 0, flush: 0, mode: 'void' };
+    var LockService = { getScriptLock: function(){ return {
+      waitLock: function(ms){ __lock.wait++; if (__lock.mode === 'timeout') throw new Error('Could not obtain lock after ' + ms + ' milliseconds.'); },
+      releaseLock: function(){ __lock.release++; },
+      hasLock: function(){ return __lock.mode !== 'nolock'; }
+    }; } };
+    var SpreadsheetApp = { flush: function(){ __lock.flush++; } };
+    """)
+    ctx.eval((REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8"))
+    ok_void = ctx.eval("ceWithLock_(function(){ return 'OK'; })") == "OK"
+    old_bug = ctx.eval("(function(){ var lock = LockService.getScriptLock(); var r = lock.waitLock(30000); return (typeof r === 'undefined' && !r) ? 'OLD_CHECK_ALWAYS_TRUE' : 'FALSE'; })()")
+    timeout_res = ctx.eval("(function(){ __lock.mode='timeout'; try { ceWithLock_(function(){ return 'X'; }); return 'NO_ERROR'; } catch(e) { return e.code + '/' + e.status; } })()")
+    nolock_res = ctx.eval("(function(){ __lock.mode='nolock'; try { ceWithLock_(function(){ return 'X'; }); return 'NO_ERROR'; } catch(e) { return e.code + '/' + e.status; } })()")
+    ok_b = (ok_void and old_bug == "OLD_CHECK_ALWAYS_TRUE" and timeout_res == "LOCK_TIMEOUT/503"
+            and nolock_res == "LOCK_TIMEOUT/503" and ctx.eval("__lock.wait") == 4
+            and ctx.eval("__lock.release") == 1 and ctx.eval("__lock.flush") == 1)
+    rec("T-04b", "T-04 LOCK_TIMEOUT 원인 재현·수정(quickjs, 실제 waitLock 시그니처 모의): 이전 `!waitLock()` 검사는 undefined 반환(성공)에서도 항상 참=OLD_CHECK_ALWAYS_TRUE → 수정 후 waitLock 성공(undefined) 시 ceWithLock_ 정상 실행·finally flush+releaseLock / 타임아웃 예외·hasLock false 시 LOCK_TIMEOUT(503) 차단",
+        ok_b, "void_ok=%s old_bug=%s timeout=%s nolock=%s wait=%s release=%s flush=%s" % (
+            ok_void, old_bug, timeout_res, nolock_res, ctx.eval("__lock.wait"), ctx.eval("__lock.release"), ctx.eval("__lock.flush")),
+        {"GS_CODE_PATH": "실행됨(quickjs 실제 waitLock 시그니처 모의)", "APPS_SCRIPT_REAL": "세션필요(실제 LockService 동시 실행·웹앱/트리거 배포는 별도 승인)"})
+
+    # ---- T-04c / T-04d: GAS 잠금 모델(스크립트 잠금 1개 · 대기 초과 시 LOCK_TIMEOUT 예외)로 2 실행 동시 침입 시뮬레이션 ----
+    for tid, wait_s, expect_second in (("T-04c", 0.05, "LOCK_TIMEOUT"), ("T-04d", 2.0, "dedupe")):
+        dd = tempfile.mkdtemp(prefix="bpick_t04_gasmodel_")
+        try:
+            lg = S.ConsentLedger(Path(dd) / "consent_events.jsonl", RT.REG,
+                                 now_fn=lambda: datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST))
+            gas_lock = threading.Lock()
+            started = threading.Event()
+            out = {}
+            p = RT.mk_intake_full("idem_%s_gas_model" % tid.lower().replace("-", "_"), phone="01000004001")
+
+            def first_exec():
+                gas_lock.acquire()
+                try:
+                    started.set()
+                    time.sleep(0.15)
+                    out["first"] = lg.record_intake(p)
+                finally:
+                    gas_lock.release()
+
+            def second_exec():
+                started.wait(3)
+                time.sleep(0.01)
+                got_lock = gas_lock.acquire(timeout=wait_s)
+                if not got_lock:
+                    out["second"] = {"ok": False, "code": "LOCK_TIMEOUT", "httpStatus": 503}
+                    return
+                try:
+                    out["second"] = lg.record_intake(p)
+                finally:
+                    gas_lock.release()
+
+            t1 = threading.Thread(target=first_exec); t2 = threading.Thread(target=second_exec)
+            t1.start(); t2.start(); t1.join(10); t2.join(10)
+            first, second = out.get("first", {}), out.get("second", {})
+            if expect_second == "LOCK_TIMEOUT":
+                retry = lg.record_intake(p)  # LOCK_TIMEOUT 후 재시도(클라이언트 재전송) → 기존 intakeId 로 dedupe
+                ok = (first.get("ok") is True and first.get("dedupe") is False and lg.count() == 4
+                      and second.get("code") == "LOCK_TIMEOUT" and second.get("httpStatus") == 503
+                      and retry.get("ok") is True and retry.get("dedupe") is True
+                      and retry.get("intakeId") == first.get("intakeId") and lg.verify_chain()["ok"] is True)
+                rec(tid, "T-04c GAS 잠금 모델 동시 실행(대기 초과): 첫 실행이 스크립트 잠금을 보유하고 원장 저장 중 두 번째 실행이 대기 후 LOCK_TIMEOUT(503) → 재시도 시 같은 intakeId 로 dedupe(dedupe=true) · 원장 정확히 1세트(4행)·해시 체인 정상",
+                    ok, "first=%s/%s second=%s retry=%s count=%s chain=%s" % (
+                        first.get("ok"), first.get("dedupe"), second.get("code"), retry.get("dedupe"), lg.count(), lg.verify_chain()["ok"]),
+                    {"PY_SIM": "실행됨(GAS LockService 모델)", "APPS_SCRIPT_REAL": "세션필요(실제 동시 실행은 웹앱/트리거 배포 승인 후)"})
+            else:
+                ok = (first.get("ok") is True and first.get("dedupe") is False and second.get("ok") is True
+                      and second.get("dedupe") is True and second.get("intakeId") == first.get("intakeId")
+                      and lg.count() == 4 and lg.verify_chain()["ok"] is True)
+                rec(tid, "T-04d GAS 잠금 모델 동시 실행(대기 성공): 두 번째 실행이 잠금을 기다렸다가 획득 후 중복 검사 → 첫 실행과 같은 intakeId 로 dedupe(dedupe=true) · 원장 정확히 1세트(4행)·중복 0건",
+                    ok, "first=%s/%s second=%s/%s count=%s" % (
+                        first.get("ok"), first.get("dedupe"), second.get("ok"), second.get("dedupe"), lg.count()),
+                    {"PY_SIM": "실행됨(GAS LockService 모델)", "APPS_SCRIPT_REAL": "세션필요(실제 동시 실행은 웹앱/트리거 배포 승인 후)"})
+        finally:
+            shutil.rmtree(dd, ignore_errors=True)
+
+
+def t11_lock_hardening_http():
+    """T-11: MANUAL_REVIEW_LOCKED 잠금 인덱스·손상 저장소 우회 차단(HTTP)."""
+    clock = {"t": datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)}
+    lg, srv, base, d = start_consent_server(RT.PERM, clock)
+    try:
+        p1 = RT.mk_intake_full("idem_t11_contam", phone="01000005001")
+        lg.fail_write_at = 3; lg.fail_rollback = True
+        st0, r0 = RT.http_json(base, "POST", "/api/intake/validate", {"intake": p1})
+        st1, r1 = RT.http_json(base, "POST", "/api/intake/validate", {"intake": RT.mk_intake_full("idem_t11_bypass", phone="01000005001")})
+        st2, g2 = RT.http_json(base, "POST", "/api/gate/ad", {"record": RT.ad_claim(RT.subject_for("01000005001"))})
+        ok = (st0 == 503 and r0.get("status") == "ROLLBACK_FAILED" and r0.get("idempotencyState") == "MANUAL_REVIEW_LOCKED"
+              and st1 == 503 and r1.get("code") == "MANUAL_REVIEW_LOCKED" and r1.get("matchedBy") == "subjectRef"
+              and st2 == 200 and g2.get("allowed") is False and g2.get("code") == "MANUAL_REVIEW_LOCKED"
+              and g2.get("retryable") is False and g2.get("adminAlert") is True)
+        rec("T-11", "HTTP 잠금 우회 차단: 롤백 실패(503 ROLLBACK_FAILED·MANUAL_REVIEW_LOCKED) 후 같은 고객을 새 idempotencyKey 로 재접수; 503 MANUAL_REVIEW_LOCKED(matchedBy=subjectRef) · idempotencyKey 없는 gate/ad 도 200 allowed=false MANUAL_REVIEW_LOCKED",
+            ok, "%s %s / %s %s %s / %s %s" % (st0, r0.get("status"), st1, r1.get("code"), r1.get("matchedBy"), st2, g2.get("code")),
+            {"PY_SIM": "실행됨(HTTP loopback)", "GS_CODE_PATH": "동일 로직 quickjs 별도 검증(SE44)"})
+    finally:
+        stop_consent_server(srv, d)
+
+
 def merge_apps_script_actual(results, out_dir):
     """실제 격리 Apps Script 실행 결과(apps_script_test/apps_script_actual_results.json)가 있으면 T 결과에 병합한다."""
     p = Path(out_dir) / "apps_script_test" / "apps_script_actual_results.json"
@@ -642,6 +750,8 @@ def main():
     log("=" * 100)
     t01_schema_init()
     t02_to_t10_http()
+    t04_gs_lock_semantics()
+    t11_lock_hardening_http()
     e2e_and_ui(out_dir)
     merged = merge_apps_script_actual(RESULTS, out_dir)
     if merged:
