@@ -92,18 +92,32 @@
     }).join('');
 
     var crossShareHTML = '';
-    if (context === 'INTEGRATED') {
-      var cs = C.CONSENT.optional.crossShare;
-      crossShareHTML = ''
-        + '  <div class="bp-consent-item bp-consent-item-optional" data-bp-consent-item="OPT_CROSS_SHARE">'
-        + '    <div class="bp-consent-check"><input type="checkbox" id="fOptCrossShare" name="opt_cross_share" data-bp-consent="OPT_CROSS_SHARE"></div>'
-        + '    <div class="bp-consent-body">'
-        + '      <label for="fOptCrossShare" class="bp-consent-title">' + esc(cs.title) + '</label>'
-        + '      <p class="bp-consent-desc">' + esc(cs.text) + '</p>'
-        + '      <p class="bp-consent-desc bp-consent-state">현재 교차 사업자 공유(제3자 제공 수준)는 실제 처리관계·계약 확인 전까지 실행되지 않습니다(차단).</p>'
-        + '    </div>'
-        + '  </div>';
-    }
+    var cs = C.CONSENT.optional.crossShare;
+    var crossCombos = C.getCrossCombinationsForContext(context);
+    var crossRows = crossCombos.map(function (c) {
+      var typeLabel = c.transferType === 'THIRD_PARTY_PROVISION' ? '제3자 제공 (다른 사업자)' : '동일 사업자 내 상품 간 이용';
+      return ''
+        + '<li class="bp-cross-combo" data-bp-cross-combo="' + esc(c.id) + '" data-transfer-type="' + esc(c.transferType) + '">'
+        + '  <div class="bp-cross-head"><strong>' + esc(c.fromBusinessName) + ' → ' + esc(c.toBusinessName) + '</strong>'
+        + '    <span class="bp-state-tag">확인 전 차단</span></div>'
+        + '  <div class="bp-cross-line"><span class="bp-cross-k">조합</span><span class="bp-cross-v">' + esc(c.fromProductLabel) + ' → ' + esc(c.toProductLabel) + ' · ' + esc(typeLabel) + '</span></div>'
+        + '  <div class="bp-cross-line"><span class="bp-cross-k">이용·제공 목적</span><span class="bp-cross-v">' + esc(c.purpose) + '</span></div>'
+        + '  <div class="bp-cross-line"><span class="bp-cross-k">대상 사업자</span><span class="bp-cross-v">' + esc(c.toBusinessName) + '</span></div>'
+        + '  <div class="bp-cross-line"><span class="bp-cross-k">제공 항목</span><span class="bp-cross-v">' + esc((c.items || []).join(', ')) + '</span></div>'
+        + '  <div class="bp-cross-line"><span class="bp-cross-k">보유기간</span><span class="bp-cross-v">' + esc(c.retention) + '</span></div>'
+        + '</li>';
+    }).join('');
+    crossShareHTML = ''
+      + '  <div class="bp-consent-item bp-consent-item-optional" data-bp-consent-item="OPT_CROSS_SHARE">'
+      + '    <div class="bp-consent-check"><input type="checkbox" id="fOptCrossShare" name="opt_cross_share" data-bp-consent="OPT_CROSS_SHARE"></div>'
+      + '    <div class="bp-consent-body">'
+      + '      <label for="fOptCrossShare" class="bp-consent-title">' + esc(cs.title) + ' <span class="bp-state-tag">선택·기본 미체크</span></label>'
+      + '      <p class="bp-consent-desc">' + esc(cs.text) + '</p>'
+      + '      <ul class="bp-cross-combos" data-bp-cross-combos>' + crossRows + '</ul>'
+      + '      <p class="bp-consent-desc bp-cross-withdraw" data-bp-cross-withdraw><strong>언제든 철회 가능</strong> — ' + esc(cs.withdraw.method) + ' ' + esc(cs.withdraw.effect) + '</p>'
+      + '      <p class="bp-consent-desc bp-consent-state">현재 교차마케팅(제3자 제공·상품 간 이용)은 조합별 처리관계·계약 확인 전까지 실행되지 않습니다(차단). 선택 동의를 하지 않아도 상담·가입에 불이익이 없습니다.</p>'
+      + '    </div>'
+      + '  </div>';
 
     return ''
       + '<div class="field full bp-consent-field" data-field="consent">'
@@ -277,8 +291,22 @@
     return bid;
   }
 
+  /* ---------------------------------------------------------------
+     고객 접수 ID·중복 접수 방지용 idempotencyKey (실패 후 재시도 동일 키 유지, 성공 reset 시 새 키)
+     --------------------------------------------------------------- */
+  function newKey(prefix) {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  }
+  function ensureIdempotencyKey(form) {
+    if (!form || !form.getAttribute) return newKey('idem');
+    var k = form.getAttribute('data-bp-idempotency-key');
+    if (!k) { k = newKey('idem'); form.setAttribute('data-bp-idempotency-key', k); }
+    return k;
+  }
+
   function reset(form) {
     if (!form) return;
+    if (form.removeAttribute) form.removeAttribute('data-bp-idempotency-key');
     var root = form.querySelector('[data-bpick-consent]');
     if (!root) return;
     qsa('[data-bp-consent], [data-bp-consent-all]', root).forEach(function (b) { if (!b.disabled) b.checked = false; });
@@ -388,29 +416,46 @@
     var st = getState(form);
     var pageId = root ? (root.getAttribute('data-page-id') || '') : '';
     var biz = C.getBusiness(st.businessId);
+    var cs = C.CONSENT.optional.crossShare;
+    var now = new Date();
+    var nowIso = now.toISOString();
     var events = [];
     if (st.requiredPrivacy) events.push(makeEvent(form, 'REQUIRED_PRIVACY', C.CONSENT.required.documentType, C.CONSENT.required.purposeCode, 'GRANTED', null, st, pageId));
     events.push(makeEvent(form, 'OPT_MARKETING_PRIVACY', C.CONSENT.optional.marketingPrivacy.documentType, C.CONSENT.optional.marketingPrivacy.purposeCode, st.marketingPrivacy ? 'GRANTED' : 'DENIED', null, st, pageId));
     events.push(makeEvent(form, 'OPT_AD_RECEIPT', C.CONSENT.optional.adReceipt.documentType, C.CONSENT.optional.adReceipt.purposeCode, st.adReceipt.granted ? 'GRANTED' : 'DENIED', null, st, pageId));
-    if (st.context === 'INTEGRATED') {
-      var other = st.businessId === 'RENTAL' ? 'TELECOM' : 'RENTAL';
-      events.push(makeEvent(form, 'OPT_CROSS_SHARE', C.CONSENT.optional.crossShare.documentType, C.CONSENT.optional.crossShare.purposeCode, st.crossShare ? 'GRANTED' : 'DENIED', st.crossShare ? other : null, st, pageId));
-    }
+    var other = st.businessId === 'RENTAL' ? 'TELECOM' : (st.businessId === 'TELECOM' ? 'RENTAL' : null);
+    var csGranted = !!st.crossShare;
+    events.push(makeEvent(form, 'OPT_CROSS_SHARE', cs.documentType, cs.purposeCode, csGranted ? 'GRANTED' : 'DENIED', csGranted ? other : null, st, pageId));
+    var crossState = {
+      businessId: st.businessId || null,
+      crossShare: csGranted,
+      grantedAt: csGranted ? nowIso : null,
+      consentVersion: C.CONSENT.version,
+      evidenceRef: pageId || 'web',
+      documentTextHash: fnv1a(itemText(form, 'OPT_CROSS_SHARE') || 'OPT_CROSS_SHARE'),
+      pageId: pageId
+    };
+    var crossMatrix = getCrossShareStatuses(crossState, now, null);
+    var idem = ensureIdempotencyKey(form);
     var extra = {
       businessId: st.businessId || null,
       businessName: biz ? biz.legalName : null,
       pageId: pageId,
       formVersion: 'V1.2',
       consentVersion: C.CONSENT.version,
+      idempotencyKey: idem,
+      requestId: 'req_' + idem,
+      submittedAt: nowIso,
       consents: {
         requiredPrivacy: { granted: st.requiredPrivacy, documentType: C.CONSENT.required.documentType, version: C.CONSENT.version },
         marketingPrivacy: { granted: st.marketingPrivacy, documentType: C.CONSENT.optional.marketingPrivacy.documentType, version: C.CONSENT.version },
         adReceipt: { granted: false, sms: false, kakao: false, channelsEnabled: false, note: '광고 발송 차단 플래그(false) — 발송 요건 확정·대표 승인 전 수집·발송하지 않음' },
-        crossShare: { granted: !!st.crossShare, documentType: C.CONSENT.optional.crossShare.documentType, version: C.CONSENT.version, transferAllowed: false }
+        crossShare: { granted: csGranted, documentType: cs.documentType, version: C.CONSENT.version, recipientId: csGranted ? other : null, transferAllowed: false, withdrawn: false, withdrawable: true, grantedAt: csGranted ? nowIso : null },
       },
       marketingOptIn: !!(st.marketingPrivacy && st.businessId),
       adReceipt: { products: [], channels: { SMS: false, KAKAO: false }, enabled: false },
-      crossShare: !!st.crossShare && st.context === 'INTEGRATED',
+      crossShare: csGranted,
+      crossShareMatrix: crossMatrix,
       consentEvents: events
     };
     return extra;
@@ -431,6 +476,22 @@
      서버측 검증을 대신하는 순수 함수 (단위 테스트·향후 서버 이식용)
      --------------------------------------------------------------- */
   function gate(code, reason) { return { allowed: false, code: code, reason: reason }; }
+  function isNonEmptyArray(x) { return Object.prototype.toString.call(x) === '[object Array]' && x.length > 0; }
+  var HASH_RE = /^[0-9a-f]{8,}$/i;
+
+  /* 동의 증빙 공통 검증(원문 해시·버전·접수 ID·증빙 참조·필수 동의 증빙) — 하나라도 누락 시 fail-closed */
+  function evidenceGate(ev, Consent) {
+    var e = ev || {};
+    if (e.requiredPrivacyGranted !== true) return gate('REQUIRED_CONSENT_EVIDENCE_MISSING', '필수 상담 동의 증빙 누락');
+    if (!e.intakeId) return gate('INTAKE_ID_MISSING', '고객 접수 ID 누락');
+    if (!e.evidenceRef) return gate('EVIDENCE_REF_MISSING', '동의 증빙 참조 누락');
+    if (!e.documentTextHash || !HASH_RE.test(String(e.documentTextHash))) return gate('CONSENT_TEXT_HASH_MISSING', '동의 원문 해시 누락');
+    var v = e.consentVersion || e.documentVersion;
+    if (!v) return gate('CONSENT_VERSION_MISSING', '동의 문구 버전 누락');
+    if (v !== Consent.version) return gate('STALE_VERSION', '동의 문구 버전 불일치');
+    if (e.consentVersion && e.documentVersion && e.consentVersion !== e.documentVersion) return gate('STALE_VERSION', '동의 문구 버전 불일치');
+    return null;
+  }
 
   function canSendAds(record, now, cfg) {
     var M = (cfg && cfg.MARKETING) || C.MARKETING;
@@ -440,15 +501,18 @@
     var svc = C.getService(r.product);
     if (!svc || svc.public !== true || svc.marketing !== true) return gate('PRODUCT_NOT_ALLOWED', '공개·마케팅 허용 상품 아님');
     if (svc.businessId !== r.businessId) return gate('BUSINESS_PRODUCT_MISMATCH', '상품과 사업자 불일치');
-    if (r.senderBusinessId !== r.businessId) return gate('SENDER_MISMATCH', '발신 사업자 불일치');
+    if (!r.senderBusinessId || r.senderBusinessId !== r.businessId) return gate('SENDER_MISMATCH', '발신 사업자 불일치');
     var ch = M.channels && M.channels[r.channel];
     if (!ch || ch.enabled !== true) return gate('CHANNEL_DISABLED', '채널 발송 요건 미확정·비활성');
     if (r.channel === 'SMS' && !ch.freeOptOut) return gate('FREE_OPT_OUT_NOT_READY', '무료 수신거부 수단(080 등) 미확정');
     if (ch.senderApproved !== true) return gate('SENDER_NOT_APPROVED', '발신자 승인 전');
     if (r.documentType !== 'PRIVACY_CONSENT_AD_RECEIPT' || r.decision !== 'GRANTED') return gate('NO_CONSENT', '광고 수신 동의 없음');
     if (r.withdrawnAt) return gate('WITHDRAWN', '수신 철회');
+    /* P0 강화: 상품·채널 동의 목록이 비어 있거나([], null, undefined) 필수 동의 증빙이 누락되면 무조건 차단 */
+    if (!isNonEmptyArray(r.products)) return gate('PRODUCT_CONSENT_LIST_MISSING', '동의한 상품 목록이 비어 있음([]·null·undefined) — 발송 차단');
+    if (!isNonEmptyArray(r.channels)) return gate('CHANNEL_CONSENT_LIST_MISSING', '동의한 채널 목록이 비어 있음([]·null·undefined) — 발송 차단');
+    var evG = evidenceGate(r, Consent); if (evG) return evG;
     if (Consent.approvalStatus !== 'APPROVED' || (cfg && cfg.META && cfg.META.approvalStatus !== 'APPROVED')) return gate('VERSION_NOT_APPROVED', '동의 문구 버전 미승인(초안)');
-    if (r.consentVersion !== Consent.version) return gate('STALE_VERSION', '동의 문구 버전 불일치');
     if (r.isSubcontractedData === true) return gate('SUBCONTRACTED_DATA', '수탁 목적 데이터는 자체 광고에 사용 불가');
     if (r.existingCustomer === true && r.proofVerified !== true) return gate('EXISTING_CUSTOMER_UNVERIFIED', '기존 고객 동의 이력 미입증');
     var granted = Date.parse(r.grantedAt || '');
@@ -460,8 +524,8 @@
     if (r.reconfirmDueAt) { var rc = Date.parse(r.reconfirmDueAt); if (isFinite(rc) && t >= rc) return gate('RECONFIRM_DUE', '2년 수신동의 확인 기한 도과'); }
     var hr = kstHour(t);
     if (hr >= M.quietHours.startHour || hr < M.quietHours.endHour) return gate('QUIET_HOURS', '21시~08시 발송 차단(내부 기준)');
-    if (r.products && r.products.length && r.products.indexOf(r.product) < 0) return gate('PRODUCT_NOT_CONSENTED', '동의한 상품 아님');
-    if (r.channels && r.channels.length && r.channels.indexOf(r.channel) < 0) return gate('CHANNEL_NOT_CONSENTED', '동의한 채널 아님');
+    if (r.products.indexOf(r.product) < 0) return gate('PRODUCT_NOT_CONSENTED', '동의한 상품 아님');
+    if (r.channels.indexOf(r.channel) < 0) return gate('CHANNEL_NOT_CONSENTED', '동의한 채널 아님');
     return { allowed: true, code: 'OK', reason: '' };
   }
 
@@ -487,8 +551,166 @@
     return { allowed: true, code: 'OK', reason: '' };
   }
 
+  /* ---------------------------------------------------------------
+     교차마케팅 조합별 게이트 (코웨이↔통신 제3자 제공 / 통신↔휴대폰 등 상품 간 이용)
+     --------------------------------------------------------------- */
+  function findCombo(comboId, cfg) {
+    var list = (cfg && cfg.CROSS_COMBINATIONS) || C.getCrossCombinations();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === comboId) return list[i]; }
+    return null;
+  }
+
+  function canCrossShare(comboId, record, now, cfg) {
+    var M = (cfg && cfg.MARKETING) || C.MARKETING;
+    var Consent = (cfg && cfg.CONSENT) || C.CONSENT;
+    var r = record || {};
+    var combo = findCombo(comboId, cfg);
+    if (!combo) return gate('UNKNOWN_COMBINATION', '알 수 없는 교차마케팅 조합');
+    if (r.withdrawnAt) return gate('WITHDRAWN', '교차마케팅 동의 철회 — 즉시 차단');
+    var toSvc = C.getService(combo.toProduct);
+    if (!toSvc || toSvc.public !== true) return gate('TARGET_PRODUCT_BLOCKED', '대상 상품 판매·공개 승인 전 차단(휴대폰 등)');
+    var fromSvc = C.getService(combo.fromProduct);
+    if (!fromSvc || fromSvc.businessId !== combo.fromBusinessId) return gate('INVALID_COMBINATION', '조합 정의 오류');
+    if (fromSvc.public !== true) return gate('SOURCE_PRODUCT_BLOCKED', '송신 상품이 공개·승인 전');
+    if (combo.transferType === 'THIRD_PARTY_PROVISION') {
+      if (M.crossShareEnabled !== true) return gate('CROSS_SHARE_DISABLED', '교차 사업자 공유 비활성(실제 처리관계 확인 전 차단)');
+    } else {
+      if (M.crossProductEnabled !== true) return gate('CROSS_PRODUCT_DISABLED', '동일 사업자 내 상품 간 교차마케팅 비활성');
+    }
+    if (r.documentType && r.documentType !== 'PRIVACY_CONSENT_CROSS_SHARE') return gate('NO_CROSS_SHARE_CONSENT', '교차마케팅 별도 동의 아님');
+    if (r.decision !== 'GRANTED') return gate('NO_CROSS_SHARE_CONSENT', '교차마케팅 별도 동의 없음');
+    if (combo.transferType === 'THIRD_PARTY_PROVISION') {
+      if (r.recipientId !== combo.toBusinessId) return gate('RECIPIENT_MISMATCH', '수령 사업자 불일치');
+      if (r.businessId && r.businessId !== combo.fromBusinessId) return gate('WRONG_SOURCE_BUSINESS', '송신 사업자 불일치');
+    }
+    if (combo.approved !== true) return gate('COMBINATION_NOT_APPROVED', '조합별 처리관계·계약 미승인(기본 차단)');
+    if ((M.approvedCombinations || []).indexOf(combo.id) < 0) return gate('COMBINATION_NOT_APPROVED', '조합별 처리관계·계약 미승인');
+    if (Consent.approvalStatus !== 'APPROVED' || (cfg && cfg.META && cfg.META.approvalStatus !== 'APPROVED')) return gate('VERSION_NOT_APPROVED', '동의 문구 버전 미승인(초안)');
+    var evG = evidenceGate(r, Consent); if (evG) return evG;
+    var granted = Date.parse(r.grantedAt || '');
+    if (!isFinite(granted)) return gate('NO_GRANT_TIME', '유효한 동의 시각 없음');
+    var t = nowMs(now);
+    if (t < granted) return gate('INVALID_TIME', '동의 시각 이전');
+    if (t >= addYearsKST(new Date(granted), M.marketingMaxYears || 2).getTime()) return gate('CONSENT_EXPIRED', '교차마케팅 동의 최대 2년 만료');
+    return { allowed: true, code: 'OK', reason: '' };
+  }
+
+  /* 조합별 동의 상태표: 조합마다 applicable/consentGiven/status/allowed 를 분리 산출 */
+  function getCrossShareStatuses(state, now, cfg) {
+    var st = state || {};
+    var combos = (cfg && cfg.CROSS_COMBINATIONS) || C.getCrossCombinations();
+    var Consent = (cfg && cfg.CONSENT) || C.CONSENT;
+    return combos.map(function (combo) {
+      var applicable = !st.businessId || st.businessId === combo.fromBusinessId;
+      var base = {
+        comboId: combo.id, transferType: combo.transferType,
+        fromBusinessId: combo.fromBusinessId, toBusinessId: combo.toBusinessId,
+        fromProduct: combo.fromProduct, toProduct: combo.toProduct,
+        applicable: applicable, consentGiven: false, withdrawn: !!st.withdrawnAt
+      };
+      if (!applicable) { base.status = 'NOT_APPLICABLE'; base.allowed = false; return base; }
+      var granted = st.crossShare === true;
+      var decision = st.withdrawnAt ? 'WITHDRAWN' : (granted ? 'GRANTED' : 'DENIED');
+      var rec = {
+        businessId: combo.fromBusinessId, recipientId: combo.toBusinessId,
+        product: combo.fromProduct, targetProduct: combo.toProduct,
+        documentType: 'PRIVACY_CONSENT_CROSS_SHARE', decision: decision,
+        grantedAt: st.grantedAt || null, withdrawnAt: st.withdrawnAt || null,
+        consentVersion: st.consentVersion || Consent.version, documentVersion: st.consentVersion || Consent.version,
+        evidenceRef: st.evidenceRef || st.pageId || 'web',
+        documentTextHash: st.documentTextHash || '00000000',
+        intakeId: st.intakeId || 'PENDING', requiredPrivacyGranted: st.requiredPrivacyGranted !== false
+      };
+      var res = canCrossShare(combo.id, rec, now, cfg);
+      base.consentGiven = granted && !st.withdrawnAt;
+      base.status = res.code; base.allowed = res.allowed;
+      return base;
+    });
+  }
+
+  /* ---------------------------------------------------------------
+     휴대폰 판매·접수·API 차단 게이트 (P1-8): noindex/robots 외에 판매·접수 자체를 차단
+     --------------------------------------------------------------- */
+  function guardMobileSales(payload) {
+    var p = payload || {};
+    var mobile = C.getService('MOBILE');
+    var page = p.pageId ? C.getPage(p.pageId) : null;
+    var isMobilePage = !!(page && (page.serviceTypes || []).indexOf('MOBILE') >= 0);
+    var wantsMobile = /휴대폰|알뜰폰/.test(String(p.interest || '')) || p.product === 'MOBILE' || p.serviceCode === 'MOBILE';
+    if (isMobilePage || wantsMobile) {
+      if (!(mobile && mobile.public === true && mobile.intake === true && mobile.marketing === true)) {
+        return { ok: false, code: 'MOBILE_SALES_DISABLED', message: '휴대폰 판매·접수·공개는 사전승낙서 발급 및 재개 승인 전까지 차단됩니다.' };
+      }
+    }
+    return null;
+  }
+
+  /* ---------------------------------------------------------------
+     광고 발송 통합 검증 (P0-4): 마케팅 동의 + 광고 수신동의 + 상품 + 채널 + 발신 사업자
+     + 필요한 교차 제공 동의를 전부 함께 검증 — 하나라도 빠지면 차단
+     --------------------------------------------------------------- */
+  function canSendMarketingMessage(request, now, cfg) {
+    var M = (cfg && cfg.MARKETING) || C.MARKETING;
+    var Consent = (cfg && cfg.CONSENT) || C.CONSENT;
+    var r = request || {};
+    if (M.adSendEnabled !== true) return gate('ADS_DISABLED', '실제 광고 발송 비활성(대표 별도 승인 전)');
+    var svc = C.getService(r.product);
+    if (!svc || svc.public !== true || svc.marketing !== true) return gate('PRODUCT_NOT_ALLOWED', '공개·마케팅 허용 상품 아님');
+    if (svc.businessId !== r.businessId) return gate('BUSINESS_PRODUCT_MISMATCH', '상품과 사업자 불일치');
+    if (!r.senderBusinessId || r.senderBusinessId !== r.businessId) return gate('SENDER_MISMATCH', '발신 사업자 불일치');
+    var ch = M.channels && M.channels[r.channel];
+    if (!ch || ch.enabled !== true) return gate('CHANNEL_DISABLED', '채널 발송 요건 미확정·비활성');
+    if (r.channel === 'SMS' && !ch.freeOptOut) return gate('FREE_OPT_OUT_NOT_READY', '무료 수신거부 수단(080 등) 미확정');
+    if (ch.senderApproved !== true) return gate('SENDER_NOT_APPROVED', '발신자 승인 전');
+    if (Consent.approvalStatus !== 'APPROVED' || (cfg && cfg.META && cfg.META.approvalStatus !== 'APPROVED')) return gate('VERSION_NOT_APPROVED', '동의 문구 버전 미승인(초안)');
+    if (r.isSubcontractedData === true) return gate('SUBCONTRACTED_DATA', '수탁 목적 데이터는 자체 광고에 사용 불가');
+    if (r.existingCustomer === true && r.proofVerified !== true) return gate('EXISTING_CUSTOMER_UNVERIFIED', '기존 고객 동의 이력 미입증');
+    var t = nowMs(now);
+
+    /* 1) 마케팅 목적 개인정보 처리 동의 (선택 1) */
+    var mk = r.marketingConsent || {};
+    if (mk.documentType !== 'PRIVACY_CONSENT_MARKETING' || mk.decision !== 'GRANTED') return gate('MARKETING_CONSENT_MISSING', '마케팅용 개인정보 처리 동의 없음');
+    if (mk.withdrawnAt) return gate('MARKETING_WITHDRAWN', '마케팅 개인정보 동의 철회');
+    var mkEv = evidenceGate(mk, Consent); if (mkEv) return mkEv;
+    var mkG = Date.parse(mk.grantedAt || '');
+    if (!isFinite(mkG)) return gate('NO_GRANT_TIME', '마케팅 동의 시각 없음');
+    if (t < mkG) return gate('INVALID_TIME', '마케팅 동의 시각 이전');
+    if (t >= addYearsKST(new Date(mkG), M.marketingMaxYears || 2).getTime()) return gate('CONSENT_EXPIRED', '마케팅 동의 최대 2년 만료');
+    if (mk.reconfirmDueAt) { var mkRc = Date.parse(mk.reconfirmDueAt); if (isFinite(mkRc) && t >= mkRc) return gate('RECONFIRM_DUE', '2년 수신동의 확인 기한 도과'); }
+
+    /* 2) 광고성 정보 수신 동의 (선택 2) — 상품·채널 목록이 비어 있으면 무조건 차단 */
+    var ad = r.adReceiptConsent || {};
+    if (ad.documentType !== 'PRIVACY_CONSENT_AD_RECEIPT' || ad.decision !== 'GRANTED') return gate('AD_RECEIPT_CONSENT_MISSING', '광고성 정보 수신 동의 없음');
+    if (ad.withdrawnAt) return gate('AD_RECEIPT_WITHDRAWN', '광고 수신 동의 철회');
+    var adEv = evidenceGate(ad, Consent); if (adEv) return adEv;
+    if (!isNonEmptyArray(ad.products)) return gate('PRODUCT_CONSENT_LIST_MISSING', '동의한 상품 목록이 비어 있음 — 발송 차단');
+    if (!isNonEmptyArray(ad.channels)) return gate('CHANNEL_CONSENT_LIST_MISSING', '동의한 채널 목록이 비어 있음 — 발송 차단');
+    if (ad.products.indexOf(r.product) < 0) return gate('PRODUCT_NOT_CONSENTED', '해당 상품 수신 동의 없음');
+    if (ad.channels.indexOf(r.channel) < 0) return gate('CHANNEL_NOT_CONSENTED', '해당 채널 수신 동의 없음');
+    var adG = Date.parse(ad.grantedAt || '');
+    if (!isFinite(adG)) return gate('NO_GRANT_TIME', '광고 수신 동의 시각 없음');
+    if (t < adG) return gate('INVALID_TIME', '광고 수신 동의 시각 이전');
+    if (t >= addYearsKST(new Date(adG), M.marketingMaxYears || 2).getTime()) return gate('CONSENT_EXPIRED', '광고 수신 동의 최대 2년 만료');
+    if (ad.reconfirmDueAt) { var adRc = Date.parse(ad.reconfirmDueAt); if (isFinite(adRc) && t >= adRc) return gate('RECONFIRM_DUE', '2년 수신동의 확인 기한 도과'); }
+
+    /* 3) 다른 사업자로부터 교차 제공된 데이터라면 해당 조합의 교차마케팅 동의까지 함께 검증 */
+    if (r.sourceBusinessId && r.sourceBusinessId !== r.businessId) {
+      var comboId = r.sourceBusinessId + '>' + r.businessId;
+      var csRes = canCrossShare(comboId, r.crossShareConsent || {}, now, cfg);
+      if (!csRes.allowed) return gate(csRes.code === 'OK' ? 'CROSS_SHARE_CONSENT_REQUIRED' : csRes.code, '교차 제공 동의 검증 실패: ' + csRes.reason);
+    } else if (r.crossSharedConsentRequired === true && !r.crossShareConsent) {
+      return gate('CROSS_SHARE_CONSENT_REQUIRED', '교차 제공 동의 필요');
+    }
+    var hr = kstHour(t);
+    if (hr >= M.quietHours.startHour || hr < M.quietHours.endHour) return gate('QUIET_HOURS', '21시~08시 발송 차단(내부 기준)');
+    return { allowed: true, code: 'OK', reason: '' };
+  }
+
   function validatePayload(payload, now, cfg) {
     var p = payload || {};
+    /* 휴대폰 판매·접수·API 게이트(P1-8): 휴대폰 페이지·휴대폰 상품은 페이지/항목 검증보다 먼저 차단 */
+    var mg = guardMobileSales(p);
+    if (mg) return mg;
     var page = C.getPage(p.pageId || '');
     if (!page) return { ok: false, code: 'UNKNOWN_PAGE', message: '알 수 없는 페이지' };
     if (!page.canIntake) return { ok: false, code: 'PAGE_NO_INTAKE', message: '접수 불가 페이지' };
@@ -510,7 +732,11 @@
     }
     var cross = p.consents && p.consents.crossShare;
     if (cross && cross.granted === true) normalized.consents.crossShare.transferAllowed = false;
-    normalized._gate = { transferAllowed: false, adSendAllowed: false };
+    normalized.crossShareMatrix = getCrossShareStatuses({
+      businessId: p.businessId, crossShare: !!(cross && cross.granted),
+      grantedAt: (cross && cross.grantedAt) || null, pageId: p.pageId
+    }, now, cfg);
+    normalized._gate = { transferAllowed: false, adSendAllowed: false, mobileSalesAllowed: false };
     return { ok: true, code: 'OK', normalized: normalized };
   }
 
@@ -528,6 +754,10 @@
     appendEventsLocal: appendEventsLocal,
     canSendAds: canSendAds,
     canTransfer: canTransfer,
+    canCrossShare: canCrossShare,
+    getCrossShareStatuses: getCrossShareStatuses,
+    guardMobileSales: guardMobileSales,
+    canSendMarketingMessage: canSendMarketingMessage,
     validatePayload: validatePayload,
     /* 시간 도우미 (테스트·설명용) */
     _util: { fnv1a: fnv1a, kstIso: kstIso, addDays: addDays, addYearsKST: addYearsKST, kstHour: kstHour, itemText: itemText }

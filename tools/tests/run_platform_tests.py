@@ -10,6 +10,7 @@ BPICK-PLATFORM-LEGAL-20261231 — V1.2 통합 구현 자동 검증 (10개 항목
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -71,7 +72,7 @@ def unit_tests():
                 return v
         return v
 
-    C = json.loads(ctx.eval("JSON.stringify({META:BPickConfig.META, COMMON:BPickConfig.COMMON, BUSINESSES:BPickConfig.BUSINESSES, SERVICES:BPickConfig.SERVICES, MARKETING:BPickConfig.MARKETING, CONSENT:BPickConfig.CONSENT, PAGES:BPickConfig.PAGES})"))
+    C = json.loads(ctx.eval("JSON.stringify({META:BPickConfig.META, COMMON:BPickConfig.COMMON, BUSINESSES:BPickConfig.BUSINESSES, SERVICES:BPickConfig.SERVICES, MARKETING:BPickConfig.MARKETING, CONSENT:BPickConfig.CONSENT, PAGES:BPickConfig.PAGES, ROOT_SEO:BPickConfig.ROOT_SEO, COMPONENTS:BPickConfig.COMPONENTS, EXPANSION:BPickConfig.EXPANSION})"))
 
     # --- 1. 푸터 3종 ---
     f_int = js("BPickFooter.renderHTML('INTEGRATED', {base:'', pageId:'home', year:2026})")
@@ -111,11 +112,12 @@ def unit_tests():
     ch = js("BPickConsent.renderConsentHTML({context:'RENTAL', base:'../../', pageId:'landing-coway'})")
     ch_i = js("BPickConsent.renderConsentHTML({context:'INTEGRATED', base:'../../', pageId:'landing-integrated'})")
     pk = js("BPickConsent.businessPickerHTML({context:'INTEGRATED'})")
-    rec("T04a", "동의 UI: 필수 1종 + 선택 3종(통합) · 초기값 전부 미체크(checked 속성 0건)",
+    rec("T04a", "동의 UI: 필수 1종 + 선택 3종(전 페이지 — P1-6로 RENTAL·TELECOM 단독 상담에도 교차마케팅 선택 동의 적용) · 초기값 전부 미체크(checked 속성 0건)",
         ch.count('data-bp-consent="REQUIRED_PRIVACY"') == 1 and ch.count('data-bp-consent="OPT_MARKETING_PRIVACY"') == 1
         and ch.count('data-bp-consent="OPT_AD_RECEIPT"') == 1 and "checked" not in ch
         and ch_i.count('data-bp-consent="OPT_CROSS_SHARE"') == 1 and "checked" not in ch_i
-        and 'data-bp-consent="OPT_CROSS_SHARE"' not in ch)
+        and ch.count('data-bp-consent="OPT_CROSS_SHARE"') == 1
+        and ch.count('data-bp-consent="OPT_CROSS_SHARE"') == 1 and 'id="fOptCrossShare"' in ch)
     rec("T04b", "광고 수신 채널 문자/카카오톡 개별 선택 구조 + 비활성 표시(disabled·발송 비활성)",
         'data-bp-ad-channel="SMS"' in ch and 'data-bp-ad-channel="KAKAO"' in ch
         and ch.count("data-channel-enabled=\"false\"") == 2 and "비활성(차단)" in ch)
@@ -150,7 +152,7 @@ def unit_tests():
 
     p6 = json.loads(json.dumps(base_payload)); p6["interest"] = "휴대폰"
     r = js("BPickConsent.validatePayload(" + json.dumps(p6) + ", '2026-12-31T05:00:00Z')")
-    rec("T09a", "휴대폰 상품 선택값 접수 거절(차단)", r.get("ok") is False and r.get("code") == "INTEREST_NOT_ALLOWED", json.dumps(r, ensure_ascii=False))
+    rec("T09a", "휴대폰 상품 선택값 접수 거절(차단 — P1-8로 차단 코드를 MOBILE_SALES_DISABLED로 통일)", r.get("ok") is False and r.get("code") == "MOBILE_SALES_DISABLED", json.dumps(r, ensure_ascii=False))
 
     p7 = json.loads(json.dumps(base_payload)); p7["consents"]["adReceipt"] = {"granted": True, "sms": True, "kakao": True}
     r = js("BPickConsent.validatePayload(" + json.dumps(p7) + ", '2026-12-31T05:00:00Z')")
@@ -163,7 +165,7 @@ def unit_tests():
 
     p9 = json.loads(json.dumps(base_payload)); p9["pageId"] = "mobile"
     r = js("BPickConsent.validatePayload(" + json.dumps(p9) + ", '2026-12-31T05:00:00Z')")
-    rec("T09b", "차단 페이지(mobile) 접수 거절", r.get("ok") is False and r.get("code") == "PAGE_NO_INTAKE")
+    rec("T09b", "차단 페이지(mobile) 접수 거절(P1-8 MOBILE_SALES_DISABLED)", r.get("ok") is False and r.get("code") == "MOBILE_SALES_DISABLED", json.dumps(r, ensure_ascii=False))
 
     # --- 7. 잘못된 사업자 간 공유 차단 ---
     cross = {"businessId": "RENTAL", "recipientId": "TELECOM", "product": "COWAY_RENTAL", "documentType": "PRIVACY_CONSENT_CROSS_SHARE",
@@ -189,6 +191,8 @@ def unit_tests():
     ad = {"businessId": "RENTAL", "senderBusinessId": "RENTAL", "product": "COWAY_RENTAL", "channel": "SMS",
           "documentType": "PRIVACY_CONSENT_AD_RECEIPT", "decision": "GRANTED",
           "grantedAt": "2026-12-30T01:00:00Z", "withdrawnAt": None, "consentVersion": "V1.2",
+          "documentVersion": "V1.2", "requiredPrivacyGranted": True, "intakeId": "IN-20261231-TEST01",
+          "evidenceRef": "landing-coway", "documentTextHash": "3e6ece46",
           "isSubcontractedData": False, "existingCustomer": False, "proofVerified": True,
           "products": ["COWAY_RENTAL"], "channels": ["SMS"]}
     r = js("BPickConsent.canSendAds(" + json.dumps(ad) + ",'2026-12-31T05:00:00Z')")
@@ -632,6 +636,8 @@ def e2e_tests():
             ctx.close()
 
             rec("U01", "푸터 3종·동의 UI·정책 화면 스크린샷 캡처 완료", len(shot_log) >= 16, "%d files" % len(shot_log), ", ".join(shot_log[:24]))
+            # ---------- V1.2 rev2 (추가 결정 8건 + ChatGPT 1차 검수 P0/P1) 렌더 검증 ----------
+            rev2_e2e(browser, base, route_handler, shot, captured)
         finally:
             browser.close()
             srv.shutdown()
@@ -639,11 +645,558 @@ def e2e_tests():
     return shot_log
 
 
+# =====================================================================
+#  4. V1.2 rev2 — 대표 추가 결정 8건 + ChatGPT 1차 검수 P0 5건 / P1 3건 검증
+# =====================================================================
+def rev2_js_fixtures():
+    consent_cs = {"documentType": "PRIVACY_CONSENT_CROSS_SHARE", "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+                  "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2", "documentTextHash": "ab961dcc",
+                  "evidenceRef": "landing-integrated", "intakeId": "IN-20261231-ABCDEF", "requiredPrivacyGranted": True}
+    mk = {"documentType": "PRIVACY_CONSENT_MARKETING", "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+          "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2", "documentTextHash": "f86bd07e",
+          "evidenceRef": "landing-integrated", "intakeId": "IN-20261231-ABCDEF", "requiredPrivacyGranted": True}
+    ad = {"documentType": "PRIVACY_CONSENT_AD_RECEIPT", "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+          "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2", "documentTextHash": "3e6ece46",
+          "evidenceRef": "landing-integrated", "intakeId": "IN-20261231-ABCDEF", "requiredPrivacyGranted": True,
+          "products": ["COWAY_RENTAL"], "channels": ["SMS"]}
+    req = {"businessId": "RENTAL", "senderBusinessId": "RENTAL", "product": "COWAY_RENTAL", "channel": "SMS",
+           "marketingConsent": mk, "adReceiptConsent": ad, "isSubcontractedData": False, "existingCustomer": False, "proofVerified": True}
+    return consent_cs, mk, ad, req
+
+
+def rev2_js_setup(ctx):
+    ctx.eval("""
+    var C = BPickConfig;
+    function clone(o){ return JSON.parse(JSON.stringify(o)); }
+    var permissive = {
+      META: { approvalStatus: 'APPROVED' },
+      CONSENT: (function(){ var c = clone(C.CONSENT); c.approvalStatus = 'APPROVED'; return c; })(),
+      MARKETING: (function(){
+        var m = clone(C.MARKETING);
+        m.adSendEnabled = true; m.crossShareEnabled = true; m.crossProductEnabled = true;
+        m.channels.SMS.enabled = true; m.channels.SMS.freeOptOut = '080-000-0000'; m.channels.SMS.senderApproved = true;
+        m.channels.KAKAO.enabled = true; m.channels.KAKAO.freeOptOut = '080-000-0000'; m.channels.KAKAO.senderApproved = true;
+        m.approvedCombinations = C.getCrossCombinations().map(function(c){ return c.id; });
+        return m;
+      })(),
+      CROSS_COMBINATIONS: clone(C.getCrossCombinations()).map(function(c){ c.approved = true; return c; })
+    };
+    """)
+
+
+def rev2_unit_tests():
+    ctx = quickjs.Context()
+    for name in ("bpick-config.js", "bpick-footer.js", "bpick-consent.js"):
+        ctx.eval((REPO / "assets" / name).read_text(encoding="utf-8"))
+    rev2_js_setup(ctx)
+
+    def js(expr):
+        v = ctx.eval("JSON.stringify(" + expr + ")")
+        if v is None:
+            return None
+        try:
+            return json.loads(v)
+        except Exception:
+            return v
+
+    C = json.loads(ctx.eval("JSON.stringify({ROOT_SEO:BPickConfig.ROOT_SEO, COMPONENTS:BPickConfig.COMPONENTS, EXPANSION:BPickConfig.EXPANSION, SERVICES:BPickConfig.SERVICES, MARKETING:BPickConfig.MARKETING, CONSENT:BPickConfig.CONSENT, PAGES:BPickConfig.PAGES})"))
+
+    # --- R01 배너 재사용 플래그 + 판매 활성화 분리 ---
+    b = C["COMPONENTS"]["rootBanner"]
+    rec("R01", "대표 배너 재사용 설정: rootBanner.enabled=true·기존 banner.webp·BRAND_INFO_BANNER·판매 활성화와 분리, MOBILE 플래그는 계속 false",
+        b["enabled"] is True and b["src"] == "assets/card/banner.webp" and b.get("kind") == "BRAND_INFO_BANNER"
+        and b.get("salesActivationSeparated") is True and "휴대폰" in b["alt"]
+        and C["SERVICES"]["MOBILE"]["public"] is False and C["SERVICES"]["MOBILE"]["intake"] is False and C["SERVICES"]["MOBILE"]["marketing"] is False,
+        json.dumps(b, ensure_ascii=False)[:200])
+
+    # --- R02 SEO 4키워드 ---
+    seo = C["ROOT_SEO"]
+    terms = ["코웨이", "인터넷", "IPTV", "휴대폰"]
+    fields = ["title", "description", "keywords", "ogTitle", "ogDescription", "ogImageAlt"]
+    missing = [f for f in fields if not all(t in seo[f] for t in terms)]
+    known = " ".join(seo["knowsAbout"])
+    rec("R02", "루트 SEO 설정: 타이틀·description·keywords·OG 6개 필드 모두 코웨이·인터넷·IPTV·휴대폰 4키워드 포함 + 구조화(knowsAbout) 휴대폰 개통 포함 + 깨진 문구 없음",
+        not missing and "휴대폰" in known and all(t in known for t in ["코웨이", "인터넷", "IPTV"])
+        and "요금표을" not in seo["description"] and "휴대폰" in seo["description"], str(missing))
+
+    # --- R03 교차마케팅 동의 구조 ---
+    cs = C["CONSENT"]["optional"]["crossShare"]
+    combos = cs["combinations"]
+    ids = [c["id"] for c in combos]
+    def combo_ok(c):
+        return all(c.get(k) for k in ("id", "transferType", "fromBusinessId", "toBusinessId", "fromProduct", "toProduct", "purposes" if False else "purpose", "items", "retention", "toBusinessName"))
+    rec("R03", "교차마케팅 동의 구조: 조합 5개(코웨이↔통신 2 + 통신↔휴대폰 2 + 코웨이→휴대폰 1) · 조합별 목적·대상 사업자·제공 항목·보유기간 분리 · 선택(optional)·기본 미체크·언제든 철회 가능 · 전 조합 기본 차단",
+        len(combos) == 5 and all(combo_ok(c) for c in combos)
+        and set(["RENTAL>TELECOM", "TELECOM>RENTAL", "TELECOM>MOBILE", "MOBILE>TELECOM"]) <= set(ids)
+        and cs.get("optional") is True and cs.get("defaultGranted") is False
+        and cs["withdraw"]["anytime"] is True and "철회" in cs["withdraw"]["method"] and "즉시 중단" in cs["withdraw"]["effect"]
+        and all(c.get("approved") is False for c in combos)
+        and C["MARKETING"]["crossShareEnabled"] is False and C["MARKETING"]["crossProductEnabled"] is False
+        and C["MARKETING"]["approvedCombinations"] == [],
+        "ids=%s" % ids)
+
+    # --- R04 교차마케팅 UI 전 페이지(P1-6) ---
+    html = {ctxn: js("BPickConsent.renderConsentHTML({context:'%s', base:'../../', pageId:'landing-%s'})" % (ctxn, ctxn.lower())) for ctxn in ("RENTAL", "TELECOM", "INTEGRATED")}
+    counts = {k: v.count("data-bp-cross-combo=") for k, v in html.items()}
+    needed = ["대상 사업자", "이용·제공 목적", "제공 항목", "보유기간", "언제든 철회 가능", "선택·기본 미체크", "확인 전 차단"]
+    rec("R04", "교차마케팅 선택 동의 UI: RENTAL·TELECOM 단독 상담과 통합 모두에 적용(조합 수 2/3/5) · 조합별 대상 사업자·목적·항목·보유기간 표시 · 철회 문구 · 초기 미체크(checked 0건)",
+        counts == {"RENTAL": 2, "TELECOM": 3, "INTEGRATED": 5}
+        and all(all(x in html[k] for x in needed) for k in html)
+        and all("checked" not in html[k] for k in html)
+        and all(html[k].count('data-bp-consent="OPT_CROSS_SHARE"') == 1 for k in html),
+        json.dumps(counts))
+
+    # --- R05 교차마케팅 조합별 게이트(JS) ---
+    consent_cs, mk, ad, req = rev2_js_fixtures()
+
+    def csrec(cid, **over):
+        d = {k: v for k, v in consent_cs.items()}
+        d.update({"businessId": "RENTAL", "recipientId": "TELECOM", "product": "COWAY_RENTAL"})
+        if cid.startswith("TELECOM"):
+            d.update({"businessId": "TELECOM", "recipientId": "RENTAL" if cid == "TELECOM>RENTAL" else "TELECOM", "product": "TELECOM_INTERNET"})
+        if cid.startswith("MOBILE"):
+            d.update({"businessId": "TELECOM", "recipientId": "TELECOM", "product": "MOBILE"})
+        if cid == "RENTAL>MOBILE":
+            d.update({"businessId": "RENTAL", "recipientId": "TELECOM", "product": "COWAY_RENTAL"})
+        d.update(over)
+        return d
+
+    d_codes = {cid: js("BPickConsent.canCrossShare('%s', %s, '2026-12-31T05:00:00Z')" % (cid, json.dumps(csrec(cid))))["code"] for cid in ids}
+    rec("R05a", "교차마케팅 JS 게이트 기본 차단(5개 조합): 코웨이↔통신 CROSS_SHARE_DISABLED·휴대폰 대상 TARGET_PRODUCT_BLOCKED·휴대폰 출처 SOURCE_PRODUCT_BLOCKED",
+        d_codes["RENTAL>TELECOM"] == "CROSS_SHARE_DISABLED" and d_codes["TELECOM>RENTAL"] == "CROSS_SHARE_DISABLED"
+        and d_codes["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED" and d_codes["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED"
+        and d_codes["MOBILE>TELECOM"] == "SOURCE_PRODUCT_BLOCKED", json.dumps(d_codes))
+
+    p1 = js("BPickConsent.canCrossShare('RENTAL>TELECOM', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("RENTAL>TELECOM")))
+    p2 = js("BPickConsent.canCrossShare('TELECOM>RENTAL', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("TELECOM>RENTAL")))
+    rec("R05b", "교차마케팅 JS 게이트(테스트 permissive): 코웨이↔통신 두 조합 동의·승인 충족 시에만 허용", p1["allowed"] is True and p2["allowed"] is True, json.dumps([p1, p2], ensure_ascii=False))
+
+    wd_codes = {cid: js("BPickConsent.canCrossShare('%s', %s, '2026-12-31T05:00:00Z', permissive)" % (cid, json.dumps(csrec(cid, withdrawnAt="2026-12-30T12:00:00+09:00"))))["code"] for cid in ids}
+    rec("R05c", "교차마케팅 JS 게이트: 5개 조합 모두 철회 시 즉시 차단(WITHDRAWN)", all(v == "WITHDRAWN" for v in wd_codes.values()), json.dumps(wd_codes))
+
+    mob = js("BPickConsent.canCrossShare('TELECOM>MOBILE', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("TELECOM>MOBILE")))
+    den = js("BPickConsent.canCrossShare('RENTAL>TELECOM', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("RENTAL>TELECOM", decision="DENIED")))
+    exp = js("BPickConsent.canCrossShare('RENTAL>TELECOM', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("RENTAL>TELECOM", grantedAt="2024-12-01T10:00:00+09:00")))
+    unk = js("BPickConsent.canCrossShare('NOPE>X', %s, '2026-12-31T05:00:00Z', permissive)" % json.dumps(csrec("RENTAL>TELECOM")))
+    rec("R05d", "교차마케팅 JS 게이트: 통신→휴대폰은 permissive 라도 TARGET_PRODUCT_BLOCKED·미동의 NO_CROSS_SHARE_CONSENT·2년 만료 CONSENT_EXPIRED·알 수 없는 조합 UNKNOWN_COMBINATION",
+        mob["code"] == "TARGET_PRODUCT_BLOCKED" and den["code"] == "NO_CROSS_SHARE_CONSENT" and exp["code"] == "CONSENT_EXPIRED" and unk["code"] == "UNKNOWN_COMBINATION",
+        "%s/%s/%s/%s" % (mob["code"], den["code"], exp["code"], unk["code"]))
+
+    st = js("BPickConsent.getCrossShareStatuses({businessId:'RENTAL', crossShare:true, grantedAt:'2026-12-30T10:00:00+09:00', consentVersion:'V1.2', evidenceRef:'landing-coway', documentTextHash:'ab961dcc', pageId:'landing-coway'}, '2026-12-31T05:00:00Z')")
+    by = {x["comboId"]: x for x in st}
+    rec("R05e", "조합별 동의 상태표: RENTAL 선택+교차 동의 체크 시 RENTAL>TELECOM(동의함·차단 CROSS_SHARE_DISABLED)·RENTAL>MOBILE(동의함·TARGET_PRODUCT_BLOCKED)·TELECOM>RENTAL(해당 없음 NOT_APPLICABLE)",
+        by["RENTAL>TELECOM"]["applicable"] is True and by["RENTAL>TELECOM"]["consentGiven"] is True and by["RENTAL>TELECOM"]["status"] == "CROSS_SHARE_DISABLED" and by["RENTAL>TELECOM"]["allowed"] is False
+        and by["RENTAL>MOBILE"]["consentGiven"] is True and by["RENTAL>MOBILE"]["status"] == "TARGET_PRODUCT_BLOCKED"
+        and by["TELECOM>RENTAL"]["applicable"] is False and by["TELECOM>RENTAL"]["status"] == "NOT_APPLICABLE",
+        json.dumps({k: (v["status"], v["consentGiven"]) for k, v in by.items()}, ensure_ascii=False))
+    st_wd = js("BPickConsent.getCrossShareStatuses({businessId:'RENTAL', crossShare:true, grantedAt:'2026-12-30T10:00:00+09:00', withdrawnAt:'2026-12-30T12:00:00+09:00', consentVersion:'V1.2', evidenceRef:'landing-coway', documentTextHash:'ab961dcc', pageId:'landing-coway'}, '2026-12-31T05:00:00Z')")
+    byw = {x["comboId"]: x for x in st_wd}
+    rec("R05f", "조합별 동의 상태표(철회): 철회 시 해당 조합 동의 상태 consentGiven=false·status WITHDRAWN",
+        byw["RENTAL>TELECOM"]["status"] == "WITHDRAWN" and byw["RENTAL>TELECOM"]["consentGiven"] is False and byw["RENTAL>TELECOM"]["withdrawn"] is True, json.dumps({k: v["status"] for k, v in byw.items()}, ensure_ascii=False))
+
+    # --- R06 canSendAds 강화(P0-3 · JS) ---
+    now_js = "'2026-12-31T05:00:00Z'"
+    def ads(r):
+        return js("BPickConsent.canSendAds(%s, %s, permissive)" % (json.dumps(r), now_js))
+    ok_ad = ads(dict(ad, businessId="RENTAL", senderBusinessId="RENTAL", product="COWAY_RENTAL", channel="SMS"))
+    bad = []
+    cases = [("products=[]", {"products": []}, "PRODUCT_CONSENT_LIST_MISSING"),
+             ("products=null", {"products": None}, "PRODUCT_CONSENT_LIST_MISSING"),
+             ("products 키 없음", {"products": "__DEL__"}, "PRODUCT_CONSENT_LIST_MISSING"),
+             ("channels=[]", {"channels": []}, "CHANNEL_CONSENT_LIST_MISSING"),
+             ("channels=null", {"channels": None}, "CHANNEL_CONSENT_LIST_MISSING"),
+             ("channels 키 없음", {"channels": "__DEL__"}, "CHANNEL_CONSENT_LIST_MISSING"),
+             ("intakeId 누락", {"intakeId": None}, "INTAKE_ID_MISSING"),
+             ("evidenceRef 누락", {"evidenceRef": ""}, "EVIDENCE_REF_MISSING"),
+             ("documentTextHash 누락", {"documentTextHash": None}, "CONSENT_TEXT_HASH_MISSING"),
+             ("requiredPrivacyGranted 누락", {"requiredPrivacyGranted": False}, "REQUIRED_CONSENT_EVIDENCE_MISSING"),
+             ("consentVersion 누락", {"consentVersion": None, "documentVersion": None}, "CONSENT_VERSION_MISSING")]
+    for label, over, code in cases:
+        rr = dict(ad, businessId="RENTAL", senderBusinessId="RENTAL", product="COWAY_RENTAL", channel="SMS")
+        for k, v in over.items():
+            if v == "__DEL__":
+                rr.pop(k, None)
+            else:
+                rr[k] = v
+        got = ads(rr)["code"]
+        if got != code:
+            bad.append("%s: %s != %s" % (label, got, code))
+    rec("R06", "P0-3 canSendAds(JS) 강화: 상품·채널 동의 목록 [](빈값)·null·누락 및 필수 동의 증빙(접수 ID·증빙 참조·원문 해시·필수 동의·버전) 누락 시 무조건 발송 차단(11케이스)",
+        ok_ad["allowed"] is True and not bad, "; ".join(bad) or json.dumps(ok_ad, ensure_ascii=False))
+
+    # --- R07 광고 발송 통합 검증(P0-4 · JS) ---
+    def mreq(r):
+        return js("BPickConsent.canSendMarketingMessage(%s, %s, permissive)" % (json.dumps(r), now_js))
+    base_req = json.loads(json.dumps(req))
+    ok_m = mreq(base_req)
+    def mut(fn, code, label):
+        rr = json.loads(json.dumps(base_req)); fn(rr)
+        got = mreq(rr)["code"]
+        return got == code, "%s: %s!=%s" % (label, got, code)
+    checks = [
+        mut(lambda r: r.update({"marketingConsent": None}), "MARKETING_CONSENT_MISSING", "마케팅 동의 없음"),
+        mut(lambda r: r["marketingConsent"].update({"withdrawnAt": "2026-12-30T12:00:00+09:00"}), "MARKETING_WITHDRAWN", "마케팅 철회"),
+        mut(lambda r: r["marketingConsent"].update({"grantedAt": "2024-12-01T10:00:00+09:00"}), "CONSENT_EXPIRED", "마케팅 2년 만료"),
+        mut(lambda r: r.update({"adReceiptConsent": None}), "AD_RECEIPT_CONSENT_MISSING", "광고 수신동의 없음"),
+        mut(lambda r: r["adReceiptConsent"].update({"withdrawnAt": "2026-12-30T12:00:00+09:00"}), "AD_RECEIPT_WITHDRAWN", "광고 수신 철회"),
+        mut(lambda r: r["adReceiptConsent"].update({"products": []}), "PRODUCT_CONSENT_LIST_MISSING", "상품 목록 []"),
+        mut(lambda r: r["adReceiptConsent"].update({"products": None}), "PRODUCT_CONSENT_LIST_MISSING", "상품 목록 null"),
+        mut(lambda r: r["adReceiptConsent"].update({"channels": []}), "CHANNEL_CONSENT_LIST_MISSING", "채널 목록 []"),
+        mut(lambda r: r["adReceiptConsent"].update({"channels": None}), "CHANNEL_CONSENT_LIST_MISSING", "채널 목록 null"),
+        mut(lambda r: r["adReceiptConsent"].update({"products": ["TELECOM_INTERNET"]}), "PRODUCT_NOT_CONSENTED", "다른 상품만 동의"),
+        mut(lambda r: r["adReceiptConsent"].update({"channels": ["KAKAO"]}), "CHANNEL_NOT_CONSENTED", "다른 채널만 동의"),
+        mut(lambda r: r.update({"senderBusinessId": "TELECOM"}), "SENDER_MISMATCH", "발신 사업자 불일치"),
+        mut(lambda r: r["adReceiptConsent"].update({"documentTextHash": ""}), "CONSENT_TEXT_HASH_MISSING", "광고 동의 원문 해시 누락"),
+    ]
+    bad = [m for ok, m in checks if not ok]
+    dflt = js("BPickConsent.canSendMarketingMessage(%s, %s)" % (json.dumps(base_req), now_js))
+    rec("R07a", "P0-4 광고 발송 통합 검증(JS): 마케팅 동의+광고 수신동의+상품+채널+발신 사업자+증빙 전부 충족(permissive) 시에만 허용·하나라도 빠지면 차단(13케이스)",
+        ok_m["allowed"] is True and not bad, "; ".join(bad)[:300])
+    rec("R07b", "P0-4 광고 발송 통합 검증(JS): 기본 설정에서는 모든 요건이 맞아도 ADS_DISABLED 차단", dflt["code"] == "ADS_DISABLED", json.dumps(dflt, ensure_ascii=False))
+
+    cs_ok = json.loads(json.dumps(base_req))
+    cs_ok.update({"businessId": "TELECOM", "senderBusinessId": "TELECOM", "product": "TELECOM_INTERNET", "sourceBusinessId": "RENTAL"})
+    cs_ok["adReceiptConsent"]["products"] = ["TELECOM_INTERNET"]
+    cs_ok["crossShareConsent"] = dict(consent_cs, businessId="RENTAL", recipientId="TELECOM", product="COWAY_RENTAL")
+    a = js("BPickConsent.canSendMarketingMessage(%s, %s, permissive)" % (json.dumps(cs_ok), now_js))
+    m1 = json.loads(json.dumps(cs_ok)); m1.pop("crossShareConsent")
+    b = js("BPickConsent.canSendMarketingMessage(%s, %s, permissive)" % (json.dumps(m1), now_js))
+    m2 = json.loads(json.dumps(cs_ok)); m2["crossShareConsent"]["withdrawnAt"] = "2026-12-30T12:00:00+09:00"
+    c = js("BPickConsent.canSendMarketingMessage(%s, %s, permissive)" % (json.dumps(m2), now_js))
+    rec("R07c", "P0-4 교차 제공 데이터 광고(JS): 필요한 교차마케팅 동의(RENTAL>TELECOM)까지 통과해야 허용·없으면 NO_CROSS_SHARE_CONSENT·철회 시 WITHDRAWN",
+        a["allowed"] is True and b["code"] == "NO_CROSS_SHARE_CONSENT" and c["code"] == "WITHDRAWN", "%s/%s/%s" % (a.get("code"), b.get("code"), c.get("code")))
+    qh = js("BPickConsent.canSendMarketingMessage(%s, '2026-12-31T14:30:00Z', permissive)" % json.dumps(base_req))
+    rec("R07d", "P0-4 광고 발송 통합 검증(JS): 23:30 KST(조용시간 21~08시) → QUIET_HOURS 차단", qh["code"] == "QUIET_HOURS", json.dumps(qh, ensure_ascii=False))
+
+    # --- R08 휴대폰 판매·접수 API 게이트(P1-8 · JS) ---
+    g1 = js("BPickConsent.guardMobileSales({pageId:'mobile'})")
+    g2 = js("BPickConsent.guardMobileSales({pageId:'landing-mobile'})")
+    g3 = js("BPickConsent.guardMobileSales({pageId:'landing-coway', interest:'휴대폰'})")
+    g4 = js("BPickConsent.guardMobileSales({pageId:'landing-integrated', product:'MOBILE'})")
+    g5 = js("BPickConsent.guardMobileSales({pageId:'landing-coway', interest:'정수기'})")
+    rec("R08a", "P1-8 휴대폰 판매·접수 API 게이트(JS): mobile·landing-mobile 페이지·휴대폰 관심항목·MOBILE 상품 모두 MOBILE_SALES_DISABLED, 일반 상담은 통과",
+        g1 and g1["code"] == "MOBILE_SALES_DISABLED" and g2["code"] == "MOBILE_SALES_DISABLED" and g3["code"] == "MOBILE_SALES_DISABLED"
+        and g4["code"] == "MOBILE_SALES_DISABLED" and g5 is None,
+        json.dumps([g1, g2, g3, g4], ensure_ascii=False)[:300])
+
+    # --- R09 공동구매 확장 구조 유지 ---
+    ex = C["EXPANSION"]["GROUP_BUY"]
+    rec("R09", "공동구매 확장 구조 유지: 설정 플래그 GROUP_BUY=false·예약 라우트 /group-buy/·모듈 슬롯 bp-slot-group-buy 유지(비활성, PAGES 미등재·sitemap/링크 없음)",
+        ex["featureFlag"] == "GROUP_BUY" and ex["enabled"] is False and ex["public"] is False and ex["status"] == "RESERVED_INACTIVE"
+        and ex["route"] == "/group-buy/" and ex["moduleSlot"] == "bp-slot-group-buy" and ex["navEntry"] is False and ex["sitemap"] is False
+        and C["SERVICES"]["GROUP_BUY"]["public"] is False and C["SERVICES"]["GROUP_BUY"].get("reservedOnly") is True
+        and all(p["route"] != "/group-buy/" for p in C["PAGES"]), json.dumps(ex, ensure_ascii=False)[:250])
+
+
+def rev2_static_tests():
+    def rd(rel):
+        return (REPO / rel).read_text(encoding="utf-8")
+
+    root = rd("index.html")
+    # --- R10 루트 대표 배너 재노출 ---
+    banner_ok = ("BPICK-PLATFORM:BANNER:START" in root and 'data-bp-banner="root"' in root
+                 and 'src="assets/card/banner.webp"' in root and "banner-sec" in root
+                 and "V1.2: 휴대폰·알뜰폰이 표시된 대표 배너는 재개 승인 전까지 공개 노출 보류" not in root)
+    rel_ok = root.find('data-bp-banner="root"') < root.find("<!-- 신뢰 · 소개 -->")
+    rec("R10", "루트 index.html: 기존 banner.webp 대표 배너 재노출(브랜드·안내 배너)·보류 주석 제거·신뢰/소개 섹션 앞 배치·루트는 휴대폰 판매 링크 없음 유지",
+        banner_ok and rel_ok and (REPO / "assets/card/banner.webp").exists() and (REPO / "assets/card/banner.webp").stat().st_size > 1000
+        and "js-mobile-soon" not in root and 'href="mobile/"' not in root and '<div class="soon-modal"' not in root, "banner=%s rel=%s" % (banner_ok, rel_ok))
+
+    # --- R11 루트 SEO HTML 4키워드 ---
+    head = root.split("</head>")[0]
+    pats = {
+        "title": r'<title>([^<]*)</title>',
+        "description": r'<meta name="description" content="([^"]*)">',
+        "keywords": r'<meta name="keywords" content="([^"]*)">',
+        "og:title": r'<meta property="og:title" content="([^"]*)">',
+        "og:description": r'<meta property="og:description" content="([^"]*)">',
+        "og:image:alt": r'<meta property="og:image:alt" content="([^"]*)">',
+        "twitter:title": r'<meta name="twitter:title" content="([^"]*)">',
+        "twitter:description": r'<meta name="twitter:description" content="([^"]*)">',
+        "twitter:image:alt": r'<meta name="twitter:image:alt" content="([^"]*)">',
+    }
+    missing = []
+    for k, pt in pats.items():
+        m = re.search(pt, head)
+        val = m.group(1) if m else ""
+        if not all(t in val for t in ("코웨이", "인터넷", "IPTV", "휴대폰")):
+            missing.append(k)
+    ld = re.search(r'"knowsAbout":\s*\[([^\]]*)\]', root)
+    ld_ok = bool(ld) and all(t in ld.group(1) for t in ("코웨이", "인터넷", "IPTV", "휴대폰"))
+    rec("R11", "루트 SEO HTML: title·description·keywords·OG 3종·트위터 3종 + JSON-LD knowsAbout 모두 코웨이·인터넷·IPTV·휴대폰 포함",
+        not missing and ld_ok and "요금표을" not in head, "missing=%s ld=%s" % (missing, ld_ok))
+
+    # --- R12 휴대폰 공통 푸터 TELECOM ---
+    probs = []
+    for rel, base in (("mobile/index.html", "../"), ("landing/mobile/index.html", "../../")):
+        s = rd(rel)
+        tail = s.split("BPICK-PLATFORM:TAIL:START")[-1]
+        if s.count('data-bpick-footer="TELECOM"') != 1:
+            probs.append(rel + " telecomm footer count")
+        if 'data-bpick-footer="RENTAL"' in s or 'data-bpick-footer="INTEGRATED"' in s:
+            probs.append(rel + " other footer")
+        for need in ("다쏜다 B픽통신점", "010-6442-2516", "252-37-01682", "제2026-충남천안-1723호", "호스팅서비스 제공자"):
+            if need not in tail:
+                probs.append(rel + " missing " + need)
+        for bad in ("코웨이 B픽 대리점", "010-8817-2515", "의료기기", "579-10-03157"):
+            if bad in tail:
+                probs.append(rel + " leak " + bad)
+        if 'class="foot"' in s:
+            probs.append(rel + " old .foot remains")
+        if (base + "assets/bpick-platform.css") not in s or (base + "assets/bpick-footer.js") not in s or (base + "assets/bpick-config.js") not in s:
+            probs.append(rel + " css/script")
+        if 'content="noindex' not in s:
+            probs.append(rel + " noindex missing")
+    rec("R12", "휴대폰 경로 공통 푸터 TELECOM: /mobile/·/landing/mobile/ 각각 TELECOM 푸터 1개(다쏜다 B픽통신점·010-6442-2516·통신점 정보)·코웨이 정보 혼입 0·기존 .foot 제거·CSS/스크립트·noindex 유지",
+        not probs, "; ".join(probs[:8]))
+
+    # --- R13 휴대폰 차단 별도 검증(P1-8): 접근 / 판매·접수 UI / API ---
+    robots = rd("robots.txt")
+    sitemap = rd("sitemap.xml")
+    public_pages = ["index.html", "coway/index.html", "coway-photo/index.html", "internet/index.html", "internet-chart/index.html",
+                    "landing/coway/index.html", "landing/internet/index.html", "landing/integrated/index.html"]
+    link_leaks = []
+    for rel in public_pages:
+        s = rd(rel)
+        for href in re.findall(r'href="([^"]*)"', s):
+            if "/mobile/" in href or re.search(r'(^|/)(mobile)/?"?$', href) or "landing/mobile" in href:
+                if href.startswith("http") and "policy" in href:
+                    continue
+                link_leaks.append(rel + " -> " + href)
+    ui_probs = []
+    for rel in ("mobile/index.html", "landing/mobile/index.html"):
+        s = rd(rel)
+        html_only = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+        html_only = re.sub(r"<style[^>]*>.*?</style>", "", html_only, flags=re.S | re.I)
+        scripts = " ".join(re.findall(r"<script[^>]*>(.*?)</script>", html_only, flags=re.S | re.I))
+        if re.search(r"<form\b", html_only, re.I):
+            ui_probs.append(rel + " has form")
+        if re.search(r'type="submit"|<button\b', html_only, re.I):
+            ui_probs.append(rel + " has submit/button")
+        if re.search(r"<input\b|<select\b|<textarea\b", html_only, re.I):
+            ui_probs.append(rel + " has input")
+        if re.search(r"script\.google\.com|/exec|fetch\(|XMLHttpRequest|LANDING_ENDPOINT", html_only) or re.search(r"script\.google\.com|/exec|fetch\(|XMLHttpRequest|LANDING_ENDPOINT", scripts):
+            ui_probs.append(rel + " has endpoint/post")
+        for w in ("개통 신청", "구매하기", "가격표", "요금표", "data-price", "장바구니"):
+            if w in html_only:
+                ui_probs.append(rel + " has sale word " + w)
+    rec("R13a", "P1-8 휴대폰 접근 차단: noindex·robots Disallow(/mobile/·/landing/)·sitemap 제외·공개 8개 페이지에 휴대폰 판매/랜딩 링크 0건",
+        all(('content="noindex' in rd(p)) for p in ("mobile/index.html", "landing/mobile/index.html"))
+        and "Disallow: /mobile/" in robots and "Disallow: /landing/" in robots and "/mobile/" not in sitemap and "landing/" not in sitemap.replace("Disallow: /landing/", "")
+        and not link_leaks, str(link_leaks[:5]))
+    rec("R13b", "P1-8 휴대폰 판매·접수 UI 차단: /mobile/·/landing/mobile/에 form·submit·input·button·전송 스크립트·판매 문구 0건(안내 + 카톡/메인 링크만)",
+        not ui_probs, "; ".join(ui_probs[:8]))
+
+    # --- R14 정책 6종 플레이스홀더 0 + 교차마케팅 고지 ---
+    pol_probs = []
+    for f in sorted((REPO / "policy").glob("*.html")):
+        s = f.read_text(encoding="utf-8")
+        for pat in ("%s", "%d", "%(", "{{ ", "{{", "}}", "{0}", ">None<", ">null<", "undefined", "NaN"):
+            if pat in s:
+                pol_probs.append(f.name + " has " + pat)
+    priv = rd("policy/privacy.html")
+    cg = rd("policy/contract-guide.html")
+    rec("R14a", "P1-7 정책 6종 전체 치환 오류 점검: %s·{...}·None·null·undefined 등 미치환 플레이스홀더 0건",
+        not pol_probs, "; ".join(pol_probs[:8]))
+    rec("R14b", "privacy.html 국외이전 문단 정상 출력(국외이전 처리위탁·이전 기준 문구) + 교차마케팅 조합별 고지(목적·대상 사업자·항목·보유기간·철회)·contract-guide 교차마케팅 동의·철회 안내 반영",
+        "국외이전" in priv and "국외 처리위탁" in priv and "%s" not in priv
+        and "교차마케팅(선택 동의) 조합별 제공·이용 안내" in priv and "언제든 철회 가능" in priv and "RENTAL&gt;TELECOM" in priv
+        and "교차마케팅 동의·철회 (선택)" in cg and "언제든 철회" in cg,
+        "")
+
+    # --- R15 공개 빌드 차단 게이트(P0-5) ---
+    idx_b, priv_b = (REPO / "index.html").read_bytes(), (REPO / "policy/privacy.html").read_bytes()
+    p_prod = subprocess.run([sys.executable, "tools/build_platform.py", "--mode=production"], cwd=str(REPO), capture_output=True, text=True)
+    p_rel = subprocess.run([sys.executable, "tools/build_platform.py", "--mode=release"], cwd=str(REPO), capture_output=True, text=True)
+    p_chk = subprocess.run([sys.executable, "tools/build_platform.py", "--check-release"], cwd=str(REPO), capture_output=True, text=True)
+    unchanged = (REPO / "index.html").read_bytes() == idx_b and (REPO / "policy/privacy.html").read_bytes() == priv_b
+    gate_ok = (p_prod.returncode != 0 and p_rel.returncode != 0 and "RELEASE GATE" in p_prod.stderr
+               and "hostingProvider" in p_prod.stderr and "META.approvalStatus" in p_prod.stderr and unchanged
+               and p_chk.returncode == 0 and "release blockers:" in p_chk.stdout)
+    rec("R15a", "P0-5 공개 빌드 차단 게이트: --mode=production/release 는 법정 필수값 미확정 시 exit code != 0(2)·블로커 목록 출력·HTML 무변경, --check-release 는 점검만(0)",
+        gate_ok, "rc=%s/%s/%s unchanged=%s" % (p_prod.returncode, p_rel.returncode, p_chk.returncode, unchanged))
+
+    sys.path.insert(0, str(REPO / "tools"))
+    import build_platform as bp  # noqa: E402
+    import copy as _copy
+    pl = bp.Platform()
+    default_blockers = bp.release_blockers(pl.cfg)
+    filled = _copy.deepcopy(pl.cfg)
+    filled["META"]["approvalStatus"] = "APPROVED"
+    filled["CONSENT"]["approvalStatus"] = "APPROVED"
+    filled["CONSENT"]["effectiveAt"] = "2027-01-01"
+    filled["COMMON"]["hostingProvider"] = "테스트 호스팅 주체"
+    for bid in filled["BUSINESSES"]:
+        filled["BUSINESSES"][bid]["complaintAddress"] = "테스트 주소"
+        filled["BUSINESSES"][bid]["businessVerifyUrl"] = "https://example.test/verify"
+    filled["BUSINESSES"]["TELECOM"]["preApprovalUrl"] = "https://example.test/preapproval"
+    for k in filled["LEGAL_DOCS"]:
+        filled["LEGAL_DOCS"][k]["effectiveAt"] = "2027-01-01"
+        filled["LEGAL_DOCS"][k]["approvalStatus"] = "APPROVED"
+    filled_blockers = bp.release_blockers(filled)
+    rec("R15b", "P0-5 release_blockers(): 기본 설정은 블로커 %d건(승인 전·호스팅·민원주소·사업자확인 링크·사전승낙 링크·문서 시행일/초안) · 모든 법정 필수값을 채운 설정은 블로커 0건" % len(default_blockers),
+        len(default_blockers) >= 10 and filled_blockers == [], "default=%d filled=%s" % (len(default_blockers), filled_blockers[:3]))
+
+    # --- R16 공동구매 확장 슬롯(비활성) ---
+    rec("R16", "공동구매 확장 슬롯: 루트에 hidden·data-enabled=false 모듈 슬롯(GROUP_BUY·/group-buy/)만 존재 · 공개 링크·페이지 디렉터리·sitemap·화면 문구 0건",
+        'data-bp-module-slot="groupBuy"' in root and 'data-flag="GROUP_BUY"' in root and 'data-enabled="false"' in root
+        and 'data-route="/group-buy/"' in root and "group-buy" not in sitemap
+        and not (REPO / "group-buy").exists() and "공동구매" not in root
+        and "group-buy" not in rd("robots.txt"), "")
+
+    # --- R17 CONSENT_EVENTS 서버 증적 확인 ---
+    for f in ("server/consent_events_server.py", "server/apps_script/ConsentEvents.gs", "server/consent_registry.json", "server/tests/run_consent_events_tests.py"):
+        pass
+    ev_json = ART / "consent_events" / "consent_events_server_test_results.json"
+    ev_log = ART / "consent_events" / "consent_events_server_test_log.txt"
+    ok_ev = ev_json.exists() and ev_log.exists()
+    if ok_ev:
+        d = json.loads(ev_json.read_text(encoding="utf-8"))
+        ok_ev = d["failed"] == 0 and d["total"] >= 50 and "PASS " in ev_log.read_text(encoding="utf-8")
+    rec("R17", "CONSENT_EVENTS 격리 서버 산출물·증적 존재: server/consent_events_server.py·ConsentEvents.gs 후보·consent_registry.json·테스트 로그(전건 PASS)",
+        ok_ev and all((REPO / f).exists() for f in ("server/consent_events_server.py", "server/apps_script/ConsentEvents.gs", "server/consent_registry.json", "server/tests/run_consent_events_tests.py")),
+        str(ev_json))
+
+
+def rev2_e2e(browser, base, route_handler, shot, captured):
+    # ---------- A01 루트 대표 배너 재노출 (PC 1280×800 · 모바일 390×844) ----------
+    binfo = {}
+    for vw, vh, dev in [(1280, 800, "pc"), (390, 844, "mobile")]:
+        ctx = browser.new_context(viewport={"width": vw, "height": vh})
+        page = ctx.new_page(); page.route("**/*", route_handler)
+        page.goto(base + "/index.html", wait_until="load"); page.wait_for_timeout(400)
+        page.evaluate("document.querySelector('[data-bp-banner=root]').scrollIntoView({block:'center'})")
+        page.wait_for_timeout(700)
+        info = page.evaluate("""() => { var sec=document.querySelector('[data-bp-banner=root]'); var img=sec?sec.querySelector('img.banner'):null; if(!img) return {found:false}; var r=img.getBoundingClientRect(); return {found:true, src:img.getAttribute('src'), nw:img.naturalWidth, nh:img.naturalHeight, w:r.width, h:r.height, overflow: document.documentElement.scrollWidth - window.innerWidth, text:(sec.innerText||'').trim()}; }""")
+        shot(page, "root_banner_%s_%dx%d.png" % (dev, vw, vh))
+        binfo[dev] = info
+        ctx.close()
+    rec("A01", "[렌더] 루트 대표 배너 재노출: 기존 banner.webp 이미지 로드(naturalWidth>0)·표시 영역 존재·가로 넘침 0px (PC 1280×800·모바일 390×844)",
+        all(v.get("found") and v.get("nw", 0) > 0 and v.get("w", 0) > 0 and v.get("src") == "assets/card/banner.webp" and v.get("overflow", 1) <= 0 for v in binfo.values()),
+        json.dumps(binfo, ensure_ascii=False)[:300])
+
+    # ---------- A02 휴대폰 페이지 TELECOM 푸터 렌더 ----------
+    mf_probs = []
+    for path, tag in [("/mobile/index.html", "mobile"), ("/landing/mobile/index.html", "landing")]:
+        for vw, vh, dev in [(1280, 800, "pc"), (390, 844, "mobile")]:
+            ctx = browser.new_context(viewport={"width": vw, "height": vh})
+            page = ctx.new_page(); page.route("**/*", route_handler)
+            page.goto(base + path, wait_until="load"); page.wait_for_timeout(400)
+            info = page.evaluate("""() => { var fs=document.querySelectorAll('[data-bpick-footer]'); var f=fs[0]; var t=f?f.innerText:''; return {count:fs.length, type:f?f.getAttribute('data-bpick-footer'):'', overflow: document.documentElement.scrollWidth-window.innerWidth, text:t}; }""")
+            if info["count"] != 1 or info["type"] != "TELECOM":
+                mf_probs.append("%s@%s footer %s/%s" % (tag, dev, info["count"], info["type"]))
+            if any(x not in info["text"] for x in ["다쏜다 B픽통신점", "010-6442-2516", "252-37-01682", "호스팅서비스 제공자"]):
+                mf_probs.append("%s@%s missing text" % (tag, dev))
+            if any(x in info["text"] for x in ["코웨이 B픽 대리점", "010-8817-2515", "의료기기"]):
+                mf_probs.append("%s@%s rental leak" % (tag, dev))
+            if info["overflow"] > 0:
+                mf_probs.append("%s@%s overflow %s" % (tag, dev, info["overflow"]))
+            page.evaluate("document.querySelector('.bp-footer').scrollIntoView({block:'start'})")
+            page.wait_for_timeout(250)
+            shot(page, "mobile_footer_telecom_%s_%s_%dx%d.png" % (tag, dev, vw, vh))
+            if tag == "mobile" and dev == "mobile":
+                page.locator(".bp-footer").screenshot(path=str(SHOTS / "mobile_footer_telecom_mobile_element.png"))
+            ctx.close()
+    rec("A02", "[렌더] 휴대폰 경로 공통 TELECOM 푸터: /mobile/·/landing/mobile/ PC·모바일 모두 푸터 1개·유형 TELECOM·다쏜다 B픽통신점 정보·코웨이 혼입 0·가로 넘침 0px",
+        not mf_probs, "; ".join(mf_probs[:6]))
+
+    # ---------- A03 휴대폰 페이지 판매·접수 UI/폼 차단 (P1-8) ----------
+    ui_probs = []
+    for path in ("/mobile/index.html", "/landing/mobile/index.html"):
+        ctx = browser.new_context(viewport={"width": 390, "height": 844})
+        page = ctx.new_page(); page.route("**/*", route_handler)
+        reqs = []
+        page.on("request", lambda r: reqs.append(r.url) if ("script.google.com" in r.url or "/exec" in r.url) else None)
+        page.goto(base + path, wait_until="load"); page.wait_for_timeout(500)
+        info = page.evaluate("""() => ({forms: document.forms.length, fields: document.querySelectorAll('input,select,textarea').length, buttons: document.querySelectorAll('button,[type=submit]').length, text: document.body.innerText, scripts: Array.from(document.scripts).map(s => s.src || s.textContent).join(' ')})""")
+        if info["forms"] or info["fields"] or info["buttons"]:
+            ui_probs.append("%s forms=%s fields=%s buttons=%s" % (path, info["forms"], info["fields"], info["buttons"]))
+        if re.search(r"fetch\(|XMLHttpRequest|script\.google\.com", info["scripts"]):
+            ui_probs.append(path + " post script")
+        if any(w in info["text"] for w in ("개통 신청", "구매", "가격표", "요금표")):
+            ui_probs.append(path + " sale text")
+        page.wait_for_timeout(300)
+        if reqs:
+            ui_probs.append(path + " external request " + reqs[0][:60])
+        ctx.close()
+    rec("A03", "[렌더] P1-8 휴대폰 페이지 폼·전송 차단: form 0·입력필드 0·버튼 0·fetch/Apps Script 전송 스크립트 0·외부 접수 요청 0건·판매 문구 없음",
+        not ui_probs, "; ".join(ui_probs[:6]))
+
+    # ---------- A04 교차마케팅 동의 UI + payload (RENTAL 단독 · 통합) ----------
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = ctx.new_page(); page.route("**/*", route_handler)
+    page.goto(base + "/landing/coway/index.html", wait_until="load"); page.wait_for_timeout(500)
+    ui = page.evaluate("""() => { var cs=document.querySelector('#fOptCrossShare'); var root=document.querySelector('[data-bpick-consent]'); return {has: !!cs, checked: cs?cs.checked:null, combos: document.querySelectorAll('[data-bp-cross-combo]').length, text: root?root.innerText:''}; }""")
+    ui_ok = (ui["has"] and ui["checked"] is False and ui["combos"] == 2
+             and all(x in ui["text"] for x in ["대상 사업자", "이용·제공 목적", "제공 항목", "보유기간", "언제든 철회 가능"]))
+    page.evaluate("(() => { var el=document.querySelector('[data-bp-consent-item=\"OPT_CROSS_SHARE\"]'); window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant'}); })()"); page.wait_for_timeout(400)
+    shot(page, "cross_consent_rental_pc_1280x800.png")
+    captured.clear()
+    page.fill("#fName", "가상고객"); page.fill("#fPhone", "01000000011"); page.select_option("#fInterest", "정수기")
+    page.check("#fConsent"); page.check("#fOptCrossShare")
+    page.click("#submitBtn"); page.wait_for_timeout(700)
+    body = json.loads(captured[-1]["body"]) if captured and captured[-1].get("body") else {}
+    mx = {x["comboId"]: x for x in (body.get("crossShareMatrix") or [])}
+    key1 = body.get("idempotencyKey", "")
+    ev_cs = [e for e in (body.get("consentEvents") or []) if e.get("documentType") == "PRIVACY_CONSENT_CROSS_SHARE"]
+    rec("A04a", "[렌더] 교차마케팅 동의 UI(코웨이 단독 랜딩): 선택 체크박스 존재·초기 미체크·적용 조합 2개(코웨이→통신/휴대폰) 표시·대상 사업자·목적·항목·보유기간·철회 문구", ui_ok, json.dumps({k: ui[k] for k in ("has", "checked", "combos")}, ensure_ascii=False))
+    rec("A04b", "[렌더] 코웨이 랜딩 교차 동의 체크 후 접수 payload: crossShare=true·transferAllowed=false·조합별 상태(RENTAL>TELECOM 동의함/차단, RENTAL>MOBILE 동의함/TARGET_PRODUCT_BLOCKED, TELECOM>RENTAL 해당 없음)·철회 이벤트(recipientId TELECOM)",
+        body.get("crossShare") is True and body.get("consents", {}).get("crossShare", {}).get("transferAllowed") is False
+        and mx.get("RENTAL>TELECOM", {}).get("consentGiven") is True and mx.get("RENTAL>TELECOM", {}).get("status") == "CROSS_SHARE_DISABLED" and mx.get("RENTAL>TELECOM", {}).get("allowed") is False
+        and mx.get("RENTAL>MOBILE", {}).get("status") == "TARGET_PRODUCT_BLOCKED"
+        and mx.get("TELECOM>RENTAL", {}).get("status") == "NOT_APPLICABLE"
+        and len(ev_cs) == 1 and ev_cs[0].get("decision") == "GRANTED" and ev_cs[0].get("recipientId") == "TELECOM",
+        json.dumps({k: mx.get(k, {}).get("status") for k in mx}, ensure_ascii=False)[:250])
+    rec("A04c", "[렌더] 접수 payload idempotencyKey·requestId 생성·전송(중복 접수 방지 키), 접수 성공 후 초기화 시 키 해제·다음 접수는 새 키",
+        key1.startswith("idem_") and body.get("requestId") == "req_" + key1
+        and page.evaluate("document.getElementById('consultForm').getAttribute('data-bp-idempotency-key')") is None
+        and page.evaluate("(() => { var f=document.getElementById('consultForm'); f.querySelector('#fName').disabled=false; return BPickConsent.buildPayloadExtra(f).idempotencyKey; })()") != key1,
+        "key=%s" % key1)
+    page.click("#doneClose"); ctx.close()
+
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page(); page.route("**/*", route_handler)
+    page.goto(base + "/landing/coway/index.html", wait_until="load"); page.wait_for_timeout(500)
+    page.evaluate("(() => { var el=document.querySelector('[data-bp-consent-item=\"OPT_CROSS_SHARE\"]'); window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant'}); })()"); page.wait_for_timeout(400)
+    shot(page, "cross_consent_rental_mobile_390x844.png")
+    ctx.close()
+
+    ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = ctx.new_page(); page.route("**/*", route_handler)
+    page.goto(base + "/landing/integrated/index.html", wait_until="load"); page.wait_for_timeout(600)
+    ni = page.evaluate("""() => ({combos: document.querySelectorAll('[data-bp-cross-combo]').length, checked: Array.from(document.querySelectorAll('[data-bpick-consent] input[type=checkbox]')).filter(b=>b.checked).length})""")
+    page.evaluate("(() => { var el=document.querySelector('[data-bp-consent-item=\"OPT_CROSS_SHARE\"]'); window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant'}); })()"); page.wait_for_timeout(400)
+    shot(page, "cross_consent_integrated_pc_1280x800.png")
+    captured.clear()
+    page.check("input[name=bp_business][value=TELECOM]"); page.wait_for_timeout(250)
+    page.fill("#fName", "가상고객"); page.fill("#fPhone", "01000000012"); page.select_option("#fInterest", "인터넷·TV")
+    page.check("#fConsent"); page.check("#fOptCrossShare")
+    page.click("#submitBtn"); page.wait_for_timeout(700)
+    body2 = json.loads(captured[-1]["body"]) if captured and captured[-1].get("body") else {}
+    mx2 = {x["comboId"]: x for x in (body2.get("crossShareMatrix") or [])}
+    rec("A04d", "[렌더] 통합 랜딩: 교차 조합 5개 표시·초기 체크 0 → TELECOM 선택+교차 동의 체크 접수 시 TELECOM>RENTAL(동의함/CROSS_SHARE_DISABLED)·TELECOM>MOBILE(동의함/TARGET_PRODUCT_BLOCKED)·RENTAL>TELECOM(NOT_APPLICABLE)",
+        ni["combos"] == 5 and ni["checked"] == 0 and body2.get("businessId") == "TELECOM"
+        and mx2.get("TELECOM>RENTAL", {}).get("consentGiven") is True and mx2.get("TELECOM>RENTAL", {}).get("status") == "CROSS_SHARE_DISABLED"
+        and mx2.get("TELECOM>MOBILE", {}).get("status") == "TARGET_PRODUCT_BLOCKED"
+        and mx2.get("RENTAL>TELECOM", {}).get("status") == "NOT_APPLICABLE",
+        json.dumps({k: mx2.get(k, {}).get("status") for k in mx2}, ensure_ascii=False)[:250])
+    page.click("#doneClose"); ctx.close()
+
+    ctx = browser.new_context(viewport={"width": 390, "height": 844})
+    page = ctx.new_page(); page.route("**/*", route_handler)
+    page.goto(base + "/landing/integrated/index.html", wait_until="load"); page.wait_for_timeout(600)
+    page.evaluate("(() => { var el=document.querySelector('[data-bp-consent-item=\"OPT_CROSS_SHARE\"]'); window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant'}); })()"); page.wait_for_timeout(400)
+    shot(page, "cross_consent_integrated_mobile_390x844.png")
+    ctx.close()
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
     if mode in ("all", "unit"):
         C = unit_tests()
         static_tests(C)
+        rev2_unit_tests()
+        rev2_static_tests()
     shot_log = []
     if mode in ("all", "e2e"):
         shot_log = e2e_tests()

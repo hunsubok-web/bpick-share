@@ -1,0 +1,612 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+BPICK-PLATFORM-LEGAL-20261231 — CONSENT_EVENTS 격리 테스트 서버 자동 검증
+=====================================================================
+· server/consent_events_server.py (Python 시뮬레이터) 와 server/apps_script/ConsentEvents.gs (후보) 를 검증.
+· 운영 Apps Script / 운영 Sheets / 운영 DB 는 호출하지 않는다. 모든 원장은 임시 폴더 또는
+  artifacts/consent_events 아래 테스트 파일만 사용한다.
+· 실행: python3 server/tests/run_consent_events_tests.py [로그저장경로] [증적폴더]
+"""
+import copy
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import urllib.error
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SERVER_DIR = HERE.parent
+REPO = SERVER_DIR.parent
+sys.path.insert(0, str(SERVER_DIR))
+
+import consent_events_server as S  # noqa: E402
+
+KST = S.KST
+RESULTS = []
+LOG_LINES = []
+
+
+def log(line=""):
+    LOG_LINES.append(line)
+
+
+def rec(tid, name, ok, detail=""):
+    RESULTS.append({"id": tid, "name": name, "ok": bool(ok), "detail": str(detail)[:500]})
+    log(("PASS " if ok else "FAIL ") + tid + " " + name + ("" if ok else "  <-- " + str(detail)[:400]))
+
+
+def expect_error(fn, code):
+    try:
+        fn()
+    except S.LedgerError as e:
+        return e.code == code, "code=%s status=%s msg=%s" % (e.code, e.status, e.message)
+    except S.StorageError as e:
+        return e.code == code, "storage code=%s msg=%s" % (e.code, e)
+    except Exception as e:  # noqa
+        return False, "unexpected %r" % (e,)
+    return False, "no error raised (expected %s)" % code
+
+
+REG = S.load_registry()
+DOCS = REG["documentIndex"]
+PERM = S.permissive_rules(REG)
+T0 = datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)  # 06:00Z / 15:00 KST
+NOW = T0
+
+
+def new_ledger(registry=None, now_fn=None):
+    d = tempfile.mkdtemp(prefix="bpick_consent_ledger_")
+    lg = S.ConsentLedger(Path(d) / "consent_events.jsonl", registry or REG, now_fn=now_fn or (lambda: NOW))
+    return lg, d
+
+
+def mk_event(doc_type, decision="GRANTED", **over):
+    if doc_type not in DOCS:
+        e = {"eventId": "evt_" + secrets.token_hex(6), "documentType": doc_type, "documentVersion": "V1.2",
+             "displayedTextHash": "00000000", "decision": decision, "businessId": "RENTAL"}
+        e.update(over)
+        return e
+    d = DOCS[doc_type]
+    e = {
+        "eventId": "evt_" + secrets.token_hex(6),
+        "documentType": doc_type, "documentVersion": d["version"], "purposeCode": d["purposeCode"],
+        "displayedTextHash": d["fnv1a"], "decision": decision, "businessId": "RENTAL",
+        "pageId": "landing-coway", "evidenceRef": "landing-coway",
+        "clientTimestamp": {"utc": "2026-12-31T05:00:00Z", "kst": "2026-12-31T14:00:00+09:00"},
+    }
+    e.update(over)
+    return e
+
+
+def mk_intake(idem=None, page_id="landing-coway", business_id="RENTAL", interest="정수기", phone="01000000000"):
+    idem = idem or ("idem_" + secrets.token_hex(5))
+    events = [
+        mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED", businessId=business_id, pageId=page_id),
+        mk_event("PRIVACY_CONSENT_MARKETING", "DENIED", businessId=business_id, pageId=page_id),
+        mk_event("PRIVACY_CONSENT_AD_RECEIPT", "DENIED", businessId=business_id, pageId=page_id),
+        mk_event("PRIVACY_CONSENT_CROSS_SHARE", "DENIED", businessId=business_id, pageId=page_id),
+    ]
+    return {
+        "name": "테스트고객", "phone": phone, "interest": interest, "detail": "",
+        "consent": True, "page": "coway", "source": "http://127.0.0.1/landing/coway/",
+        "businessId": business_id, "businessName": "코웨이 B픽 대리점", "pageId": page_id,
+        "consentVersion": "V1.2", "idempotencyKey": idem, "requestId": "req_" + idem,
+        "consents": {"requiredPrivacy": {"granted": True}, "marketingPrivacy": {"granted": False},
+                     "adReceipt": {"granted": False}, "crossShare": {"granted": False}},
+        "consentEvents": events,
+    }
+
+
+EVID = {
+    "requiredPrivacyGranted": True, "intakeId": "IN-20261231-ABCDEF", "evidenceRef": "landing-coway",
+    "documentTextHash": DOCS["PRIVACY_CONSENT_AD_RECEIPT"]["fnv1a"],
+    "consentVersion": "V1.2", "documentVersion": "V1.2",
+}
+
+
+def ad_record(**over):
+    r = {
+        "businessId": "RENTAL", "senderBusinessId": "RENTAL", "product": "COWAY_RENTAL", "channel": "SMS",
+        "documentType": "PRIVACY_CONSENT_AD_RECEIPT", "decision": "GRANTED",
+        "grantedAt": "2026-12-30T10:00:00+09:00", "withdrawnAt": None,
+        "products": ["COWAY_RENTAL"], "channels": ["SMS"], "isSubcontractedData": False, "existingCustomer": False,
+        "proofVerified": True,
+    }
+    r.update(EVID)
+    r.update(over)
+    return r
+
+
+def mk_consent(doc_type, **over):
+    d = DOCS[doc_type]
+    c = {
+        "documentType": doc_type, "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+        "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2",
+        "documentTextHash": d["fnv1a"], "evidenceRef": "landing-integrated", "intakeId": "IN-20261231-ABCDEF",
+        "requiredPrivacyGranted": True,
+    }
+    c.update(over)
+    return c
+
+
+def ad_request(**over):
+    r = {
+        "businessId": "RENTAL", "senderBusinessId": "RENTAL", "product": "COWAY_RENTAL", "channel": "SMS",
+        "marketingConsent": mk_consent("PRIVACY_CONSENT_MARKETING"),
+        "adReceiptConsent": mk_consent("PRIVACY_CONSENT_AD_RECEIPT", products=["COWAY_RENTAL"], channels=["SMS"]),
+        "isSubcontractedData": False, "existingCustomer": False, "proofVerified": True,
+    }
+    r.update(over)
+    return r
+
+
+def cs_record(combo_id, **over):
+    combo = next(c for c in REG["combinations"] if c["id"] == combo_id)
+    r = {
+        "businessId": combo["fromBusinessId"], "recipientId": combo["toBusinessId"],
+        "product": combo["fromProduct"], "targetProduct": combo["toProduct"],
+        "documentType": "PRIVACY_CONSENT_CROSS_SHARE", "decision": "GRANTED",
+        "grantedAt": "2026-12-30T10:00:00+09:00", "withdrawnAt": None,
+        "consentVersion": "V1.2", "documentVersion": "V1.2",
+        "documentTextHash": DOCS["PRIVACY_CONSENT_CROSS_SHARE"]["fnv1a"],
+        "evidenceRef": "landing-integrated", "intakeId": "IN-20261231-ABCDEF", "requiredPrivacyGranted": True,
+    }
+    r.update(over)
+    return r
+
+
+# =====================================================================
+def test_ledger_core():
+    lg, d = new_ledger()
+    try:
+        ev = mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED",
+                      serverTimestamp={"utc": "1999-01-01T00:00:00Z", "kst": "1999-01-01T09:00:00+09:00", "source": "CLIENT_SPOOF"})
+        r = lg.append_event(ev)
+        ok = (r["ledgerSeq"] == 1 and r["prevHash"] == S.GENESIS_HASH and r["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z"
+              and r["serverTimestamp"]["source"] == "SERVER" and r["clientTimestamp"]["utc"] == "2026-12-31T05:00:00Z"
+              and r["serverTimestamp"]["utc"] != "1999-01-01T00:00:00Z"
+              and r["documentVersion"] == "V1.2" and r["displayedTextHash"] == DOCS["PRIVACY_CONSENT_INTAKE"]["fnv1a"]
+              and len(r["documentTextSha256"]) == 64)
+        rec("SE01", "단일 동의 이벤트 append: ledgerSeq 1·GENESIS 연결·serverTimestamp 서버 부여(클라이언트 위조값 무시)·버전/원문 해시 기록", ok, json.dumps(r["serverTimestamp"], ensure_ascii=False))
+
+        before = lg.count()
+        ok, msg = expect_error(lambda: lg.append_event(mk_event("PRIVACY_CONSENT_INTAKE", displayedTextHash="deadbeef")), "HASH_MISMATCH")
+        rec("SE02", "동의 원문 해시 불일치 → HASH_MISMATCH 거절·원장 무변경", ok and lg.count() == before, msg)
+
+        ok, msg = expect_error(lambda: lg.append_event(mk_event("PRIVACY_CONSENT_INTAKE", documentVersion="V1.1")), "STALE_VERSION")
+        rec("SE03", "동의 문서 버전 불일치(V1.1) → STALE_VERSION 거절", ok and lg.count() == before, msg)
+
+        ok, msg = expect_error(lambda: lg.append_event(mk_event("UNKNOWN_DOC")), "UNKNOWN_DOCUMENT")
+        rec("SE04", "알 수 없는 동의 문서 유형 → UNKNOWN_DOCUMENT 거절", ok, msg)
+
+        ok, msg = expect_error(lambda: lg.append_event(dict(ev)), "DUPLICATE_EVENT")
+        rec("SE05", "중복 eventId → DUPLICATE_EVENT 거절", ok and lg.count() == before, msg)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_intake_and_idempotency():
+    lg, d = new_ledger()
+    try:
+        # 필수 동의 누락
+        p = mk_intake(); p["consents"]["requiredPrivacy"]["granted"] = False
+        ok, msg = expect_error(lambda: lg.record_intake(p), "REQUIRED_CONSENT_MISSING")
+        rec("SE06", "필수 상담 동의 미동의 접수 → REQUIRED_CONSENT_MISSING 거절·원장 무변경", ok and lg.count() == 0, msg)
+
+        p = mk_intake(); p["consentVersion"] = "V1.1"
+        ok, msg = expect_error(lambda: lg.record_intake(p), "STALE_VERSION")
+        rec("SE07", "구버전 동의(consentVersion V1.1) 접수 → STALE_VERSION 거절", ok and lg.count() == 0, msg)
+
+        p = mk_intake(); p["consentEvents"] = [e for e in p["consentEvents"] if e["documentType"] != "PRIVACY_CONSENT_INTAKE"]
+        ok, msg = expect_error(lambda: lg.record_intake(p), "REQUIRED_CONSENT_MISSING")
+        rec("SE08", "동의 이력에 필수 상담 동의(GRANTED) 이벤트 누락 → REQUIRED_CONSENT_MISSING", ok and lg.count() == 0, msg)
+
+        p = mk_intake(page_id="mobile", business_id="TELECOM", interest="인터넷·TV")
+        ok, msg = expect_error(lambda: lg.record_intake(p), "MOBILE_SALES_DISABLED")
+        rec("SE09", "휴대폰 차단 페이지(/mobile/) 접수 → 서버 API 게이트 MOBILE_SALES_DISABLED", ok and lg.count() == 0, msg)
+
+        p = mk_intake(interest="휴대폰")
+        ok, msg = expect_error(lambda: lg.record_intake(p), "MOBILE_SALES_DISABLED")
+        rec("SE10", "휴대폰 상품 선택값 접수 → 서버 API 게이트 MOBILE_SALES_DISABLED", ok and lg.count() == 0, msg)
+
+        p = mk_intake(idem="idem_fixed_0001")
+        res = lg.record_intake(p)
+        recs = lg.records()
+        ok = (res["ok"] and res["dedupe"] is False and res["intakeId"].startswith("IN-20261231-") and res["events"] == 4
+              and len(recs) == 4 and len({r["intakeId"] for r in recs}) == 1
+              and all(r["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z" for r in recs)
+              and all(r["documentTextSha256"] and r["documentVersion"] == "V1.2" for r in recs)
+              and recs[0]["subjectRef"].startswith("sub_") and "01000000000" not in json.dumps(recs, ensure_ascii=False))
+        rec("SE11", "정상 접수: 서버 intakeId 발급·이벤트 4건 일괄 기록·serverTimestamp 서버 시각·원문 해시/버전·전화번호는 해시(subjectRef)만 저장", ok, "intakeId=%s events=%s" % (res.get("intakeId"), res.get("events")))
+
+        res2 = lg.record_intake(p)
+        rec("SE12a", "중복 접수 방지: 같은 idempotencyKey+같은 내용 재전송 → 기존 intakeId 반환·append 0건(dedupe=true)",
+            res2.get("dedupe") is True and res2.get("intakeId") == res.get("intakeId") and lg.count() == 4, json.dumps(res2, ensure_ascii=False))
+
+        p_diff = copy.deepcopy(p); p_diff["detail"] = "내용 변경"
+        ok, msg = expect_error(lambda: lg.record_intake(p_diff), "IDEMPOTENCY_CONFLICT")
+        rec("SE12b", "같은 idempotencyKey+다른 내용 → IDEMPOTENCY_CONFLICT(409) 거절·원장 무변경", ok and lg.count() == 4, msg)
+
+        p_nokey = mk_intake(); p_nokey.pop("idempotencyKey"); p_nokey.pop("requestId")
+        ok, msg = expect_error(lambda: lg.record_intake(p_nokey), "IDEMPOTENCY_KEY_REQUIRED")
+        rec("SE12c", "idempotencyKey/requestId 누락 → IDEMPOTENCY_KEY_REQUIRED(400)", ok and lg.count() == 4, msg)
+
+        # 저장 실패 fail-closed
+        p_fail = mk_intake(idem="idem_fail_case")
+        lg.fail_next_append = True
+        ok, msg = expect_error(lambda: lg.record_intake(p_fail), "STORAGE_WRITE_FAILED")
+        rec("SE13a", "저장 실패 시 fail-closed: STORAGE_WRITE_FAILED 반환·원장 무변경·성공 처리 없음", ok and lg.count() == 4, msg)
+        res_retry = lg.record_intake(p_fail)
+        rec("SE13b", "저장 실패 후 같은 idempotencyKey 재시도 → 정상 기록(dedupe=false, 새 intakeId)", res_retry.get("ok") and res_retry.get("dedupe") is False and lg.count() == 8, json.dumps(res_retry, ensure_ascii=False)[:200])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_withdraw_and_immutability():
+    lg, d = new_ledger()
+    try:
+        e1 = lg.append_event(mk_event("PRIVACY_CONSENT_AD_RECEIPT", "GRANTED"), subject_ref="sub_test_1", intake_id="IN-20261231-000001")
+        h1 = e1["recordHash"]
+        w, dup = lg.withdraw({"priorEventId": e1["eventId"], "evidenceRef": "WITHDRAW_REQUEST", "clientTimestamp": {"utc": "2026-12-31T05:30:00Z"}})
+        recs = lg.records()
+        ok = (dup is False and w["decision"] == "WITHDRAWN" and w["priorEventId"] == e1["eventId"] and w["ledgerSeq"] == 2
+              and recs[0]["recordHash"] == h1 and recs[0]["decision"] == "GRANTED" and len(recs) == 2
+              and w["serverTimestamp"]["source"] == "SERVER")
+        rec("SE14a", "철회 이벤트 append-only: WITHDRAWN 레코드 추가(priorEventId 연결)·기존 GRANTED 레코드 무변경", ok, json.dumps({"prior": e1["eventId"], "withdraw": w["eventId"]}, ensure_ascii=False))
+
+        w2, dup2 = lg.withdraw({"priorEventId": e1["eventId"]})
+        rec("SE14b", "같은 이벤트 철회 재요청 → 중복 append 없이 기존 철회 레코드 반환(dedupe=true)", dup2 is True and w2["eventId"] == w["eventId"] and lg.count() == 2, "dup=%s count=%d" % (dup2, lg.count()))
+
+        ok, msg = expect_error(lambda: lg.withdraw({"priorEventId": "evt_does_not_exist"}), "PRIOR_EVENT_NOT_FOUND")
+        rec("SE14c", "존재하지 않는 이벤트 철회 → PRIOR_EVENT_NOT_FOUND(404)", ok, msg)
+
+        ok, msg = expect_error(lambda: lg.withdraw({"priorEventId": w["eventId"]}), "ALREADY_WITHDRAWN")
+        rec("SE14d", "이미 철회된 이벤트 재철회 → ALREADY_WITHDRAWN(409)", ok, msg)
+
+        v = lg.verify_chain()
+        rec("SE15a", "해시 체인 무결성 검증(append 후): ok·count 2", v["ok"] is True and v["count"] == 2, json.dumps(v))
+
+        # 변조 감지 (복사본에서 한 글자 변경)
+        copy_dir = tempfile.mkdtemp(prefix="bpick_tamper_")
+        try:
+            txt = (Path(d) / "consent_events.jsonl").read_text(encoding="utf-8").splitlines()
+            obj = json.loads(txt[0]); obj["decision"] = "DENIED"
+            txt[0] = json.dumps(obj, ensure_ascii=False, sort_keys=True)
+            (Path(copy_dir) / "t.jsonl").write_text("\n".join(txt) + "\n", encoding="utf-8")
+            lg2 = S.ConsentLedger(Path(copy_dir) / "t.jsonl", REG)
+            v2 = lg2.verify_chain()
+            rec("SE15b", "원장 변조 감지: 기존 레코드를 바꾸면 해시 체인 검증 실패(변조 감지)", v2["ok"] is False and "변조" in v2.get("reason", ""), json.dumps(v2, ensure_ascii=False))
+        finally:
+            shutil.rmtree(copy_dir, ignore_errors=True)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_gates():
+    now_day = datetime(2026, 12, 31, 14, 0, 0, tzinfo=KST)  # KST 14:00
+    ok = S.can_send_ads(ad_record(), now_day, REG)["code"] == "ADS_DISABLED"
+    rec("SE16a", "canSendAds 기본 설정(adSendEnabled=false) → ADS_DISABLED 차단", ok)
+
+    r = S.can_send_ads(ad_record(), now_day, PERM)
+    rec("SE16b", "canSendAds(테스트 전용 permissive) 모든 요건 충족 시에만 허용", r["allowed"] is True, json.dumps(r, ensure_ascii=False))
+
+    cases = [
+        ("products=[]", {"products": []}, "PRODUCT_CONSENT_LIST_MISSING"),
+        ("products=null", {"products": None}, "PRODUCT_CONSENT_LIST_MISSING"),
+        ("products=undefined(키 없음)", {"products": "__DEL__"}, "PRODUCT_CONSENT_LIST_MISSING"),
+        ("channels=[]", {"channels": []}, "CHANNEL_CONSENT_LIST_MISSING"),
+        ("channels=null", {"channels": None}, "CHANNEL_CONSENT_LIST_MISSING"),
+        ("channels 없음", {"channels": "__DEL__"}, "CHANNEL_CONSENT_LIST_MISSING"),
+        ("intakeId 누락", {"intakeId": None}, "INTAKE_ID_MISSING"),
+        ("evidenceRef 누락", {"evidenceRef": ""}, "EVIDENCE_REF_MISSING"),
+        ("documentTextHash 누락", {"documentTextHash": None}, "CONSENT_TEXT_HASH_MISSING"),
+        ("requiredPrivacyGranted 누락", {"requiredPrivacyGranted": False}, "REQUIRED_CONSENT_EVIDENCE_MISSING"),
+        ("consentVersion 누락", {"consentVersion": None, "documentVersion": None}, "CONSENT_VERSION_MISSING"),
+    ]
+    bad = []
+    for label, over, code in cases:
+        rr = ad_record()
+        for k, v in over.items():
+            if v == "__DEL__":
+                rr.pop(k, None)
+            else:
+                rr[k] = v
+        got = S.can_send_ads(rr, now_day, PERM)["code"]
+        if got != code:
+            bad.append("%s: got %s expected %s" % (label, got, code))
+    rec("SE17", "P0-3 canSendAds 강화: 상품·채널 목록 [](빈값)·null·누락 및 필수 동의 증빙 누락 시 무조건 발송 차단(11케이스)", not bad, "; ".join(bad))
+
+    # 조용시간 21~08시 KST 경계
+    def at(hh, mm, ss=0):
+        return datetime(2026, 12, 31, hh, mm, ss, tzinfo=KST)
+    res = {
+        "20:59:59": S.can_send_ads(ad_record(), at(20, 59, 59), PERM)["code"],
+        "21:00:00": S.can_send_ads(ad_record(), at(21, 0, 0), PERM)["code"],
+        "07:59:59": S.can_send_ads(ad_record(), at(7, 59, 59), PERM)["code"],
+        "08:00:00": S.can_send_ads(ad_record(), at(8, 0, 0), PERM)["code"],
+    }
+    rec("SE18", "조용시간 21~08시(KST) 경계: 20:59:59 허용·21:00 차단·07:59:59 차단·08:00 허용",
+        res == {"20:59:59": "OK", "21:00:00": "QUIET_HOURS", "07:59:59": "QUIET_HOURS", "08:00:00": "OK"}, json.dumps(res))
+
+    # 2년 만료 경계
+    g = "2024-12-31T10:00:00+09:00"
+    c1 = S.can_send_ads(ad_record(grantedAt=g), datetime(2026, 12, 30, 10, 0, 0, tzinfo=KST), PERM)["code"]
+    c2 = S.can_send_ads(ad_record(grantedAt=g), datetime(2026, 12, 31, 10, 0, 0, tzinfo=KST), PERM)["code"]
+    rec("SE19", "마케팅 동의 최대 2년 만료: 2024-12-31 10:00 동의 → 2026-12-30 10:00 허용·2026-12-31 10:00 CONSENT_EXPIRED",
+        c1 == "OK" and c2 == "CONSENT_EXPIRED", "c1=%s c2=%s" % (c1, c2))
+
+    # 광고 발송 통합 검증 (P0-4)
+    base = ad_request()
+    ok0 = S.can_send_marketing_message(base, now_day, PERM)
+    rec("SE20a", "광고 발송 통합 검증: 마케팅 동의+광고 수신동의+상품+채널+발신 사업자 전부 충족(테스트 permissive) 시에만 허용", ok0["allowed"] is True, json.dumps(ok0, ensure_ascii=False))
+
+    mut = [
+        ("마케팅 동의 없음", lambda r: r.update({"marketingConsent": None}), "MARKETING_CONSENT_MISSING"),
+        ("마케팅 동의 철회", lambda r: r["marketingConsent"].update({"withdrawnAt": "2026-12-30T12:00:00+09:00"}), "MARKETING_WITHDRAWN"),
+        ("마케팅 동의 만료", lambda r: r["marketingConsent"].update({"grantedAt": "2024-12-01T10:00:00+09:00"}), "CONSENT_EXPIRED"),
+        ("광고 수신동의 없음", lambda r: r.update({"adReceiptConsent": None}), "AD_RECEIPT_CONSENT_MISSING"),
+        ("광고 수신동의 철회", lambda r: r["adReceiptConsent"].update({"withdrawnAt": "2026-12-30T12:00:00+09:00"}), "AD_RECEIPT_WITHDRAWN"),
+        ("광고 상품 목록 비어 있음", lambda r: r["adReceiptConsent"].update({"products": []}), "PRODUCT_CONSENT_LIST_MISSING"),
+        ("광고 채널 목록 비어 있음", lambda r: r["adReceiptConsent"].update({"channels": []}), "CHANNEL_CONSENT_LIST_MISSING"),
+        ("해당 상품 미동의", lambda r: r["adReceiptConsent"].update({"products": ["TELECOM_INTERNET"]}), "PRODUCT_NOT_CONSENTED"),
+        ("해당 채널 미동의", lambda r: r["adReceiptConsent"].update({"channels": ["KAKAO"]}), "CHANNEL_NOT_CONSENTED"),
+        ("발신 사업자 불일치", lambda r: r.update({"senderBusinessId": "TELECOM"}), "SENDER_MISMATCH"),
+        ("광고 동의 증빙 누락", lambda r: r["adReceiptConsent"].update({"intakeId": None}), "INTAKE_ID_MISSING"),
+    ]
+    bad = []
+    for label, fn, code in mut:
+        rr = ad_request(); fn(rr)
+        got = S.can_send_marketing_message(rr, now_day, PERM)["code"]
+        if got != code:
+            bad.append("%s: got %s expected %s" % (label, got, code))
+    rec("SE20b", "P0-4 광고 발송 통합 검증: 한 항목이라도 빠지면 차단(마케팅 동의·광고 수신동의·상품·채널·발신 사업자·증빙 11케이스)", not bad, "; ".join(bad))
+
+    # 교차 제공받은 데이터: 교차마케팅 동의까지 함께 검증
+    cs_ok = ad_request(businessId="TELECOM", senderBusinessId="TELECOM", product="TELECOM_INTERNET",
+                       marketingConsent=mk_consent("PRIVACY_CONSENT_MARKETING"),
+                       adReceiptConsent=mk_consent("PRIVACY_CONSENT_AD_RECEIPT", products=["TELECOM_INTERNET"], channels=["SMS"]),
+                       sourceBusinessId="RENTAL", crossShareConsent=cs_record("RENTAL>TELECOM"))
+    a = S.can_send_marketing_message(cs_ok, now_day, PERM)["allowed"]
+    cs_missing = copy.deepcopy(cs_ok); cs_missing.pop("crossShareConsent")
+    b = S.can_send_marketing_message(cs_missing, now_day, PERM)["code"]
+    cs_withdrawn = copy.deepcopy(cs_ok); cs_withdrawn["crossShareConsent"]["withdrawnAt"] = "2026-12-30T12:00:00+09:00"
+    c = S.can_send_marketing_message(cs_withdrawn, now_day, PERM)["code"]
+    rec("SE21", "P0-4 교차 제공 데이터 광고: 필요한 교차마케팅 동의(RENTAL>TELECOM)까지 통과해야 허용·동의 없으면 차단·철회 시 WITHDRAWN",
+        a is True and b == "NO_CROSS_SHARE_CONSENT" and c == "WITHDRAWN", "allow=%s missing=%s withdrawn=%s" % (a, b, c))
+
+    # 교차마케팅 조합별 게이트
+    combos = [c["id"] for c in REG["combinations"]]
+    default_codes = {cid: S.can_cross_share(cid, cs_record(cid), now_day, REG)["code"] for cid in combos}
+    rec("SE22a", "교차마케팅 조합별 기본 차단(5개 조합 전부 승인 전): RENTAL↔TELECOM·통신↔휴대폰·코웨이→휴대폰",
+        all(v != "OK" for v in default_codes.values()) and default_codes["RENTAL>TELECOM"] == "CROSS_SHARE_DISABLED"
+        and default_codes["TELECOM>RENTAL"] == "CROSS_SHARE_DISABLED"
+        and default_codes["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED"
+        and default_codes["MOBILE>TELECOM"] == "SOURCE_PRODUCT_BLOCKED"
+        and default_codes["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED", json.dumps(default_codes, ensure_ascii=False))
+
+    p1 = S.can_cross_share("RENTAL>TELECOM", cs_record("RENTAL>TELECOM"), now_day, PERM)
+    p2 = S.can_cross_share("TELECOM>RENTAL", cs_record("TELECOM>RENTAL"), now_day, PERM)
+    rec("SE22b", "permissive: 코웨이↔통신 조합(RENTAL>TELECOM·TELECOM>RENTAL) 동의·승인 충족 시 허용", p1["allowed"] and p2["allowed"], "%s / %s" % (p1, p2))
+
+    wd = {cid: S.can_cross_share(cid, cs_record(cid, withdrawnAt="2026-12-30T12:00:00+09:00"), now_day, PERM)["code"] for cid in combos}
+    rec("SE22c", "각 조합 철회 시 즉시 차단(WITHDRAWN): 5개 조합 전부", all(v == "WITHDRAWN" for v in wd.values()), json.dumps(wd, ensure_ascii=False))
+
+    mob = {cid: S.can_cross_share(cid, cs_record(cid), now_day, PERM)["code"] for cid in ("TELECOM>MOBILE", "MOBILE>TELECOM", "RENTAL>MOBILE")}
+    rec("SE22d", "휴대폰 대상/출처 조합(TELECOM>MOBILE·MOBILE>TELECOM·RENTAL>MOBILE): 동의·permissive 라도 TARGET_PRODUCT_BLOCKED",
+        all(v in ("TARGET_PRODUCT_BLOCKED", "SOURCE_PRODUCT_BLOCKED") for v in mob.values()) and mob["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED" and mob["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED",
+        json.dumps(mob, ensure_ascii=False))
+
+    # 동의 없음 / 만료 / 미승인 / 알 수 없는 조합
+    d1 = S.can_cross_share("RENTAL>TELECOM", cs_record("RENTAL>TELECOM", decision="DENIED"), now_day, PERM)["code"]
+    d2 = S.can_cross_share("RENTAL>TELECOM", cs_record("RENTAL>TELECOM", grantedAt="2024-12-01T10:00:00+09:00"), now_day, PERM)["code"]
+    d3 = S.can_cross_share("NOPE>X", cs_record("RENTAL>TELECOM"), now_day, PERM)["code"]
+    perm_copy = copy.deepcopy(PERM); perm_copy["marketing"]["approvedCombinations"] = []
+    d4 = S.can_cross_share("RENTAL>TELECOM", cs_record("RENTAL>TELECOM"), now_day, perm_copy)["code"]
+    rec("SE22e", "교차마케팅 게이트: 미동의 NO_CROSS_SHARE_CONSENT·2년 만료 CONSENT_EXPIRED·알 수 없는 조합 UNKNOWN_COMBINATION·조합 미승인 COMBINATION_NOT_APPROVED",
+        d1 == "NO_CROSS_SHARE_CONSENT" and d2 == "CONSENT_EXPIRED" and d3 == "UNKNOWN_COMBINATION" and d4 == "COMBINATION_NOT_APPROVED",
+        "%s/%s/%s/%s" % (d1, d2, d3, d4))
+
+    # 휴대폰 API 게이트
+    m1 = S.guard_mobile_sales({"pageId": "mobile"}, REG)
+    m2 = S.guard_mobile_sales({"pageId": "landing-coway", "interest": "휴대폰"}, REG)
+    m3 = S.guard_mobile_sales({"pageId": "landing-integrated", "product": "MOBILE"}, REG)
+    m4 = S.guard_mobile_sales({"pageId": "landing-coway", "interest": "정수기"}, REG)
+    rec("SE23", "휴대폰 판매·접수 API 게이트: mobile 페이지·휴대폰 관심항목·MOBILE 상품 모두 MOBILE_SALES_DISABLED, 일반 상담은 통과",
+        m1 and m1["code"] == "MOBILE_SALES_DISABLED" and m2["code"] == "MOBILE_SALES_DISABLED" and m3["code"] == "MOBILE_SALES_DISABLED" and m4 is None,
+        json.dumps([m1, m2, m3], ensure_ascii=False))
+
+
+def test_retention():
+    r = S.evaluate_retention({"retentionClass": "CONSULT_END_PLUS_90D", "closedAt": "2026-12-31T00:00:00+09:00"},
+                             datetime(2027, 3, 30, 23, 59, 59, tzinfo=KST), REG)
+    r2 = S.evaluate_retention({"retentionClass": "CONSULT_END_PLUS_90D", "closedAt": "2026-12-31T00:00:00+09:00"},
+                              datetime(2027, 3, 31, 0, 0, 0, tzinfo=KST), REG)
+    rec("SE24", "상담정보 90일: 상담 종료 2026-12-31 → 2027-03-30 23:59:59 미도래·2027-03-31 00:00 파기 도래(DISPOSE)",
+        r["state"] == "CONSULT_OPEN_OR_WITHIN_90D" and r2["state"] == "CONSULT_90D_EXPIRED_DISPOSE" and r2["action"] == "DISPOSE" and r2["deletionDue"] == "2027-03-31T00:00:00+09:00",
+        "%s / %s / %s" % (r["state"], r2["state"], r2.get("deletionDue")))
+
+    rec_base = {"retentionClass": "CONSULT_END_PLUS_90D", "lastResponseRequestAt": "2026-12-01T00:00:00+09:00"}
+    a = S.evaluate_retention(rec_base, datetime(2026, 12, 30, 23, 59, tzinfo=KST), REG)
+    b = S.evaluate_retention(rec_base, datetime(2026, 12, 31, 0, 0, tzinfo=KST), REG)
+    c = S.evaluate_retention(rec_base, datetime(2027, 3, 31, 0, 0, tzinfo=KST), REG)
+    rec("SE25", "무응답 30일 종결: 마지막 회신 요청 2026-12-01 → 12-30 미종결·12-31 종결(파기 예정 2027-03-31)·2027-03-31 파기 도래",
+        a["state"] == "ACTIVE_WITHIN_30D" and b["state"] == "NO_RESPONSE_30D_CLOSED_DISPOSAL_PENDING" and b["deletionDue"] == "2027-03-31T00:00:00+09:00"
+        and c["state"] == "NO_RESPONSE_CLOSED_90D_EXPIRED_DISPOSE", "%s / %s / %s" % (a["state"], b["state"], c["state"]))
+
+    mk = {"retentionClass": "MARKETING_MAX_2Y", "grantedAt": "2024-12-31T10:00:00+09:00"}
+    m1 = S.evaluate_retention(mk, datetime(2026, 12, 31, 9, 59, 59, tzinfo=KST), REG)
+    m2 = S.evaluate_retention(mk, datetime(2026, 12, 31, 10, 0, 0, tzinfo=KST), REG)
+    rec("SE26", "마케팅 최대 2년: 2024-12-31 10:00 동의 → 2026-12-31 09:59:59 미도래·10:00 만료(EXPIRED_DISPOSE)",
+        m1["state"] == "ACTIVE" and m2["state"] == "EXPIRED_DISPOSE" and m2["deletionDue"] == "2026-12-31T10:00:00+09:00",
+        "%s / %s" % (m1["state"], m2["state"]))
+
+    w = {"retentionClass": "MARKETING_MAX_2Y", "grantedAt": "2026-12-30T10:00:00+09:00", "withdrawnAt": "2026-12-31T09:00:00+09:00"}
+    w1 = S.evaluate_retention(w, datetime(2027, 1, 13, 9, 0, tzinfo=KST), REG)
+    w2 = S.evaluate_retention(w, datetime(2027, 1, 14, 9, 0, tzinfo=KST), REG)
+    rec("SE27", "철회 즉시 파기 + 14일 통지: WITHDRAWN_DISPOSE_IMMEDIATE·noticeDue 2027-01-14 09:00·13일차 미도래/14일차 도래",
+        w1["state"] == "WITHDRAWN_DISPOSE_IMMEDIATE" and w1["noticeDue"] == "2027-01-14T09:00:00+09:00"
+        and w1["noticeOverdue"] is False and w2["noticeOverdue"] is True, "%s / %s" % (w1.get("noticeDue"), w2.get("noticeOverdue")))
+
+
+def http_json(base, method, path, body=None):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(base + path, data=data, method=method,
+                                 headers={"Content-Type": "application/json"} if data else {})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read().decode("utf-8"))
+
+
+def test_http_api(artifacts_dir=None):
+    lg, d = new_ledger()
+    srv = S.make_server(lg, port=0)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    base = "http://127.0.0.1:%d" % port
+    try:
+        st, h = http_json(base, "GET", "/api/health")
+        rec("SE28a", "HTTP GET /api/health: 200·격리 테스트 서버 표기", st == 200 and h.get("ok") and "isolated" in h.get("service", ""), json.dumps(h, ensure_ascii=False))
+
+        p = mk_intake(idem="idem_http_0001")
+        st, res = http_json(base, "POST", "/api/intake/validate", {"intake": p, "now": "2026-12-31T06:00:00Z"})
+        ok1 = st == 201 and res.get("ok") and res.get("intakeId", "").startswith("IN-20261231-")
+        st2, res2 = http_json(base, "POST", "/api/intake/validate", {"intake": p, "now": "2026-12-31T06:00:00Z"})
+        rec("SE28b", "HTTP POST /api/intake/validate: 201·intakeId 발급 → 같은 요청(같은 idempotencyKey) 재전송 200 dedupe=true·원장 4건 유지",
+            ok1 and st2 == 200 and res2.get("dedupe") is True and lg.count() == 4, "%s %s / %s %s" % (st, res.get("intakeId"), st2, res2.get("dedupe")))
+
+        st, lst = http_json(base, "GET", "/api/consent-events?subjectRef=" + res["subjectRef"])
+        rec("SE28c", "HTTP GET /api/consent-events: subjectRef 로 4건 조회(원문 전화번호 없음)", st == 200 and lst.get("count") == 4, "count=%s" % lst.get("count"))
+
+        first_granted = next(r for r in lst["records"] if r["documentType"] == "PRIVACY_CONSENT_AD_RECEIPT")
+        st, wd = http_json(base, "POST", "/api/consent-events/withdraw", {"priorEventId": first_granted["eventId"], "now": "2026-12-31T06:10:00Z"})
+        st_w2, wd2 = http_json(base, "POST", "/api/consent-events/withdraw", {"priorEventId": first_granted["eventId"], "now": "2026-12-31T06:11:00Z"})
+        st, lst2 = http_json(base, "GET", "/api/consent-events?subjectRef=" + res["subjectRef"])
+        last = lst2["records"][-1]
+        rec("SE28d", "HTTP POST /api/consent-events/withdraw: 201 WITHDRAWN append(원장 5건)·재요청 200 dedupe·최신 이벤트 WITHDRAWN",
+            st == 200 and wd["record"]["decision"] == "WITHDRAWN" and st_w2 == 200 and wd2.get("dedupe") is True and lst2["count"] == 5 and last["decision"] == "WITHDRAWN",
+            "wd=%s dedupe=%s count=%s" % (st, wd2.get("dedupe"), lst2.get("count")))
+
+        st, v = http_json(base, "GET", "/api/ledger/verify")
+        rec("SE28e", "HTTP GET /api/ledger/verify: 해시 체인 ok·5건", st == 200 and v.get("ok") is True and v.get("count") == 5, json.dumps(v))
+
+        st, r405 = http_json(base, "DELETE", "/api/consent-events")
+        st2, r405b = http_json(base, "PUT", "/api/consent-events", {"x": 1})
+        rec("SE28f", "원장 append-only API: DELETE/PUT → 405 METHOD_NOT_ALLOWED(수정·삭제 경로 없음)", st == 405 and st2 == 405 and r405.get("code") == "METHOD_NOT_ALLOWED" and r405b.get("code") == "METHOD_NOT_ALLOWED", "%s/%s" % (st, st2))
+
+        st, r = http_json(base, "POST", "/api/gate/ad", {"record": ad_record(), "now": "2026-12-31T14:00:00+09:00"})
+        rec("SE28g", "HTTP POST /api/gate/ad: 기본 설정 ADS_DISABLED 차단 응답", st == 200 and r.get("code") == "ADS_DISABLED", json.dumps(r, ensure_ascii=False))
+
+        st, r = http_json(base, "POST", "/api/gate/mobile-sales", {"payload": {"pageId": "mobile"}})
+        rec("SE28h", "HTTP POST /api/gate/mobile-sales: mobile 페이지 422 MOBILE_SALES_DISABLED", st == 422 and r.get("code") == "MOBILE_SALES_DISABLED", "%s %s" % (st, r.get("code")))
+
+        # HTTP 저장 실패 fail-closed
+        lg.fail_next_append = True
+        p2 = mk_intake(idem="idem_http_fail")
+        st, r = http_json(base, "POST", "/api/intake/validate", {"intake": p2, "now": "2026-12-31T06:20:00Z"})
+        rec("SE28i", "HTTP 저장 실패 fail-closed: 503 STORAGE_WRITE_FAILED·원장 무변경(5건 유지)", st == 503 and r.get("code") == "STORAGE_WRITE_FAILED" and lg.count() == 5, "%s %s" % (st, r.get("code")))
+
+        st, r = http_json(base, "POST", "/api/gate/cross-share", {"comboId": "TELECOM>MOBILE", "record": cs_record("TELECOM>MOBILE"), "now": "2026-12-31T14:00:00+09:00"})
+        rec("SE28j", "HTTP POST /api/gate/cross-share: 통신→휴대폰 조합 TARGET_PRODUCT_BLOCKED", st == 200 and r.get("code") == "TARGET_PRODUCT_BLOCKED", json.dumps(r, ensure_ascii=False))
+
+        if artifacts_dir:
+            ad = Path(artifacts_dir)
+            ad.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(d) / "consent_events.jsonl", ad / "consent_events_sample.jsonl")
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_registry_and_apps_script():
+    # 레지스트리 드리프트: 지금 다시 내보낸 값과 커밋된 registry 가 동일해야 함
+    tmp = Path(tempfile.mkdtemp(prefix="bpick_reg_"))
+    try:
+        out = tmp / "reg.json"
+        subprocess.check_call([sys.executable, str(REPO / "tools" / "export_consent_registry.py"), str(out)], stdout=subprocess.DEVNULL)
+        a = json.loads((REPO / "server" / "consent_registry.json").read_text(encoding="utf-8"))
+        b = json.loads(out.read_text(encoding="utf-8"))
+        rec("SE29a", "동의 문서 레지스트리 드리프트 없음: bpick-config.js·bpick-consent.js 에서 재내보내기 = 커밋된 consent_registry.json", a == b)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    import quickjs
+    ctx = quickjs.Context()
+    ctx.eval((REPO / "assets/bpick-config.js").read_text(encoding="utf-8"))
+    ctx.eval((REPO / "assets/bpick-consent.js").read_text(encoding="utf-8"))
+    bad = []
+    for dt_name, d in DOCS.items():
+        js_hash = ctx.eval("BPickConsent._util.fnv1a(%s)" % json.dumps(d["canonicalText"], ensure_ascii=False))
+        if js_hash != d["fnv1a"]:
+            bad.append(dt_name)
+    rec("SE29b", "동의 원문 해시(FNV-1a UTF-16) 클라이언트 JS 계산 = 서버 레지스트리 값 (4종 문서)", not bad, str(bad))
+
+    gs_path = REPO / "server" / "apps_script" / "ConsentEvents.gs"
+    gs = gs_path.read_text(encoding="utf-8")
+    ctx2 = quickjs.Context()
+    parse_ok = True
+    try:
+        ctx2.eval(gs)
+    except Exception as e:  # noqa
+        parse_ok = False
+        err = str(e)
+    needed = ["function doPost", "appendRow", "LockService", "CE_COLLECTION = 'CONSENT_EVENTS'", "serverTimestamp",
+              "idempotencyKey", "STORAGE_WRITE_FAILED", "MOBILE_SALES_DISABLED", "QUIET_HOURS", "WITHDRAWN",
+              "prevHash", "recordHash", "REQUIRED_CONSENT_EVIDENCE_MISSING", "PRODUCT_CONSENT_LIST_MISSING"]
+    forbidden = ["deleteRow", "setValues(", "clearContents", "SpreadsheetApp.openById('1", "script.google.com/macros"]
+    ok_gs = parse_ok and all(x in gs for x in needed) and not any(x in gs for x in forbidden)
+    rec("SE30", "Apps Script 후보 ConsentEvents.gs: 문법 파스 통과·CONSENT_EVENTS append-only(appendRow 만)·serverTimestamp·idempotency·fail-closed·게이트 코드 포함·운영 시트 ID 하드코딩/배포 없음",
+        ok_gs, "parse_ok=%s missing=%s forbidden=%s" % (parse_ok, [x for x in needed if x not in gs], [x for x in forbidden if x in gs]))
+
+
+def main():
+    log_path = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+    artifacts_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+    log("CONSENT_EVENTS 격리 테스트 서버 검증 로그 — BPICK-PLATFORM-LEGAL-20261231 (테스트/격리 전용 · 운영 DB 무변경)")
+    log("실행 시각: %s" % datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST"))
+    log("대상: server/consent_events_server.py · server/apps_script/ConsentEvents.gs · server/consent_registry.json")
+    log("원장 상태 경로: 임시 폴더(tempfile) + artifacts/consent_events/consent_events_sample.jsonl 증적 사본")
+    log("=" * 100)
+
+    test_ledger_core()
+    test_intake_and_idempotency()
+    test_withdraw_and_immutability()
+    test_gates()
+    test_retention()
+    test_http_api(artifacts_dir)
+    test_registry_and_apps_script()
+
+    passed = sum(1 for r in RESULTS if r["ok"])
+    failed = [r for r in RESULTS if not r["ok"]]
+    log("=" * 100)
+    log("TOTAL %d  PASS %d  FAIL %d" % (len(RESULTS), passed, len(failed)))
+    for r in failed:
+        log("FAIL " + r["id"] + " " + r["name"] + " :: " + r["detail"])
+    text = "\n".join(LOG_LINES) + "\n"
+    if log_path:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(text, encoding="utf-8")
+    print(text)
+    if artifacts_dir:
+        ad = Path(artifacts_dir)
+        ad.mkdir(parents=True, exist_ok=True)
+        (ad / "consent_events_server_test_results.json").write_text(
+            json.dumps({"generatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST"), "total": len(RESULTS),
+                        "passed": passed, "failed": len(failed), "results": RESULTS}, ensure_ascii=False, indent=2),
+            encoding="utf-8")
+    sys.exit(0 if not failed else 1)
+
+
+if __name__ == "__main__":
+    main()

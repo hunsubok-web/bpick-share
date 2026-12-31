@@ -9,6 +9,7 @@ BPICK-PLATFORM-LEGAL-20261231 — B픽 PLATFORM 공통 운영 표준 V1.2 빌드
 · 이 스크립트는 테스트 사본(로컬 브랜치 feat/platform-legal-v12)에서만 실행한다.
 · 실제 운영 원본·main 브랜치·운영 DB·배포에는 아무것도 반영하지 않는다.
 """
+import argparse
 import json
 import re
 import sys
@@ -25,7 +26,7 @@ class Platform:
         for name in ("bpick-config.js", "bpick-footer.js", "bpick-consent.js"):
             self.ctx.eval((ASSETS / name).read_text(encoding="utf-8"))
         self.ctx.eval("var __CFG = BPickConfig;")
-        self.cfg = json.loads(self.ctx.eval("JSON.stringify(BPickConfig.META)") and self.ctx.eval("JSON.stringify({META:BPickConfig.META,COMMON:BPickConfig.COMMON,BUSINESSES:BPickConfig.BUSINESSES,SERVICES:BPickConfig.SERVICES,MARKETING:BPickConfig.MARKETING,CONSENT:BPickConfig.CONSENT,LEGAL_DOCS:BPickConfig.LEGAL_DOCS,PAGES:BPickConfig.PAGES})"))
+        self.cfg = json.loads(self.ctx.eval("JSON.stringify(BPickConfig.META)") and self.ctx.eval("JSON.stringify({META:BPickConfig.META,COMMON:BPickConfig.COMMON,BUSINESSES:BPickConfig.BUSINESSES,SERVICES:BPickConfig.SERVICES,MARKETING:BPickConfig.MARKETING,CONSENT:BPickConfig.CONSENT,LEGAL_DOCS:BPickConfig.LEGAL_DOCS,PAGES:BPickConfig.PAGES,ROOT_SEO:BPickConfig.ROOT_SEO,COMPONENTS:BPickConfig.COMPONENTS,EXPANSION:BPickConfig.EXPANSION})"))
 
     def _str(self, expr):
         return json.loads(self.ctx.eval("JSON.stringify(" + expr + ")"))
@@ -71,6 +72,112 @@ def upsert_marked(text, start_mark, end_mark, content, anchor_before=None):
         raise RuntimeError("anchor not found: %r" % (anchor_before,))
     i = text.index(anchor_before)
     return text[:i] + start_mark + "\n" + content + "\n" + end_mark + "\n" + text[i:]
+
+
+BANNER_START = "<!-- BPICK-PLATFORM:BANNER:START -->"
+BANNER_END = "<!-- BPICK-PLATFORM:BANNER:END -->"
+SLOT_START = "<!-- BPICK-PLATFORM:MODULE-SLOT:START -->"
+SLOT_END = "<!-- BPICK-PLATFORM:MODULE-SLOT:END -->"
+ROOT_ANCHOR = "<!-- 신뢰 · 소개 -->"
+
+
+# =====================================================================
+#  공개 빌드 차단 게이트 (P0-5) — --mode=production/release 에서 법정 필수값 미확정 시 실패
+# =====================================================================
+def release_blockers(cfg):
+    """공개(운영) 빌드를 막아야 하는 미확정·미승인 설정 목록을 반환한다."""
+    c = cfg
+    blockers = []
+    meta = c.get("META", {})
+    common = c.get("COMMON", {})
+    consent = c.get("CONSENT", {})
+    legal = c.get("LEGAL_DOCS", {})
+    marketing = c.get("MARKETING", {})
+    if meta.get("approvalStatus") != "APPROVED":
+        blockers.append("META.approvalStatus=%r (대표 승인·운영 배포 승인 전)" % meta.get("approvalStatus"))
+    if consent.get("approvalStatus") != "APPROVED":
+        blockers.append("CONSENT.approvalStatus=%r (동의 문구 승인 전)" % consent.get("approvalStatus"))
+    if not consent.get("effectiveAt"):
+        blockers.append("CONSENT.effectiveAt=null (시행일 미정)")
+    if not common.get("hostingProvider"):
+        blockers.append("COMMON.hostingProvider=null (호스팅서비스 제공자 확인 필요)")
+    for bid, b in (c.get("BUSINESSES") or {}).items():
+        for field in ("complaintAddress", "businessVerifyUrl"):
+            if not b.get(field):
+                blockers.append("BUSINESSES.%s.%s=null (확인 필요)" % (bid, field))
+    tel = (c.get("BUSINESSES") or {}).get("TELECOM", {})
+    if not tel.get("preApprovalUrl"):
+        blockers.append("BUSINESSES.TELECOM.preApprovalUrl=null (사전승낙 확인 링크 확인 필요)")
+    for key, doc in legal.items():
+        if not doc.get("effectiveAt"):
+            blockers.append("LEGAL_DOCS.%s.effectiveAt=null (시행일 미정)" % key)
+        if "DRAFT" in str(doc.get("approvalStatus", "")).upper():
+            blockers.append("LEGAL_DOCS.%s.approvalStatus=%r (초안)" % (key, doc.get("approvalStatus")))
+    # 광고 발송을 켤 경우의 필수 요건(켜져 있는데 미확정이면 차단)
+    if marketing.get("adSendEnabled") is True:
+        for ch_name, ch in (marketing.get("channels") or {}).items():
+            if ch.get("enabled") is True:
+                if ch_name == "SMS" and not ch.get("freeOptOut"):
+                    blockers.append("MARKETING.channels.SMS.freeOptOut=null (무료 수신거부 수단 미확정)")
+                if ch.get("senderApproved") is not True:
+                    blockers.append("MARKETING.channels.%s.senderApproved!=true" % ch_name)
+    return blockers
+
+
+def root_banner_html(cfg):
+    b = cfg["COMPONENTS"]["rootBanner"]
+    if not b.get("enabled"):
+        return "<!-- V1.2: 루트 대표 배너 비활성 (COMPONENTS.rootBanner.enabled=false) -->"
+    return (
+        '  <!-- 대표 배너 v2 — 기존 assets/card/banner.webp 재사용 (브랜드·안내 배너, '
+        '휴대폰 판매·접수 활성화와 분리: SERVICES.MOBILE=false 유지) -->\n'
+        '  <section class="sec banner-sec" aria-label="%s" data-bp-banner="root" data-bp-banner-kind="%s">\n'
+        '    <img class="banner" src="%s" width="%d" height="%d" alt="%s" loading="lazy">\n'
+        '  </section>'
+    ) % (
+        esc(b["ariaLabel"]), esc(b["kind"]), esc(b["src"]), int(b["width"]), int(b["height"]), esc(b["alt"])
+    )
+
+
+def module_slots_html(cfg):
+    parts = []
+    for name, slot in (cfg.get("EXPANSION") or {}).items():
+        parts.append(
+            '  <!-- BPICK-PLATFORM:MODULE-SLOT:%s flag=%s enabled=%s route=%s -->\n'
+            '  <div id="%s" data-bp-module-slot="%s" data-flag="%s" data-enabled="%s" data-route="%s" hidden></div>'
+            % (esc(name), esc(slot["featureFlag"]), "true" if slot.get("enabled") else "false", esc(slot["route"]),
+               esc(slot["moduleSlot"]), esc(slot["moduleName"]), esc(slot["featureFlag"]),
+               "true" if slot.get("enabled") else "false", esc(slot["route"]))
+        )
+    return "\n".join(parts)
+
+
+def ensure_root_seo(text, seo):
+    """루트 SEO(타이틀·description·keywords·OG·트위터·JSON-LD knowsAbout)를 설정값으로 강제 반영."""
+    def sub1(pattern, repl, s, label):
+        new, n = re.subn(pattern, lambda m: repl, s, count=1)
+        if n != 1:
+            raise RuntimeError("SEO pattern not found: %s" % label)
+        return new
+
+    t = esc(seo["title"])
+    d = esc(seo["description"])
+    k = esc(seo["keywords"])
+    o = esc(seo["ogTitle"])
+    od = esc(seo["ogDescription"])
+    alt = esc(seo["ogImageAlt"])
+    known = json.dumps(seo["knowsAbout"], ensure_ascii=False)
+    text = sub1(r'<title>[^<]*</title>', '<title>%s</title>' % t, text, "title")
+    text = sub1(r'<meta name="description" content="[^"]*">', '<meta name="description" content="%s">' % d, text, "description")
+    text = sub1(r'<meta name="keywords" content="[^"]*">', '<meta name="keywords" content="%s">' % k, text, "keywords")
+    text = sub1(r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="%s">' % o, text, "og:title")
+    text = sub1(r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="%s">' % od, text, "og:description")
+    text = sub1(r'<meta property="og:image:alt" content="[^"]*">', '<meta property="og:image:alt" content="%s">' % alt, text, "og:image:alt")
+    text = sub1(r'<meta name="twitter:title" content="[^"]*">', '<meta name="twitter:title" content="%s">' % t, text, "twitter:title")
+    text = sub1(r'<meta name="twitter:description" content="[^"]*">', '<meta name="twitter:description" content="%s">' % od, text, "twitter:description")
+    text = sub1(r'<meta name="twitter:image:alt" content="[^"]*">', '<meta name="twitter:image:alt" content="%s">' % alt, text, "twitter:image:alt")
+    text = sub1(r'"knowsAbout":\s*\[[^\]]*\]', '"knowsAbout": %s' % known, text, "knowsAbout")
+    return text
 
 
 def ensure_css(text, base):
@@ -262,11 +369,11 @@ def patch_root(pl):
         s = s.replace(", 천안 휴대폰", "")
         s = s.replace(', "휴대폰 개통"', "")
         s = s.replace("<!-- 인터넷 · IPTV · 휴대폰 -->", "<!-- 인터넷 · IPTV -->")
-        # 휴대폰·알뜰폰을 홍보하는 대표 배너 이미지 영역은 재개 승인 전 공개 노출을 막기 위해 내림 (이미지 파일은 보존)
+        # 대표 배너는 잠시 비워 두고 마지막에 설정값(COMPONENTS.rootBanner)으로 다시 삽입한다
         m = s.find("<!-- 대표 배너 v2 -->")
         if m >= 0:
             me = s.index("</section>", m) + len("</section>")
-            s = s[:m] + "<!-- V1.2: 휴대폰·알뜰폰이 표시된 대표 배너는 재개 승인 전까지 공개 노출 보류(assets/card/banner.webp 파일은 보존) -->" + s[me:]
+            s = s[:m] + s[me:]
         # 휴대폰 오픈 준비 중 모달 스크립트 블록 제거
         m = s.find("  /* ---- 8. 휴대폰 오픈 준비 중 안내 모달 ---- */")
         if m >= 0:
@@ -283,8 +390,27 @@ def patch_root(pl):
         if info_start >= 0:
             info_end = s.index("</section>", info_start) + len("</section>")
             s = s[:info_start] + "<!-- V1.2: 기존 단일 상담·계약 안내/신고증 접이식 영역은 공통 푸터 + policy/ 6종 링크로 대체 -->" + s[info_end:]
+    # --- 루트 대표 배너(기존 banner.webp 재사용) · 루트 SEO · 확장 모듈 슬롯 ---
+    s = s.replace("<!-- V1.2: 휴대폰·알뜰폰이 표시된 대표 배너는 재개 승인 전까지 공개 노출 보류(assets/card/banner.webp 파일은 보존) -->", "")
+    s = upsert_marked(s, BANNER_START, BANNER_END, root_banner_html(pl.cfg), anchor_before=ROOT_ANCHOR)
+    s = upsert_marked(s, SLOT_START, SLOT_END, module_slots_html(pl.cfg), anchor_before=ROOT_ANCHOR)
+    s = ensure_root_seo(s, pl.cfg["ROOT_SEO"])
     s = drop_old_footer(s)
     s = ensure_tail(s, tail_block(pl, base, ftype, page_id, consent=False, cta=True))
+    p.write_text(s, encoding="utf-8")
+
+
+MOBILE_OLD_FOOT_RE = re.compile(r'\s*<p class="foot">[^<]*</p>\s*', re.S)
+
+
+def patch_mobile_page(pl, path, base, page_id):
+    """휴대폰 차단 안내 페이지(/mobile/, /landing/mobile/)에도 공통 TELECOM 푸터를 적용한다.
+    판매·접수 기능은 없고(폼·버튼 없음), 푸터 유형만 TELECOM(다쏜다 B픽통신점)으로 통일한다."""
+    p = ROOT / path
+    s = p.read_text(encoding="utf-8")
+    s = ensure_css(s, base)
+    s = MOBILE_OLD_FOOT_RE.sub("\n", s, count=1)  # 기존 두 사업자 합칭 한 줄 .foot 제거 (TELECOM 푸터로 대체)
+    s = ensure_tail(s, tail_block(pl, base, "TELECOM", page_id, consent=False, cta=True))
     p.write_text(s, encoding="utf-8")
 
 
@@ -293,7 +419,7 @@ def patch_internet(pl):
     s = p.read_text(encoding="utf-8")
     base, ftype, page_id = "../", "TELECOM", "internet"
     s = ensure_css(s, base)
-    if "bizNoteHTML()" in s:
+    if "bizNoteHTML()" in s and "bizNoteHTML() + '</div>'" in s:
         old = "\n    + '  <div class=\"foot\">' + bizNoteHTML() + '</div>'"
         assert s.count(old) == 4, s.count(old)
         s = s.replace(old, "")
@@ -499,6 +625,24 @@ def policy_bodies(pl):
     bodies["terms"] = terms_html
 
     # ---------------- 개인정보처리방침 V1.2 초안 (사업자별 생성) ----------------
+    def cross_marketing_policy_html(business_id):
+        cs = K["optional"]["crossShare"]
+        combos = [c for c in cs["combinations"] if business_id in (c["fromBusinessId"], c["toBusinessId"])]
+        rows = "".join(
+            '<li><strong>%s</strong> (%s: %s → %s, 대상 사업자 %s) · 목적: %s · 제공 항목: %s · 보유기간: %s · 상태: %s</li>' % (
+                esc(c["id"]), esc(c["transferType"]), esc(c["fromProductLabel"]), esc(c["toProductLabel"]),
+                esc(c["toBusinessName"]), esc(c["purpose"]), esc(", ".join(c["items"])), esc(c["retention"]),
+                ("승인" if c.get("approved") else "확인 전 차단(approved=false)")
+            ) for c in combos
+        )
+        return (
+            '<h4>교차마케팅(선택 동의) 조합별 제공·이용 안내</h4>'
+            '<p>' + esc(cs["text"]) + '</p>'
+            '<ul>' + rows + '</ul>'
+            '<p><strong>언제든 철회 가능</strong> — ' + esc(cs["withdraw"]["method"]) + ' ' + esc(cs["withdraw"]["effect"]) + '</p>'
+            '<p><small>교차마케팅 동의는 선택 항목이며 기본값은 미체크(false)입니다. 조합별 처리관계·계약 확인 및 대표 승인 전까지 실행되지 않습니다(현재 전 조합 승인 전 차단).</small></p>'
+        )
+
     def privacy_section(b):
         rows = K["retention"]["legalRecords"]
         legal_li = "".join("<li>%s: %s</li>" % (esc(x["kind"]), ("%d개월" % x["months"] if x["months"] < 60 else "%d년(%d개월)" % (x["months"] // 12, x["months"]))) for x in rows)
@@ -512,8 +656,9 @@ def policy_bodies(pl):
         out.append('<h3>3. 보유기간 (대표 확정)</h3><p>일반 상담정보는 상담 종료일로부터 90일 보관 후 지체 없이 파기한다. 종료는 정상 종결, 고객 거절·철회 또는 마지막 실제 회신 요청 후 30일 무응답 시로 한다. 목적 소멸 시 법적 보존 근거 없는 정보는 지체 없이 파기하고 보유기간 연장을 위한 반복 연락을 하지 않는다. 마케팅은 유효 동의일부터 최대 2년 또는 철회·목적 소멸 중 먼저 도래하는 시점까지 처리한다. 기간 연장 시 별도 적법 근거가 필요하다. 이는 B픽 자체 기간이며 법정 2년 수신동의 확인 주기와 구분된다.</p>')
         out.append('<p>계약·청약철회·결제·공급·분쟁 기록과 보안기록은 법적 근거·기간별로 분리한다. 동의 증빙 별도 보존기간은 적법 근거 확인 후 명시하며 무기한 보관하지 않는다. 법정 보존분은 마케팅 재사용을 금지한다.</p><ul>' + legal_li + '</ul><p><small>위 기간은 전자상거래법 시행령 제6조에 따른 실제 해당 거래기록 기준이며 단순 상담 개인정보 전체에 적용되지 않는다. ' + esc(K["retention"]["securityLogs"]) + '</small></p>')
         out.append('<h3>4. 제3자 제공</h3><p>%s</p>' % esc(K["processingStatus"]["thirdParty"]))
+        out.append(cross_marketing_policy_html(b["businessId"]))
         out.append('<h3>5. 처리위탁</h3><p>%s</p><p>수탁자의 정확한 명칭·위탁업무·재수탁자·연락 경로/감독 근거: <strong>확인 필요</strong>. 홍보·판매 권유 업무를 위탁하는 경우 개인정보 보호법 제26조제3항에 따른 위탁업무 및 수탁자 개별 통지를 시행령 기준으로 이행한다. 위탁 목적 밖 이용·제공 금지(제26조제5항).</p>' % esc(K["processingStatus"]["outsourcing"]))
-        out.append('<h3>6. 국외이전</h3><p>%s</p><p>법 제28조의8제1항제3호는 정보주체와의 계약 체결·이행에 필요한 국외 처리위탁·보관의 경우 제2항 사항을 처리방침에 공개하거나 대통령령이 정한 방법으로 알리는 등 정해진 요건을 충족할 때 적용한다. 해당하지 않으면 별도 국외이전 동의 또는 법에서 허용한 다른 근거를 입증해야 한다. 독립 제3자 제공에는 그 예외를 자동 적용하지 않는다. Google의 실제 계약, 데이터 위치/조회/재위탁 확인 전 적용 근거는 확정되지 않았다(확인 필요).</p>')
+        out.append('<h3>6. 국외이전</h3><p>%s</p><p>법 제28조의8제1항제3호는 정보주체와의 계약 체결·이행에 필요한 국외 처리위탁·보관의 경우 제2항 사항을 처리방침에 공개하거나 대통령령이 정한 방법으로 알리는 등 정해진 요건을 충족할 때 적용한다. 해당하지 않으면 별도 국외이전 동의 또는 법에서 허용한 다른 근거를 입증해야 한다. 독립 제3자 제공에는 그 예외를 자동 적용하지 않는다. Google의 실제 계약, 데이터 위치/조회/재위탁 확인 전 적용 근거는 확정되지 않았다(확인 필요).</p>' % esc(K["processingStatus"]["crossBorder"]))
         out.append('<h3>7. 파기</h3><p>목적 달성 또는 보유기간 종료 시 지체 없이 파기한다. 법정 보존분만 분리하여 접근 제한하고 그 근거·항목·기간을 명시한다. 전자파일은 복구하기 어렵도록 삭제하고 종이는 파쇄하며 시트, 메일 알림, 다운로드 파일, 백업·휴지통의 삭제 범위를 함께 점검한다.</p>')
         out.append('<h3>8. 이용자 권리</h3><p>열람, 정정·삭제, 처리정지 및 동의 철회 등 법정 권리를 개인정보 담당 이메일(%s) 또는 고객센터(%s)에서 행사할 수 있다. 본인 또는 적법한 대리인 여부 확인 후 법적 절차에 따라 처리한다. 만 14세 미만의 직접 수집을 지양하고 필요한 경우 법정대리인 동의 및 확인 절차를 마련한다.</p>' % (esc(C["commonEmail"]), esc(b["phone"])))
         out.append('<h3>9. 안전성 확보 및 사고 대응 (공개 초안)</h3><p>개인정보의 안전한 관리와 권리보호를 위해 필요한 기술적·관리적·물리적 보호조치를 시행하고 법정 통지·신고와 피해구제를 이행한다. 사업주인 복헌수는 개인정보 보호법 제30조의3의 최종 책임자로서 인력·예산·관리조치를 실효성 있게 마련한다. 실제 조치 확인 전 시행 완료라고 표시하지 않는다.</p><p>분실·도난·유출·위조·변조·훼손에 대비하여 즉시 접근 차단, 증거 보존, 영향 범위 조사·피해 최소화, 회수·삭제 및 보호책임자/대표 보고 절차를 둔다. 법 제34조제1항 및 시행령 제39조의 확정 유출등 통지는 지체 없이, 법정 시한 72시간 내에 한다(부득이한 사유의 예외는 조문에 따름). 통지에는 항목, 시점·경위, 피해 최소화 방법, 대응·구제 절차, 담당 연락처, 손해배상·법정손해배상·분쟁조정 권리와 행사 안내 등을 포함한다. 제34조제2항 및 시행령 제39조의2의 가능성 인지 요건에 해당하면 확정 전이라도 제39조의3에 따라 해당 시점부터 72시간 이내 가능성 통지, 추가 통지 예정 및 실제 유출이 아닌 확인 시 즉시 통지한다. 시행령 제40조의 신고 요건 및 시한(해당 시 72시간 이내)도 별도 평가한다. 사고 대응 모의 테스트만 허용한다.</p>')
@@ -562,6 +707,14 @@ def policy_bodies(pl):
               '<p>이용자는 담당 고객센터에 문의할 수 있으며 계약 체결 사업자와 관계 법령에 따라 절차·기간·비용을 안내받는다. 적용 법령에 따른 청약철회·환급 및 손해배상 권리를 제한하지 않으며, 정당한 청약철회에 위약금을 부당하게 요구하지 않는다. 실제 계약별 반환 조항의 적법성과 공정성은 별도 검토한다.</p>'
               '<p>기존 지급액 반환·교체 차액 정산은 계약별 적법한 원상회복 여부 및 예외를 별도 검토·승인 후 고지하며 약관에서 포괄 동의로 대신하지 않는다.</p>'
               '<p>문의: 코웨이 B픽 대리점 ' + esc(R["phone"]) + ' · 다쏜다 B픽통신점 ' + esc(T["phone"]) + ' · 공통 이메일 ' + esc(C["commonEmail"]) + '</p></section>')
+    cg.append('<section class="bp-policy-card"><h2>교차마케팅 동의·철회 (선택)</h2>'
+              '<p>코웨이·인터넷·IPTV·휴대폰 간 교차마케팅은 <strong>선택 동의·기본 미체크(false)</strong>이며, 조합별로 제3자 제공 목적·대상 사업자(코웨이 B픽 대리점 / 다쏜다 B픽통신점)·제공 항목·보유기간을 분리해 고지합니다. 동의하지 않아도 상담·가입에 불이익이 없습니다.</p>'
+              '<ul><li>코웨이 B픽 대리점 → 다쏜다 B픽통신점: 코웨이 렌탈 상담 고객에게 인터넷·IPTV 상품·프로모션 안내 (제3자 제공)</li>'
+              '<li>다쏜다 B픽통신점 → 코웨이 B픽 대리점: 인터넷·IPTV 상담 고객에게 코웨이 렌탈 상품·프로모션 안내 (제3자 제공)</li>'
+              '<li>다쏜다 B픽통신점 내 인터넷·IPTV ↔ 휴대폰: 같은 사업자 내 상품 간 교차 안내 (휴대폰은 사전승낙서 발급·재개 승인 전까지 차단)</li>'
+              '<li>코웨이 B픽 대리점 → 다쏜다 B픽통신점(휴대폰): 사전승낙서 발급·재개 승인 전까지 차단</li></ul>'
+              '<p><strong>철회:</strong> 고객센터(010-8817-2515 · 010-6442-2516) · 공통 이메일(bpick88s@gmail.com) · 각 사업자 카카오톡 채널로 언제든 철회할 수 있으며, 철회 접수 시점부터 해당 조합의 교차마케팅(이용·제3자 제공·광고 발송)을 즉시 중단하고 처리 결과를 14일 이내 통지합니다.</p>'
+              '<p class="bp-policy-tag warn">현재 상태</p><p>모든 조합은 처리관계·계약 확인 및 대표 승인 전까지 실행되지 않습니다(조합별 게이트 차단).</p></section>')
     bodies["contract-guide"] = "".join(cg)
 
     # ---------------- 가입지원금 및 반환 안내 ----------------
@@ -726,20 +879,47 @@ def build_policies(pl):
     return [key + ".html" for key, _ in TABS]
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="B픽 PLATFORM V1.2 빌드 (테스트 사본 전용)")
+    ap.add_argument("--mode", default="staging", choices=["staging", "production", "release"],
+                    help="staging(기본, 테스트 사본) | production/release(공개 빌드 — 법정 필수값 미확정 시 exit code != 0 차단)")
+    ap.add_argument("--check-release", action="store_true", help="파일을 쓰지 않고 공개 빌드 가능 여부만 점검")
+    args = ap.parse_args(argv)
+
     pl = Platform()
+    blockers = release_blockers(pl.cfg)
+    if args.mode in ("production", "release"):
+        if blockers:
+            sys.stderr.write("[RELEASE GATE] 공개 빌드 차단 — 미확정·미승인 법정 설정 %d건:\n" % len(blockers))
+            for b in blockers:
+                sys.stderr.write("  - " + b + "\n")
+            sys.stderr.write("공개 빌드(운영 배포)를 중단했습니다. 테스트 사본 빌드는 --mode=staging을 사용하세요.\n")
+            return 2
+    if args.check_release:
+        print("release blockers:", len(blockers))
+        for b in blockers:
+            print("  - " + b)
+        return 0
+    if blockers:
+        print("[staging] 공개 빌드 차단 사유 %d건 (테스트 사본 빌드는 계속 진행)" % len(blockers))
+
     patch_root(pl)
     patch_simple_page(pl, "coway/index.html", "../", "RENTAL", "coway")
     patch_simple_page(pl, "coway-photo/index.html", "../", "RENTAL", "coway-photo")
     patch_internet(pl)
     patch_simple_page(pl, "internet-chart/index.html", "../", "TELECOM", "internet-chart", drop_footer=False)
     patch_customer(pl)
+    patch_mobile_page(pl, "mobile/index.html", "../", "mobile")
+    patch_mobile_page(pl, "landing/mobile/index.html", "../../", "landing-mobile")
     patch_landing(pl, "landing/coway/index.html", "../../", "RENTAL", "landing-coway")
     patch_landing(pl, "landing/internet/index.html", "../../", "TELECOM", "landing-internet")
     patch_landing(pl, "landing/integrated/index.html", "../../", "INTEGRATED", "landing-integrated")
     built = build_policies(pl)
     print("built policy pages:", ", ".join(built))
+    print("mode=%s · release blockers=%d" % (args.mode, len(blockers)))
+    return 0
 
 
 if __name__ == "__main__":
+    sys.exit(main())
     main()

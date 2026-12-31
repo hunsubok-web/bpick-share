@@ -147,6 +147,8 @@
   var MARKETING = {
     adSendEnabled: false,          /* 실제 광고 발송: 요건 검증 + 대표 별도 승인 전 모두 비활성 */
     crossShareEnabled: false,      /* 교차 사업자 이용·공유(제3자 제공 수준): 실제 처리관계 확인 전 차단 */
+    crossProductEnabled: false,    /* 동일 사업자 내 상품 간 교차마케팅(통신 인터넷↔휴대폰 등): 승인 전 차단 */
+    approvedCombinations: [],      /* 조합별 처리관계·계약 승인 목록(예: 'RENTAL>TELECOM'). 승인 전 빈 배열 → 전부 차단 */
     existingCustomerEnrollEnabled: false, /* 기존 고객 미입증 편입 차단 */
     quietHours: { startHour: 21, endHour: 8, timezone: 'Asia/Seoul' }, /* 21~08시 발송 차단(내부 기준) */
     notificationDueDays: 14,       /* 동의·거부·철회 처리 결과 14일 이내 통지 */
@@ -210,10 +212,73 @@
         purposeCode: 'CROSS_BUSINESS_SHARE',
         legalBasisCode: 'CONSENT',
         documentType: 'PRIVACY_CONSENT_CROSS_SHARE',
-        title: '[선택 3] 교차 사업자 이용·공유 동의 (별도 제3자 제공 수준 고지)',
+        title: '[선택 3] 교차마케팅(코웨이·인터넷·IPTV·휴대폰 간 이용·제공) 동의',
+        optional: true,
+        defaultGranted: false,
+        contextScope: ['RENTAL', 'TELECOM', 'INTEGRATED'],
         recipientRental: '다쏜다 B픽통신점',
         recipientTelecom: '코웨이 B픽 대리점',
-        text: '송신 사업자가 수신 사업자에게 최소 항목(성명, 연락처, 관심 상품)을 코웨이 또는 인터넷·IPTV 광고·상담 목적으로 제공하는 것에 동의합니다. 수령자 보유·이용기간 최대 2년(철회·목적 소멸 시 조기 파기, 실제 처리기간·계약 확인 후 공개), 거부권 및 불이익 없음. 실제 처리관계 확인 전까지 공유(제공)는 실행되지 않습니다.'
+        text: '선택한 조합에 한해 송신 사업자가 수신 사업자에게 최소 항목(성명(필요 시), 연락처, 관심 상품)을 코웨이 렌탈·인터넷·IPTV·휴대폰 상품·프로모션 안내 및 상담 권유 목적으로 제공·이용하는 것에 동의합니다. 각 조합의 목적·대상 사업자·제공 항목·보유기간은 아래 표와 같이 분리되며, 동의하지 않아도 상담·가입에 불이익이 없습니다. 실제 처리관계·계약 확인 전까지 공유·이용은 실행되지 않습니다(차단).',
+        withdraw: {
+          anytime: true,
+          method: '고객센터(010-8817-2515 · 010-6442-2516), 공통 이메일(bpick88s@gmail.com), 각 사업자 카카오톡 채널로 언제든 철회 요청 가능',
+          effect: '철회 접수 시점부터 해당 조합의 교차마케팅(이용·제3자 제공·광고 발송)을 즉시 중단하고 관련 기록을 지체 없이 파기합니다. 철회는 상담·가입에 불이익이 없으며, 처리 결과는 14일 이내 통지합니다.'
+        },
+        items: ['성명(필요 시)', '연락처(휴대폰번호)', '관심 상품'],
+        retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+        /* 조합별 동의 상태·철회 차단 게이트 단위. 모든 조합은 approved:false(기본 차단). */
+        combinations: [
+          {
+            id: 'RENTAL>TELECOM', transferType: 'THIRD_PARTY_PROVISION',
+            fromBusinessId: 'RENTAL', fromBusinessName: '코웨이 B픽 대리점', fromProduct: 'COWAY_RENTAL', fromProductLabel: '코웨이 렌탈',
+            toBusinessId: 'TELECOM', toBusinessName: '다쏜다 B픽통신점', toProduct: 'TELECOM_INTERNET', toProductLabel: '인터넷·IPTV',
+            purposeCode: 'CROSS_MKT_RENTAL_TO_TELECOM',
+            purpose: '코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 및 상담 권유',
+            items: ['성명(필요 시)', '연락처', '코웨이 렌탈 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
+          },
+          {
+            id: 'TELECOM>RENTAL', transferType: 'THIRD_PARTY_PROVISION',
+            fromBusinessId: 'TELECOM', fromBusinessName: '다쏜다 B픽통신점', fromProduct: 'TELECOM_INTERNET', fromProductLabel: '인터넷·IPTV',
+            toBusinessId: 'RENTAL', toBusinessName: '코웨이 B픽 대리점', toProduct: 'COWAY_RENTAL', toProductLabel: '코웨이 렌탈',
+            purposeCode: 'CROSS_MKT_TELECOM_TO_RENTAL',
+            purpose: '인터넷·IPTV를 상담한 고객에게 코웨이 B픽 대리점이 코웨이 렌탈 상품·프로모션 안내 및 상담 권유',
+            items: ['성명(필요 시)', '연락처', '인터넷·IPTV 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
+          },
+          {
+            id: 'TELECOM>MOBILE', transferType: 'SAME_BUSINESS_CROSS_PRODUCT',
+            fromBusinessId: 'TELECOM', fromBusinessName: '다쏜다 B픽통신점', fromProduct: 'TELECOM_INTERNET', fromProductLabel: '인터넷·IPTV',
+            toBusinessId: 'TELECOM', toBusinessName: '다쏜다 B픽통신점', toProduct: 'MOBILE', toProductLabel: '휴대폰',
+            purposeCode: 'CROSS_MKT_TELECOM_TO_MOBILE',
+            purpose: '인터넷·IPTV를 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단)',
+            items: ['성명(필요 시)', '연락처', '인터넷·IPTV 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
+          },
+          {
+            id: 'MOBILE>TELECOM', transferType: 'SAME_BUSINESS_CROSS_PRODUCT',
+            fromBusinessId: 'TELECOM', fromBusinessName: '다쏜다 B픽통신점', fromProduct: 'MOBILE', fromProductLabel: '휴대폰',
+            toBusinessId: 'TELECOM', toBusinessName: '다쏜다 B픽통신점', toProduct: 'TELECOM_INTERNET', toProductLabel: '인터넷·IPTV',
+            purposeCode: 'CROSS_MKT_MOBILE_TO_TELECOM',
+            purpose: '휴대폰을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 (휴대폰 판매·접수 재개 전 차단)',
+            items: ['성명(필요 시)', '연락처', '휴대폰 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
+          },
+          {
+            id: 'RENTAL>MOBILE', transferType: 'THIRD_PARTY_PROVISION',
+            fromBusinessId: 'RENTAL', fromBusinessName: '코웨이 B픽 대리점', fromProduct: 'COWAY_RENTAL', fromProductLabel: '코웨이 렌탈',
+            toBusinessId: 'TELECOM', toBusinessName: '다쏜다 B픽통신점', toProduct: 'MOBILE', toProductLabel: '휴대폰',
+            purposeCode: 'CROSS_MKT_RENTAL_TO_MOBILE',
+            purpose: '코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단)',
+            items: ['성명(필요 시)', '연락처', '코웨이 렌탈 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
+          }
+        ]
       }
     },
     retention: {
@@ -297,10 +362,63 @@
     { pageId: 'policy-business-info', route: '/policy/business-info.html', file: 'policy/business-info.html', footerType: 'INTEGRATED', businessIds: ['RENTAL', 'TELECOM'], serviceTypes: [], role: 'LEGAL', canView: true, canIntake: false, canTransfer: false },
     { pageId: 'customer', route: '/customer/', file: 'customer/index.html', footerType: 'INTEGRATED', businessIds: ['RENTAL', 'TELECOM'], serviceTypes: ['COWAY_RENTAL', 'TELECOM_INTERNET'], role: 'SHARE_LIST_INTERNAL', canView: false, canIntake: false, canTransfer: false, noindex: true },
     /* 휴대폰(보류/차단) — 공개 경로·접수·광고 차단 상태 유지. 직접 URL 접근 시에도 상품·폼 없음 */
-    { pageId: 'mobile', route: '/mobile/', file: 'mobile/index.html', footerType: null, businessIds: [], serviceTypes: ['MOBILE'], role: 'BLOCKED_NOTICE', canView: false, canIntake: false, canTransfer: false, noindex: true },
-    { pageId: 'landing-mobile', route: '/landing/mobile/', file: 'landing/mobile/index.html', footerType: null, businessIds: [], serviceTypes: ['MOBILE'], role: 'BLOCKED_NOTICE', canView: false, canIntake: false, canTransfer: false, noindex: true },
+    /* 휴대폰 경로 공통 푸터 = TELECOM(다쏜다 B픽통신점). 판매·접수·노출 차단 플래그(public/intake=false)는 그대로 유지 */
+    { pageId: 'mobile', route: '/mobile/', file: 'mobile/index.html', footerType: 'TELECOM', businessIds: ['TELECOM'], serviceTypes: ['MOBILE'], role: 'BLOCKED_NOTICE', canView: false, canIntake: false, canTransfer: false, noindex: true, salesDisabled: true },
+    { pageId: 'landing-mobile', route: '/landing/mobile/', file: 'landing/mobile/index.html', footerType: 'TELECOM', businessIds: ['TELECOM'], serviceTypes: ['MOBILE'], role: 'BLOCKED_NOTICE', canView: false, canIntake: false, canTransfer: false, noindex: true, salesDisabled: true },
     { pageId: 'hub', route: '/hub/', file: 'hub/index.html', footerType: null, businessIds: [], serviceTypes: [], role: 'INTERNAL_REDIRECT', canView: false, canIntake: false, canTransfer: false, noindex: true }
   ];
+
+  /* ---------- 루트 SEO (대표 결정 2026.12.31: 코웨이·인터넷·IPTV·휴대폰 4개 모두 포함) ----------
+     SEO 문구에 휴대폰을 포함하되 실제 휴대폰 판매·접수·공개 플래그(SERVICES.MOBILE)는 false 유지(문구와 판매 활성화 분리). */
+  var ROOT_SEO = {
+    title: '복헌수 | B픽몰 — 코웨이·인터넷·IPTV·휴대폰 상담',
+    description: '코웨이 B픽 대리점·다쏜다 B픽통신점 대표 복헌수 모바일 명함. 코웨이 렌탈 프로모션, 인터넷·IPTV 6사 요금표, 휴대폰 가격·개통 상담을 한눈에 확인하고 직접 상담받으세요.',
+    keywords: '복헌수, B픽몰, 코웨이 B픽 대리점, 다쏜다 B픽통신점, 코웨이 렌탈 프로모션, 정수기 렌탈, 인터넷 요금표, IPTV 요금, 휴대폰 가격, 휴대폰 개통, 천안 코웨이, 천안 인터넷, 천안 휴대폰',
+    ogTitle: '복헌수 | B픽몰 — 코웨이·인터넷·IPTV·휴대폰 상담',
+    ogDescription: '코웨이 B픽 대리점·다쏜다 B픽통신점 대표 복헌수 모바일 명함. 코웨이 렌탈 프로모션, 인터넷·IPTV 6사 요금표, 휴대폰 가격·개통 상담을 한눈에 확인하고 직접 상담받으세요.',
+    ogImageAlt: '복헌수 | B픽몰 — 코웨이·인터넷·IPTV·휴대폰 상담',
+    knowsAbout: ['코웨이 렌탈', '정수기 렌탈', '인터넷', 'IPTV', '휴대폰 개통'],
+    requiredTerms: ['코웨이', '인터넷', 'IPTV', '휴대폰'],
+    note: 'SEO 문구에 휴대폰을 포함하되 휴대폰 판매·접수·공개 플래그(MOBILE)는 false 유지 — 안내·검색 문구와 판매 활성화 분리'
+  };
+
+  /* ---------- 루트 대표 배너 (대표 결정 2026.12.31: 기존 banner.webp 재사용) ----------
+     이미지에 휴대폰·알뜰폰 문구가 포함되어 있으나 브랜드·안내 배너로만 노출하며
+     휴대폰 판매·접수·공개 활성화 플래그(SERVICES.MOBILE=false)와는 분리한다. */
+  var COMPONENTS = {
+    rootBanner: {
+      enabled: true,
+      kind: 'BRAND_INFO_BANNER',
+      src: 'assets/card/banner.webp',
+      width: 900,
+      height: 675,
+      ariaLabel: 'B픽 대표 배너',
+      alt: 'B픽 · 대표 복헌수 — 대표랑 하는 계약이, 가장 좋은 조건이어야 합니다. 렌탈부터 인터넷·IPTV·휴대폰·알뜰폰까지 대표가 직접 비교하고 상담합니다.',
+      salesActivationSeparated: true,
+      note: '기존 대표 배너 이미지 재사용(파일 보존). 브랜드·안내 배너로만 노출하며 휴대폰 판매·접수·공개 플래그(SERVICES.MOBILE)는 계속 비활성/승인 대기 상태와 분리한다.'
+    }
+  };
+
+  /* ---------- 향후 확장 예약 구조 (현재 비활성) ----------
+     공동구매: 설정 플래그(GROUP_BUY: false) · 예약 라우트 · 모듈 슬롯을 그대로 유지한다.
+     flag=false 인 동안 화면·동의·광고·접수·sitemap·링크 노출은 0건이어야 한다. */
+  var EXPANSION = {
+    GROUP_BUY: {
+      featureFlag: 'GROUP_BUY',
+      enabled: false,
+      public: false,
+      intake: false,
+      marketing: false,
+      status: 'RESERVED_INACTIVE',
+      route: '/group-buy/',
+      pageId: 'group-buy',
+      moduleName: 'groupBuy',
+      moduleSlot: 'bp-slot-group-buy',
+      navEntry: false,
+      sitemap: false,
+      note: '향후 공동구매 확장용 예약 플래그·라우트·모듈 슬롯. 현재 비활성(GROUP_BUY:false) — 공개 화면·동의·광고·접수·sitemap 노출 없음.'
+    }
+  };
 
   /* ---------- 도우미 함수 ---------- */
   function getBusiness(id) { return BUSINESSES[id] || null; }
@@ -342,6 +460,17 @@
     if (COMMON.hostingProvider) return COMMON.hostingProvider;
     return '확인 필요 (실제 계약상 호스팅 제공자 확인 전 · 후보 ' + COMMON.hostingProviderCandidate + ', 공개 미확정)';
   }
+  function getCrossCombinations() { return CONSENT.optional.crossShare.combinations || []; }
+  function getCrossCombination(id) {
+    var list = getCrossCombinations();
+    for (var i = 0; i < list.length; i++) { if (list[i].id === id) return list[i]; }
+    return null;
+  }
+  function getCrossCombinationsForContext(context) {
+    var list = getCrossCombinations();
+    if (context === 'INTEGRATED') return list.slice();
+    return list.filter(function (c) { return c.fromBusinessId === context; });
+  }
 
   return {
     META: META,
@@ -362,6 +491,12 @@
     policyLinks: policyLinks,
     getPage: getPage,
     copyright: copyright,
-    hostingProviderText: hostingProviderText
+    hostingProviderText: hostingProviderText,
+    ROOT_SEO: ROOT_SEO,
+    COMPONENTS: COMPONENTS,
+    EXPANSION: EXPANSION,
+    getCrossCombinations: getCrossCombinations,
+    getCrossCombination: getCrossCombination,
+    getCrossCombinationsForContext: getCrossCombinationsForContext
   };
 });

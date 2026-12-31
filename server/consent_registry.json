@@ -1,0 +1,470 @@
+{
+  "approvalStatus": "DRAFT_TEST_ONLY",
+  "businesses": {
+    "RENTAL": {
+      "businessId": "RENTAL",
+      "intakeOptions": [
+        "정수기",
+        "얼음정수기",
+        "공기청정기",
+        "비데",
+        "매트리스",
+        "잘 모르겠어요 — 추천 상담"
+      ],
+      "legalName": "코웨이 B픽 대리점",
+      "phone": "010-8817-2515"
+    },
+    "TELECOM": {
+      "businessId": "TELECOM",
+      "intakeOptions": [
+        "인터넷·TV",
+        "인터넷 단독",
+        "TV만",
+        "소호(사업자)",
+        "아직 비교 중이에요"
+      ],
+      "legalName": "다쏜다 B픽통신점",
+      "phone": "010-6442-2516"
+    }
+  },
+  "combinations": [
+    {
+      "approved": false,
+      "fromBusinessId": "RENTAL",
+      "fromProduct": "COWAY_RENTAL",
+      "id": "RENTAL>TELECOM",
+      "items": [
+        "성명(필요 시)",
+        "연락처",
+        "코웨이 렌탈 관심 상품"
+      ],
+      "purpose": "코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 및 상담 권유",
+      "purposeCode": "CROSS_MKT_RENTAL_TO_TELECOM",
+      "retention": "제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "toBusinessId": "TELECOM",
+      "toProduct": "TELECOM_INTERNET",
+      "transferType": "THIRD_PARTY_PROVISION"
+    },
+    {
+      "approved": false,
+      "fromBusinessId": "TELECOM",
+      "fromProduct": "TELECOM_INTERNET",
+      "id": "TELECOM>RENTAL",
+      "items": [
+        "성명(필요 시)",
+        "연락처",
+        "인터넷·IPTV 관심 상품"
+      ],
+      "purpose": "인터넷·IPTV를 상담한 고객에게 코웨이 B픽 대리점이 코웨이 렌탈 상품·프로모션 안내 및 상담 권유",
+      "purposeCode": "CROSS_MKT_TELECOM_TO_RENTAL",
+      "retention": "제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "toBusinessId": "RENTAL",
+      "toProduct": "COWAY_RENTAL",
+      "transferType": "THIRD_PARTY_PROVISION"
+    },
+    {
+      "approved": false,
+      "fromBusinessId": "TELECOM",
+      "fromProduct": "TELECOM_INTERNET",
+      "id": "TELECOM>MOBILE",
+      "items": [
+        "성명(필요 시)",
+        "연락처",
+        "인터넷·IPTV 관심 상품"
+      ],
+      "purpose": "인터넷·IPTV를 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단)",
+      "purposeCode": "CROSS_MKT_TELECOM_TO_MOBILE",
+      "retention": "제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "toBusinessId": "TELECOM",
+      "toProduct": "MOBILE",
+      "transferType": "SAME_BUSINESS_CROSS_PRODUCT"
+    },
+    {
+      "approved": false,
+      "fromBusinessId": "TELECOM",
+      "fromProduct": "MOBILE",
+      "id": "MOBILE>TELECOM",
+      "items": [
+        "성명(필요 시)",
+        "연락처",
+        "휴대폰 관심 상품"
+      ],
+      "purpose": "휴대폰을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 (휴대폰 판매·접수 재개 전 차단)",
+      "purposeCode": "CROSS_MKT_MOBILE_TO_TELECOM",
+      "retention": "제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "toBusinessId": "TELECOM",
+      "toProduct": "TELECOM_INTERNET",
+      "transferType": "SAME_BUSINESS_CROSS_PRODUCT"
+    },
+    {
+      "approved": false,
+      "fromBusinessId": "RENTAL",
+      "fromProduct": "COWAY_RENTAL",
+      "id": "RENTAL>MOBILE",
+      "items": [
+        "성명(필요 시)",
+        "연락처",
+        "코웨이 렌탈 관심 상품"
+      ],
+      "purpose": "코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단)",
+      "purposeCode": "CROSS_MKT_RENTAL_TO_MOBILE",
+      "retention": "제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "toBusinessId": "TELECOM",
+      "toProduct": "MOBILE",
+      "transferType": "THIRD_PARTY_PROVISION"
+    }
+  ],
+  "consentVersion": "V1.2",
+  "documentIndex": {
+    "PRIVACY_CONSENT_AD_RECEIPT": {
+      "canonicalText": "[선택 2] 광고성 정보 수신 동의 | 확정된 실제 발신 사업자의 광고성 상품·프로모션 정보를 선택한 채널로 받는 것에 동의합니다. 상품과 채널(문자 / 카카오톡)은 각각 선택하며, 각각 미선택이 기본값입니다. 미동의는 상담·가입에 불이익이 없습니다.",
+      "documentType": "PRIVACY_CONSENT_AD_RECEIPT",
+      "fnv1a": "db462906",
+      "purposeCode": "MARKETING_AD_RECEIPT",
+      "sha256": "7445d80d1fa22ed2b953216518fff776d57ee2a56c0a21e45fee774349169c2a",
+      "title": "[선택 2] 광고성 정보 수신 동의",
+      "version": "V1.2"
+    },
+    "PRIVACY_CONSENT_CROSS_SHARE": {
+      "canonicalText": "[선택 3] 교차마케팅(코웨이·인터넷·IPTV·휴대폰 간 이용·제공) 동의 | 선택한 조합에 한해 송신 사업자가 수신 사업자에게 최소 항목(성명(필요 시), 연락처, 관심 상품)을 코웨이 렌탈·인터넷·IPTV·휴대폰 상품·프로모션 안내 및 상담 권유 목적으로 제공·이용하는 것에 동의합니다. 각 조합의 목적·대상 사업자·제공 항목·보유기간은 아래 표와 같이 분리되며, 동의하지 않아도 상담·가입에 불이익이 없습니다. 실제 처리관계·계약 확인 전까지 공유·이용은 실행되지 않습니다(차단). | 철회: 고객센터(010-8817-2515 · 010-6442-2516), 공통 이메일(bpick88s@gmail.com), 각 사업자 카카오톡 채널로 언제든 철회 요청 가능 철회 접수 시점부터 해당 조합의 교차마케팅(이용·제3자 제공·광고 발송)을 즉시 중단하고 관련 기록을 지체 없이 파기합니다. 철회는 상담·가입에 불이익이 없으며, 처리 결과는 14일 이내 통지합니다. | RENTAL>TELECOM: 대상 다쏜다 B픽통신점 / 목적 코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 및 상담 권유 / 항목 성명(필요 시), 연락처, 코웨이 렌탈 관심 상품 / 보유기간 제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기) | TELECOM>RENTAL: 대상 코웨이 B픽 대리점 / 목적 인터넷·IPTV를 상담한 고객에게 코웨이 B픽 대리점이 코웨이 렌탈 상품·프로모션 안내 및 상담 권유 / 항목 성명(필요 시), 연락처, 인터넷·IPTV 관심 상품 / 보유기간 제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기) | TELECOM>MOBILE: 대상 다쏜다 B픽통신점 / 목적 인터넷·IPTV를 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단) / 항목 성명(필요 시), 연락처, 인터넷·IPTV 관심 상품 / 보유기간 제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기) | MOBILE>TELECOM: 대상 다쏜다 B픽통신점 / 목적 휴대폰을 상담한 고객에게 다쏜다 B픽통신점이 인터넷·IPTV 상품·프로모션 안내 (휴대폰 판매·접수 재개 전 차단) / 항목 성명(필요 시), 연락처, 휴대폰 관심 상품 / 보유기간 제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기) | RENTAL>MOBILE: 대상 다쏜다 B픽통신점 / 목적 코웨이 렌탈을 상담한 고객에게 다쏜다 B픽통신점이 휴대폰 상품·프로모션 안내 (사전승낙서 발급·재개 승인 전 차단) / 항목 성명(필요 시), 연락처, 코웨이 렌탈 관심 상품 / 보유기간 제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)",
+      "documentType": "PRIVACY_CONSENT_CROSS_SHARE",
+      "fnv1a": "7ff15c59",
+      "purposeCode": "CROSS_BUSINESS_SHARE",
+      "sha256": "a2a60043fe86865e6f651f41cea0467d8bd67ef61fb0c11784a352d16e544aad",
+      "title": "[선택 3] 교차마케팅(코웨이·인터넷·IPTV·휴대폰 간 이용·제공) 동의",
+      "version": "V1.2"
+    },
+    "PRIVACY_CONSENT_INTAKE": {
+      "canonicalText": "[필수] 개인정보 수집·이용 동의 (상담 단계) | 목적: 신청한 상품 상담, 견적 작성 및 문의 회신 | 항목: 연락처, 상담 희망 상품, 성함(필요한 경우) | 보유·이용기간: 상담 종료 후 90일 (법정 보존분 별도, 목적 소멸 시 지체 없이 파기)",
+      "documentType": "PRIVACY_CONSENT_INTAKE",
+      "fnv1a": "ae43464e",
+      "purposeCode": "INTAKE_CONSULTATION",
+      "sha256": "8c0e68026570090f8cf59264e6421cedb9b5ce4735e74c83564d4b0a18248aaa",
+      "title": "[필수] 개인정보 수집·이용 동의 (상담 단계)",
+      "version": "V1.2"
+    },
+    "PRIVACY_CONSENT_MARKETING": {
+      "canonicalText": "[선택 1] 마케팅용 개인정보 수집·이용 동의 | 선택한 상품(코웨이 렌탈 / 인터넷·IPTV)의 상품·프로모션 홍보 및 판매 권유를 위해 성명(필요 시), 연락처, 기존 이용상품, 관심 상품을 동의일부터 최대 2년 동안 처리하는 것에 동의합니다. 거부할 수 있으며 상담·가입에는 불이익이 없습니다. | 보유·이용기간: 동의일부터 최대 2년 (철회·목적 소멸 시 조기 파기)",
+      "documentType": "PRIVACY_CONSENT_MARKETING",
+      "fnv1a": "663895d5",
+      "purposeCode": "MARKETING_PROCESSING",
+      "sha256": "3036b182e3be4e7944cd6067cced8d32357fa3f35df741d984a081b0879f12c1",
+      "title": "[선택 1] 마케팅용 개인정보 수집·이용 동의",
+      "version": "V1.2"
+    }
+  },
+  "effectiveAt": null,
+  "generatedFrom": {
+    "config": "assets/bpick-config.js",
+    "consent": "assets/bpick-consent.js",
+    "schemaVersion": "1.2.0"
+  },
+  "marketing": {
+    "adSendEnabled": false,
+    "allowedProducts": [
+      "COWAY_RENTAL",
+      "TELECOM_INTERNET"
+    ],
+    "approvedCombinations": [],
+    "channels": {
+      "KAKAO": {
+        "enabled": false,
+        "freeOptOut": null,
+        "senderApproved": false
+      },
+      "SMS": {
+        "enabled": false,
+        "freeOptOut": null,
+        "senderApproved": false
+      }
+    },
+    "crossProductEnabled": false,
+    "crossShareEnabled": false,
+    "existingCustomerEnrollEnabled": false,
+    "marketingMaxYears": 2,
+    "notificationDueDays": 14,
+    "reconfirmYears": 2
+  },
+  "metaApprovalStatus": "DRAFT_TEST_ONLY",
+  "pages": {
+    "coway": {
+      "businessIds": [
+        "RENTAL"
+      ],
+      "canIntake": false,
+      "footerType": "RENTAL",
+      "pageId": "coway",
+      "route": "/coway/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL"
+      ]
+    },
+    "coway-photo": {
+      "businessIds": [
+        "RENTAL"
+      ],
+      "canIntake": false,
+      "footerType": "RENTAL",
+      "pageId": "coway-photo",
+      "route": "/coway-photo/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL"
+      ]
+    },
+    "customer": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "customer",
+      "route": "/customer/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL",
+        "TELECOM_INTERNET"
+      ]
+    },
+    "home": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "home",
+      "route": "/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL",
+        "TELECOM_INTERNET"
+      ]
+    },
+    "hub": {
+      "businessIds": [],
+      "canIntake": false,
+      "footerType": null,
+      "pageId": "hub",
+      "route": "/hub/",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "internet": {
+      "businessIds": [
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "TELECOM",
+      "pageId": "internet",
+      "route": "/internet/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "TELECOM_INTERNET"
+      ]
+    },
+    "internet-chart": {
+      "businessIds": [
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "TELECOM",
+      "pageId": "internet-chart",
+      "route": "/internet-chart/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "TELECOM_INTERNET"
+      ]
+    },
+    "landing-coway": {
+      "businessIds": [
+        "RENTAL"
+      ],
+      "canIntake": true,
+      "footerType": "RENTAL",
+      "pageId": "landing-coway",
+      "route": "/landing/coway/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL"
+      ]
+    },
+    "landing-integrated": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": true,
+      "footerType": "INTEGRATED",
+      "pageId": "landing-integrated",
+      "route": "/landing/integrated/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "COWAY_RENTAL",
+        "TELECOM_INTERNET"
+      ]
+    },
+    "landing-internet": {
+      "businessIds": [
+        "TELECOM"
+      ],
+      "canIntake": true,
+      "footerType": "TELECOM",
+      "pageId": "landing-internet",
+      "route": "/landing/internet/",
+      "salesDisabled": false,
+      "serviceTypes": [
+        "TELECOM_INTERNET"
+      ]
+    },
+    "landing-mobile": {
+      "businessIds": [
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "TELECOM",
+      "pageId": "landing-mobile",
+      "route": "/landing/mobile/",
+      "salesDisabled": true,
+      "serviceTypes": [
+        "MOBILE"
+      ]
+    },
+    "mobile": {
+      "businessIds": [
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "TELECOM",
+      "pageId": "mobile",
+      "route": "/mobile/",
+      "salesDisabled": true,
+      "serviceTypes": [
+        "MOBILE"
+      ]
+    },
+    "policy-business-info": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-business-info",
+      "route": "/policy/business-info.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "policy-contract-guide": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-contract-guide",
+      "route": "/policy/contract-guide.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "policy-privacy": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-privacy",
+      "route": "/policy/privacy.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "policy-subsidy-refund": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-subsidy-refund",
+      "route": "/policy/subsidy-refund.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "policy-support-faq": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-support-faq",
+      "route": "/policy/support-faq.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    },
+    "policy-terms": {
+      "businessIds": [
+        "RENTAL",
+        "TELECOM"
+      ],
+      "canIntake": false,
+      "footerType": "INTEGRATED",
+      "pageId": "policy-terms",
+      "route": "/policy/terms.html",
+      "salesDisabled": false,
+      "serviceTypes": []
+    }
+  },
+  "quietHours": {
+    "endHour": 8,
+    "startHour": 21,
+    "timezone": "Asia/Seoul"
+  },
+  "retention": {
+    "consultationDays": 90,
+    "marketingMaxYears": 2,
+    "noResponseCloseDays": 30,
+    "reconfirmYears": 2,
+    "withdrawalNoticeDays": 14
+  },
+  "services": {
+    "COMPREHENSIVE_RENTAL": {
+      "businessId": null,
+      "code": "COMPREHENSIVE_RENTAL",
+      "intake": false,
+      "marketing": false,
+      "public": false
+    },
+    "COWAY_RENTAL": {
+      "businessId": "RENTAL",
+      "code": "COWAY_RENTAL",
+      "intake": true,
+      "marketing": true,
+      "public": true
+    },
+    "GROUP_BUY": {
+      "businessId": null,
+      "code": "GROUP_BUY",
+      "intake": false,
+      "marketing": false,
+      "public": false
+    },
+    "MOBILE": {
+      "businessId": "TELECOM",
+      "code": "MOBILE",
+      "intake": false,
+      "marketing": false,
+      "public": false
+    },
+    "TELECOM_INTERNET": {
+      "businessId": "TELECOM",
+      "code": "TELECOM_INTERNET",
+      "intake": true,
+      "marketing": true,
+      "public": true
+    }
+  }
+}
