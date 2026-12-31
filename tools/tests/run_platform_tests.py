@@ -95,6 +95,13 @@ def unit_tests():
         and all(f.count("호스팅서비스 제공자") == 1 and "GitHub, Inc." in f and "확인 필요" not in f.split("호스팅서비스 제공자")[1][:60] for f in (f_int, f_ren, f_tel))
         and all(f.count(">bpick88s@gmail.com<") == 1 and f.count("개인정보 보호책임자") == 1 for f in (f_int, f_ren, f_tel))
         and all("bp-cta-kakao" in f for f in (f_int, f_ren, f_tel)))
+    f_home = js("BPickFooter.renderHTML('INTEGRATED', {base:'', pageId:'home', year:2026, collapsible:true})")
+    rec("T01e", "루트 푸터 접기(collapsible): details/summary 기본 접힘(open 속성 없음)·요약 문구(두 사업자명·사업자 정보 보기)·펼침 안에 두 사업자 정보와 카톡/공정위 버튼 유지 · 기본(다른 페이지)은 접힘 없음",
+        f_home.count('<details class="bp-footer-fold"') == 1 and '<details class="bp-footer-fold" open' not in f_home
+        and '<summary class="bp-footer-fold-sum"' in f_home and "코웨이 B픽 대리점 · 다쏜다 B픽통신점" in f_home and "사업자 정보 보기" in f_home
+        and 'data-bpick-fold="1"' in f_home
+        and all(x in f_home for x in ['data-business="RENTAL"', 'data-business="TELECOM"', "579-10-03157", "252-37-01682", "카카오톡 상담", "사업자정보확인 (공정위)", "호스팅서비스 제공자"])
+        and '<details' not in f_int and '<details' not in f_ren and '<details' not in f_tel)
 
     # --- 2. 사업자 정보 정확성 ---
     need = ["코웨이 B픽 대리점", "복헌수", "579-10-03157", "제2026-충남 천안-0198호", "제2026-4490260-00002호",
@@ -305,15 +312,17 @@ def static_tests(C):
     pol_privacy = rd("policy/privacy.html")
     pol_terms = rd("policy/terms.html")
     pol_sr = rd("policy/subsidy-refund.html")
-    rec("S04", "개인정보처리방침: 사업자별 2개 생성 + 90일/30일/2년 + 위탁·제3자·국외이전 '확인 필요'(없음 단정 0)",
+    rec("S04", "개인정보처리방침: 사업자별 2개 생성 + 90일/30일/2년 + 처리위탁·제3자 제공·국외이전 고지 · 내부 메모('확인 필요'·'APPROVED'·'승인 완료') 0건(없음 단정 0)",
         "코웨이 B픽 대리점 개인정보처리방침" in pol_privacy and "다쏜다 B픽통신점 개인정보처리방침" in pol_privacy
-        and all(x in pol_privacy for x in ["90일", "30일 무응답", "최대 2년", "처리위탁", "제3자 제공", "국외이전", "확인 필요"])
+        and all(x in pol_privacy for x in ["90일", "30일 무응답", "최대 2년", "처리위탁", "제3자 제공", "국외이전"])
+        and all(x not in pol_privacy for x in ["확인 필요", "APPROVED", "승인 완료", "문서 유형", "게이트 차단"])
         and "위탁 없음." not in pol_privacy and "위탁 없음으로" not in pol_privacy and "제공 없음" not in pol_privacy)
-    rec("S05", "이용약관 V1.2(승인 완료) 제1조~제9조 + 시행일 2027-01-01 표기 · 초안 표기 0건",
-        all(("제%d조" % i) in pol_terms for i in range(1, 10)) and "시행일 2027-01-01" in pol_terms and "V1.2" in pol_terms
-        and "시행일 [승인 후 확정]" not in pol_terms and "V1.2 초안" not in pol_terms and "개발 검증용 초안" not in pol_terms)
-    rec("S06", "가입지원금 반환 안내: 12/24 코웨이 확정본·인터넷 V1.6 조건 무변경 정리 + 휴대폰 보류",
-        all(x in pol_sr for x in ["설치 후 14일", "12번째 납부예정일", "3개월 연속 연체", "2/29", "본사 약정 비용 별도", "기본+추가와 현금+상품권", "휴대폰은 판매 재개 승인 전"]))
+    rec("S05", "이용약관: 제1조~제9조 + 시행일 2027-01-01 표기 · 초안/내부 코드(APPROVED·문서 유형) 0건",
+        all(("제%d조" % i) in pol_terms for i in range(1, 10)) and "시행일 2027-01-01" in pol_terms
+        and "시행일 [승인 후 확정]" not in pol_terms and all(x not in pol_terms for x in ["초안", "APPROVED", "문서 유형", "승인 완료"]))
+    rec("S06", "가입지원금 반환 안내: 핵심 반환 조건(14일 경과 지급·14일 내 철회/교체·1년 내 해지·12번째 납부예정일·3개월 연속 연체·제품하자/본사 사정 예외·본사 약정 비용 별도·2월 29일 평년 2월 28일) + 휴대폰 준비 중 안내 · 내부 메모('12/24 대표 확정본'·'V1.6') 0건",
+        all(x in pol_sr for x in ["설치 후 14일", "14일 이내에 철회", "설치일부터 1년", "12번째 납부예정일", "3개월 연속 연체", "제품 하자", "본사 약정에 따른 비용은 별도", "2월 29일", "평년에는 2월 28일", "휴대폰 신규 접수와 개통은"])
+        and all(bad not in pol_sr for bad in ["12/24 대표 확정본", "V1.6", "확인 필요", "APPROVED", "문서 유형"]))
 
     # 동의 UI 정적 (랜딩 3종)
     c_problems = []
@@ -353,6 +362,21 @@ def static_tests(C):
     s_nf = rd("internet-chart/index.html")
     rec("S13", "internet-chart/: 기존 통신사별 탭 푸터(4개) 유지 + 하단 공통 TELECOM 푸터 추가",
         s_nf.count('<footer class="foot">') >= 5 and s_nf.count('data-bpick-footer="TELECOM"') == 1)
+    # 루트 명함 푸터 접기(정적) + 정책 6종 고객용 문구 정리(내부 메모 0건)
+    fold_pages = ["coway/index.html", "coway-photo/index.html", "internet/index.html", "internet-chart/index.html", "customer/index.html",
+                  "landing/coway/index.html", "landing/internet/index.html", "landing/integrated/index.html", "mobile/index.html", "landing/mobile/index.html"]
+    pol_internal = ["공개 전 확인", "12/24 대표 확정본", "V1.6", "게이트 차단", "CONTRACT_GUIDE", "SUBSIDY_REFUND_GUIDE", "APPROVED", "문서 유형", "승인 완료", "확인 필요", "대표 확인"]
+    pol_hits = {}
+    for f in sorted((REPO / "policy").glob("*.html")):
+        txt = f.read_text(encoding="utf-8")
+        hit = [w for w in pol_internal if w in txt]
+        if hit:
+            pol_hits[f.name] = hit
+    rec("S14", "루트(/) 명함 푸터만 기본 접힘 details/summary(data-bpick-fold=1)·요약 문구 유지, 다른 페이지 공통 푸터는 기존 펼침 유지 · 정책 6종 HTML 내부 메모 키워드(%d종) 0건" % len(pol_internal),
+        'data-bpick-fold="1"' in s_root and s_root.count('<details class="bp-footer-fold"') == 1 and 'data-bp-footer-fold-summary' in s_root
+        and "<details class=\"bp-footer-fold\" open" not in s_root
+        and all('data-bpick-fold="1"' not in rd(p) and "bp-footer-fold" not in rd(p) for p in fold_pages)
+        and not pol_hits, str(pol_hits))
     # 기존 계산·지원금 로직 무변경 여부: 랜딩/견적 스크립트 중 우리가 추가한 부분 외 변경은 각 페이지 diff 로 별도 확인(회귀 항목)
 
 
@@ -441,6 +465,8 @@ def e2e_tests():
                 ctx = browser.new_context(viewport={"width": 1280, "height": 800})
                 page = ctx.new_page(); page.route("**/*", route_handler)
                 page.goto(base + path, wait_until="load"); page.wait_for_timeout(400)
+                # 루트 푸터는 사업자 정보가 기본 접힘(details)이므로 펼친 뒤 렌더 텍스트를 확인한다
+                page.evaluate("document.querySelectorAll('.bp-footer details.bp-footer-fold').forEach(function(d){ d.open = true; })")
                 txt = page.locator(".bp-footer").inner_text()
                 if ftype in ("RENTAL", "INTEGRATED"):
                     for x in ["코웨이 B픽 대리점", "010-8817-2515", "579-10-03157", "제2026-충남 천안-0198호", "제2026-4490260-00002호", "904.905호 R106호"]:

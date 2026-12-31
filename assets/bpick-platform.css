@@ -78,6 +78,35 @@
 .bp-footer-nav a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bp-footer-nav a.bp-nav-em { color: var(--bp-gold); }
 
+/* --- 루트 명함 푸터: 사업자 정보 접기/펼치기 (details/summary) --- */
+.bp-footer-fold { margin: 0; padding: 0; }
+.bp-footer-fold-sum {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px;
+  padding: 12px 14px; border: 1px solid var(--bp-f-line); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04); cursor: pointer; list-style: none;
+  font-size: 13px; font-weight: 700; color: #FFFFFF; line-height: 1.4;
+}
+.bp-footer-fold-sum::-webkit-details-marker { display: none; }
+.bp-footer-fold-sum::marker { content: ""; }
+.bp-footer-fold-sum:hover { background: rgba(255, 255, 255, 0.08); }
+.bp-footer-fold-sum:focus-visible { outline: 3px solid rgba(255, 196, 0, 0.75); outline-offset: 2px; }
+.bp-footer-fold-names { min-width: 0; color: #FFFFFF; font-weight: 800; letter-spacing: -0.02em; }
+.bp-footer-fold-act {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+  color: var(--bp-gold); font-weight: 800; white-space: nowrap;
+}
+.bp-footer-fold-caret {
+  display: inline-block; width: 0; height: 0; margin-top: 1px;
+  border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-top: 6px solid currentColor;
+  transition: transform 0.18s ease; transform-origin: center;
+}
+.bp-footer-fold[open] > .bp-footer-fold-sum .bp-footer-fold-caret { transform: rotate(180deg); }
+.bp-footer-fold[open] > .bp-footer-fold-sum { border-color: rgba(255, 196, 0, 0.55); }
+.bp-footer-fold-body { margin-top: 18px; }
+@media (max-width: 480px) {
+  .bp-footer-fold-sum { padding: 11px 12px; font-size: 12.5px; }
+}
+
 .bp-footer-biz-grid { display: grid; gap: 18px 28px; grid-template-columns: minmax(0, 1fr); }
 .bp-footer-biz-grid.bp-count-2 { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) {

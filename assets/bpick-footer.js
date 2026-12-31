@@ -64,6 +64,15 @@
       + '</section>';
   }
 
+  function foldSummaryHTML(bizList) {
+    var names = bizList.map(function (b) { return b.legalName; }).join(' · ');
+    return ''
+      + '<summary class="bp-footer-fold-sum" data-bp-footer-fold-summary>'
+      + '  <span class="bp-footer-fold-names">' + esc(names) + '</span>'
+      + '  <span class="bp-footer-fold-act">사업자 정보 보기<span class="bp-footer-fold-caret" aria-hidden="true"></span></span>'
+      + '</summary>';
+  }
+
   function renderHTML(type, opts) {
     opts = opts || {};
     var base = opts.base || '';
@@ -74,20 +83,28 @@
     }).join('');
     var year = opts.year || 2026;
     var pageAttr = opts.pageId ? ' data-page-id="' + esc(opts.pageId) + '"' : '';
-    return ''
-      + '<footer class="bp-footer" data-bpick-footer="' + esc(type) + '"' + pageAttr + ' role="contentinfo">'
-      + (opts.cta === false ? '' : ctaHTML(bizList))
-      + '  <div class="bp-footer-main">'
-      + '    <div class="bp-footer-in">'
-      + '      <nav class="bp-footer-nav" aria-label="정책 및 고객지원">' + links + '</nav>'
-      + '      <div class="bp-footer-biz-grid bp-count-' + bizList.length + '">' + bizList.map(function (b) { return bizHTML(b, base); }).join('') + '</div>'
+    /* collapsible: 루트 명함 하단처럼 사업자 정보 2블록이 길게 느껴지는 화면에서 기본 접힘(details/summary)으로 표시 */
+    var fold = opts.collapsible === true;
+    var foldAttr = fold ? ' data-bpick-fold="1"' : '';
+    var bizGrid = '<div class="bp-footer-biz-grid bp-count-' + bizList.length + '">' + bizList.map(function (b) { return bizHTML(b, base); }).join('') + '</div>';
+    var common = ''
       + '      <div class="bp-footer-common">'
       + '        <p class="bp-common-line"><span class="bp-common-k">공통 이메일</span> <a href="mailto:' + esc(C.COMMON.commonEmail) + '">' + esc(C.COMMON.commonEmail) + '</a>'
       + '          <span class="bp-common-sep" aria-hidden="true">·</span> <span class="bp-common-k">개인정보 보호책임자</span> ' + esc(C.COMMON.privacyOfficer) + ' <span class="bp-common-apply">(각 사업자에 적용)</span></p>'
       + '        <p class="bp-common-line">' + esc(C.COMMON.supportHours) + ' · ' + esc(C.COMMON.onlineIntakeHours) + ' · ' + esc(C.COMMON.weekendReplyPolicy) + '</p>'
       + '        <p class="bp-common-line"><span class="bp-common-k">호스팅서비스 제공자</span> ' + esc(C.hostingProviderText()) + '</p>'
       + '        <p class="bp-copy">' + esc(C.copyright(year)) + '</p>'
-      + '      </div>'
+      + '      </div>';
+    var footerBody = fold
+      ? '      <details class="bp-footer-fold" data-bp-footer-fold>\n        ' + foldSummaryHTML(bizList) + '\n        <div class="bp-footer-fold-body">\n          ' + bizGrid + '\n' + common + '\n        </div>\n      </details>'
+      : '      ' + bizGrid + '\n' + common;
+    return ''
+      + '<footer class="bp-footer" data-bpick-footer="' + esc(type) + '"' + pageAttr + foldAttr + ' role="contentinfo">'
+      + (opts.cta === false ? '' : ctaHTML(bizList))
+      + '  <div class="bp-footer-main">'
+      + '    <div class="bp-footer-in">'
+      + '      <nav class="bp-footer-nav" aria-label="정책 및 고객지원">' + links + '</nav>\n'
+      + footerBody + '\n'
       + '    </div>'
       + '  </div>'
       + '</footer>';
@@ -105,8 +122,9 @@
       var type = el.getAttribute('data-bpick-footer');
       var base = el.getAttribute('data-base') || '';
       var pageId = el.getAttribute('data-page-id') || '';
+      var collapsible = el.getAttribute('data-bpick-fold') === '1';
       var wrap = document.createElement('div');
-      wrap.innerHTML = renderHTML(type, { base: base, pageId: pageId });
+      wrap.innerHTML = renderHTML(type, { base: base, pageId: pageId, collapsible: collapsible });
       if (wrap.firstChild) { el.parentNode.replaceChild(wrap.firstChild, el); n++; }
     }
     return n;

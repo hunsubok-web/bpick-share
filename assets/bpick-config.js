@@ -37,8 +37,8 @@
     commonEmail: 'bpick88s@gmail.com',
     privacyOfficer: '복헌수',
     supportHours: '평일 09:00~18:00 (KST)',
-    onlineIntakeHours: '온라인 문의 24시간 접수 (승인·가동 후)',
-    weekendReplyPolicy: '주말·공휴일 문의 접수 가능 · 상담 가능 시 순차 회신 (고정 상담시간 미확정 · 실시간 응답 보장 아님)',
+    onlineIntakeHours: '온라인 문의 24시간 접수',
+    weekendReplyPolicy: '주말·공휴일 문의 접수 가능 · 상담 가능 시 순차 회신 (실시간 응답은 보장하지 않습니다)',
     /* 호스팅서비스 제공자(전자상거래법 시행령 제11조의4 표시사항): 실제 계약 주체 확인 전이므로 null.
        GitHub Pages 후보값은 확인 전이며 공개 확정값이 아니다. */
     hostingProvider: 'GitHub, Inc.',
@@ -72,7 +72,7 @@
       fullAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905호 R106호(청당동, 랜드마크원)',
       complaintAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905호 R106호(청당동, 랜드마크원)', /* 민원처리 주소: 사업장 소재지와 동일 (2026-12-31 대표 확정) */
       phone: '010-8817-2515',
-      phoneNote: '대표 확정 · 실제 연결 검수 예정',
+      phoneNote: '대표가 직접 상담합니다',
       email: 'bpick88s@gmail.com',
       kakaoUrl: 'https://pf.kakao.com/_rxaiYn',
       kakaoLabel: '코웨이 B픽 대리점 카카오톡 상담',
@@ -96,7 +96,7 @@
       fullAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)',
       complaintAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)', /* 민원처리 주소: 사업장 소재지와 동일 (2026-12-31 대표 확정) */
       phone: '010-6442-2516',
-      phoneNote: '2026.12.31 대표 확정 · 실제 연결 검수 예정',
+      phoneNote: '대표가 직접 상담합니다',
       email: 'bpick88s@gmail.com',
       kakaoUrl: 'https://pf.kakao.com/_TxfqQn',
       kakaoLabel: '다쏜다 B픽통신점 카카오톡 상담',
