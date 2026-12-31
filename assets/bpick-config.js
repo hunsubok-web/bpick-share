@@ -277,6 +277,16 @@
             items: ['성명(필요 시)', '연락처', '코웨이 렌탈 관심 상품'],
             retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
             approved: false
+          },
+          {
+            id: 'MOBILE>RENTAL', transferType: 'THIRD_PARTY_PROVISION',
+            fromBusinessId: 'TELECOM', fromBusinessName: '다쏜다 B픽통신점', fromProduct: 'MOBILE', fromProductLabel: '휴대폰',
+            toBusinessId: 'RENTAL', toBusinessName: '코웨이 B픽 대리점', toProduct: 'COWAY_RENTAL', toProductLabel: '코웨이 렌탈',
+            purposeCode: 'CROSS_MKT_MOBILE_TO_RENTAL',
+            purpose: '휴대폰을 상담한 고객에게 코웨이 B픽 대리점이 코웨이 렌탈 상품·프로모션 안내 및 상담 권유 (휴대폰 판매·접수 재개 전 차단)',
+            items: ['성명(필요 시)', '연락처', '휴대폰 관심 상품'],
+            retention: '제공일부터 최대 2년 (철회·목적 소멸 시 지체 없이 파기)',
+            approved: false
           }
         ]
       }

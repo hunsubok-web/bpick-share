@@ -9,6 +9,7 @@ BPICK-PLATFORM-LEGAL-20261231 — CONSENT_EVENTS 격리 테스트 서버 자동 
 · 실행: python3 server/tests/run_consent_events_tests.py [로그저장경로] [증적폴더]
 """
 import copy
+import hashlib
 import json
 import os
 import secrets
@@ -385,23 +386,26 @@ def test_gates():
     # 교차마케팅 조합별 게이트
     combos = [c["id"] for c in REG["combinations"]]
     default_codes = {cid: S.can_cross_share(cid, cs_record(cid), now_day, REG)["code"] for cid in combos}
-    rec("SE22a", "교차마케팅 조합별 기본 차단(5개 조합 전부 승인 전): RENTAL↔TELECOM·통신↔휴대폰·코웨이→휴대폰",
-        all(v != "OK" for v in default_codes.values()) and default_codes["RENTAL>TELECOM"] == "CROSS_SHARE_DISABLED"
+    rec("SE22a", "교차마케팅 조합별 기본 차단(6개 조합 전부 승인 전): RENTAL↔TELECOM·통신↔휴대폰·코웨이→휴대폰·휴대폰→코웨이",
+        len(combos) == 6 and "MOBILE>RENTAL" in combos
+        and all(v != "OK" for v in default_codes.values()) and default_codes["RENTAL>TELECOM"] == "CROSS_SHARE_DISABLED"
         and default_codes["TELECOM>RENTAL"] == "CROSS_SHARE_DISABLED"
         and default_codes["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED"
         and default_codes["MOBILE>TELECOM"] == "SOURCE_PRODUCT_BLOCKED"
-        and default_codes["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED", json.dumps(default_codes, ensure_ascii=False))
+        and default_codes["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED"
+        and default_codes["MOBILE>RENTAL"] == "SOURCE_PRODUCT_BLOCKED", json.dumps(default_codes, ensure_ascii=False))
 
     p1 = S.can_cross_share("RENTAL>TELECOM", cs_record("RENTAL>TELECOM"), now_day, PERM)
     p2 = S.can_cross_share("TELECOM>RENTAL", cs_record("TELECOM>RENTAL"), now_day, PERM)
     rec("SE22b", "permissive: 코웨이↔통신 조합(RENTAL>TELECOM·TELECOM>RENTAL) 동의·승인 충족 시 허용", p1["allowed"] and p2["allowed"], "%s / %s" % (p1, p2))
 
     wd = {cid: S.can_cross_share(cid, cs_record(cid, withdrawnAt="2026-12-30T12:00:00+09:00"), now_day, PERM)["code"] for cid in combos}
-    rec("SE22c", "각 조합 철회 시 즉시 차단(WITHDRAWN): 5개 조합 전부", all(v == "WITHDRAWN" for v in wd.values()), json.dumps(wd, ensure_ascii=False))
+    rec("SE22c", "각 조합 철회 시 즉시 차단(WITHDRAWN): 6개 조합 전부", all(v == "WITHDRAWN" for v in wd.values()), json.dumps(wd, ensure_ascii=False))
 
-    mob = {cid: S.can_cross_share(cid, cs_record(cid), now_day, PERM)["code"] for cid in ("TELECOM>MOBILE", "MOBILE>TELECOM", "RENTAL>MOBILE")}
-    rec("SE22d", "휴대폰 대상/출처 조합(TELECOM>MOBILE·MOBILE>TELECOM·RENTAL>MOBILE): 동의·permissive 라도 TARGET_PRODUCT_BLOCKED",
-        all(v in ("TARGET_PRODUCT_BLOCKED", "SOURCE_PRODUCT_BLOCKED") for v in mob.values()) and mob["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED" and mob["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED",
+    mob = {cid: S.can_cross_share(cid, cs_record(cid), now_day, PERM)["code"] for cid in ("TELECOM>MOBILE", "MOBILE>TELECOM", "RENTAL>MOBILE", "MOBILE>RENTAL")}
+    rec("SE22d", "휴대폰 대상/출처 조합(TELECOM>MOBILE·MOBILE>TELECOM·RENTAL>MOBILE·MOBILE>RENTAL): 동의·permissive 라도 대상 TARGET_PRODUCT_BLOCKED·출처 SOURCE_PRODUCT_BLOCKED",
+        mob["TELECOM>MOBILE"] == "TARGET_PRODUCT_BLOCKED" and mob["RENTAL>MOBILE"] == "TARGET_PRODUCT_BLOCKED"
+        and mob["MOBILE>TELECOM"] == "SOURCE_PRODUCT_BLOCKED" and mob["MOBILE>RENTAL"] == "SOURCE_PRODUCT_BLOCKED",
         json.dumps(mob, ensure_ascii=False))
 
     # 동의 없음 / 만료 / 미승인 / 알 수 없는 조합
@@ -561,13 +565,417 @@ def test_registry_and_apps_script():
     except Exception as e:  # noqa
         parse_ok = False
         err = str(e)
+    import re as _re
+    code_nc = _re.sub(r"/\*.*?\*/", "", gs, flags=_re.S)
+    code_nc = _re.sub(r"(^|\s)//[^\n]*", r"\1", code_nc)
     needed = ["function doPost", "appendRow", "LockService", "CE_COLLECTION = 'CONSENT_EVENTS'", "serverTimestamp",
               "idempotencyKey", "STORAGE_WRITE_FAILED", "MOBILE_SALES_DISABLED", "QUIET_HOURS", "WITHDRAWN",
-              "prevHash", "recordHash", "REQUIRED_CONSENT_EVIDENCE_MISSING", "PRODUCT_CONSENT_LIST_MISSING"]
-    forbidden = ["deleteRow", "setValues(", "clearContents", "SpreadsheetApp.openById('1", "script.google.com/macros"]
-    ok_gs = parse_ok and all(x in gs for x in needed) and not any(x in gs for x in forbidden)
-    rec("SE30", "Apps Script 후보 ConsentEvents.gs: 문법 파스 통과·CONSENT_EVENTS append-only(appendRow 만)·serverTimestamp·idempotency·fail-closed·게이트 코드 포함·운영 시트 ID 하드코딩/배포 없음",
-        ok_gs, "parse_ok=%s missing=%s forbidden=%s" % (parse_ok, [x for x in needed if x not in gs], [x for x in forbidden if x in gs]))
+              "prevHash", "recordHash", "REQUIRED_CONSENT_EVIDENCE_MISSING", "PRODUCT_CONSENT_LIST_MISSING",
+              "ceServerNow_", "waitLock(30000)", "ceWithLock_", "ceRollbackRows_", "FAILED_ROLLED_BACK",
+              "ceLedgerLatestConsent_", "MOBILE>RENTAL", "ceTestSetNowForIsolatedTest_", "ceCanSendAdsLedger_",
+              "ceCanSendMarketingMessageLedger_", "ceCanCrossShareLedger_", "LOCK_TIMEOUT"]
+    forbidden = ["setValues(", "clearContents", "SpreadsheetApp.openById('1", "script.google.com/macros",
+                 "body.now)", "nowIso"]
+    # deleteRows 는 실패한 트랜잭션의 롤백 함수(ceRollbackRows_) 안에서만 1회 허용 — 커밋된 원장 수정·삭제 API 없음
+    rb_start = code_nc.find("function ceRollbackRows_")
+    rb_end = code_nc.find("\nfunction ", rb_start + 10) if rb_start >= 0 else -1
+    rb_block = code_nc[rb_start:rb_end] if rb_start >= 0 and rb_end > rb_start else ""
+    del_ok = code_nc.count("deleteRows") == 1 and "deleteRows" in rb_block and "deleteRow(" not in code_nc
+    body_now_ignored = "body.now" not in code_nc
+    ok_gs = (parse_ok and all(x in gs for x in needed) and not any(x in code_nc for x in forbidden)
+             and del_ok and body_now_ignored)
+    rec("SE30", "Apps Script 후보 ConsentEvents.gs: 문법 파스 통과·append-only(appendRow 만, 롤백 deleteRows 는 ceRollbackRows_ 1곳만)·서버 시각(ceServerNow_, body.now 미사용)·LockService.waitLock 으로 중복검사~저장 원자화·부분실패 FAILED_ROLLED_BACK 롤백·원장 기반 게이트·조합 6방향·운영 시트 ID 하드코딩/배포 없음",
+        ok_gs, "parse_ok=%s missing=%s forbidden=%s del_ok=%s body_now_ignored=%s" % (
+            parse_ok, [x for x in needed if x not in gs], [x for x in forbidden if x in code_nc], del_ok, body_now_ignored))
+
+
+# =====================================================================
+#  V1.2 rev3 — 2차 검수 보완 항목 1·2·3·4·7 신규 검증
+# =====================================================================
+def subject_for(phone):
+    return "sub_" + hashlib.sha256(("bpick-test-salt:" + phone).encode("utf-8")).hexdigest()[:16]
+
+
+def mk_intake_full(idem, phone="01000000099", page_id="landing-integrated", business_id="RENTAL",
+                   interest="정수기", ad="GRANTED", marketing="GRANTED", cross="GRANTED",
+                   ad_products=("COWAY_RENTAL",), ad_channels=("SMS",), recipient="TELECOM"):
+    evs = [
+        mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED", businessId=business_id, pageId=page_id),
+        mk_event("PRIVACY_CONSENT_MARKETING", marketing, businessId=business_id, pageId=page_id),
+    ]
+    ad_ev = mk_event("PRIVACY_CONSENT_AD_RECEIPT", ad, businessId=business_id, pageId=page_id)
+    if ad == "GRANTED":
+        ad_ev["products"] = list(ad_products)
+        ad_ev["channels"] = list(ad_channels)
+        ad_ev["channel"] = ad_channels[0]
+    evs.append(ad_ev)
+    evs.append(mk_event("PRIVACY_CONSENT_CROSS_SHARE", cross, businessId=business_id, pageId=page_id,
+                        recipientId=(recipient if cross == "GRANTED" else None)))
+    return {
+        "name": "가상고객", "phone": phone, "interest": interest, "detail": "",
+        "consent": True, "page": "integrated", "source": "http://127.0.0.1/landing/integrated/",
+        "businessId": business_id, "businessName": "테스트 사업자", "pageId": page_id,
+        "consentVersion": "V1.2", "idempotencyKey": idem, "requestId": "req_" + idem,
+        "consents": {"requiredPrivacy": {"granted": True}, "marketingPrivacy": {"granted": marketing == "GRANTED"},
+                     "adReceipt": {"granted": ad == "GRANTED"}, "crossShare": {"granted": cross == "GRANTED"}},
+        "consentEvents": evs,
+    }
+
+
+def ad_claim(subject, **over):
+    """클라이언트가 주장하는 동의 플래그(decision=GRANTED, marketingOptIn=true, 자가 증빙) — 서버는 이 값을 신뢰하면 안 된다."""
+    r = {"subjectRef": subject, "businessId": "RENTAL", "senderBusinessId": "RENTAL",
+         "product": "COWAY_RENTAL", "channel": "SMS", "documentType": "PRIVACY_CONSENT_AD_RECEIPT",
+         "decision": "GRANTED", "marketingOptIn": True, "grantedAt": "2026-12-30T10:00:00+09:00",
+         "withdrawnAt": None, "products": ["COWAY_RENTAL"], "channels": ["SMS"],
+         "documentTextHash": DOCS["PRIVACY_CONSENT_AD_RECEIPT"]["fnv1a"], "consentVersion": "V1.2",
+         "documentVersion": "V1.2", "evidenceRef": "client_forged", "intakeId": "IN-CLIENT-CLAIM",
+         "requiredPrivacyGranted": True, "isSubcontractedData": False, "existingCustomer": False, "proofVerified": True}
+    r.update(over)
+    return r
+
+
+def marketing_claim(subject, **over):
+    mk = {"documentType": "PRIVACY_CONSENT_MARKETING", "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+          "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2",
+          "documentTextHash": DOCS["PRIVACY_CONSENT_MARKETING"]["fnv1a"], "evidenceRef": "client",
+          "intakeId": "IN-CLIENT", "requiredPrivacyGranted": True}
+    ad = {"documentType": "PRIVACY_CONSENT_AD_RECEIPT", "decision": "GRANTED", "grantedAt": "2026-12-30T10:00:00+09:00",
+          "withdrawnAt": None, "consentVersion": "V1.2", "documentVersion": "V1.2",
+          "documentTextHash": DOCS["PRIVACY_CONSENT_AD_RECEIPT"]["fnv1a"], "evidenceRef": "client",
+          "intakeId": "IN-CLIENT", "requiredPrivacyGranted": True, "products": ["COWAY_RENTAL"], "channels": ["SMS"]}
+    r = {"subjectRef": subject, "businessId": "RENTAL", "senderBusinessId": "RENTAL", "product": "COWAY_RENTAL",
+         "channel": "SMS", "marketingConsent": mk, "adReceiptConsent": ad, "marketingOptIn": True,
+         "isSubcontractedData": False, "existingCustomer": False, "proofVerified": True}
+    r.update(over)
+    return r
+
+
+def cs_claim(subject, combo_id, **over):
+    combo = next(c for c in REG["combinations"] if c["id"] == combo_id)
+    r = {"subjectRef": subject, "businessId": combo["fromBusinessId"], "recipientId": combo["toBusinessId"],
+         "product": combo["fromProduct"], "targetProduct": combo["toProduct"],
+         "documentType": "PRIVACY_CONSENT_CROSS_SHARE", "decision": "GRANTED",
+         "grantedAt": "2026-12-30T10:00:00+09:00", "withdrawnAt": None,
+         "consentVersion": "V1.2", "documentVersion": "V1.2",
+         "documentTextHash": DOCS["PRIVACY_CONSENT_CROSS_SHARE"]["fnv1a"], "evidenceRef": "client",
+         "intakeId": "IN-CLIENT", "requiredPrivacyGranted": True}
+    r.update(over)
+    return r
+
+
+def test_rev3_concurrency_and_partial_failure():
+    # ---- SE31 동시 중복 요청: 멀티스레드 동일 idempotencyKey ----
+    lg, d = new_ledger()
+    try:
+        p = mk_intake(idem="idem_concurrent_0001")
+        n = 8
+        barrier = threading.Barrier(n)
+        results, errors = [], []
+
+        def worker():
+            try:
+                barrier.wait(timeout=10)
+                results.append(lg.record_intake(p))
+            except Exception as e:  # noqa
+                errors.append(repr(e))
+
+        ts = [threading.Thread(target=worker) for _ in range(n)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join(timeout=20)
+        fresh = [r for r in results if r.get("dedupe") is False]
+        dedup = [r for r in results if r.get("dedupe") is True]
+        rec("SE31a", "동시 중복 요청(멀티스레드 8개 동일 idempotencyKey): 1건만 원장 저장(dedupe=false 1건·dedupe=true 7건)·원장 4건·충돌 0·해시 체인 정상",
+            len(results) == 8 and not errors and len(fresh) == 1 and len(dedup) == 7 and lg.count() == 4
+            and len({r["intakeId"] for r in results}) == 1 and lg.verify_chain()["ok"] is True,
+            "fresh=%d dedupe=%d count=%d errors=%s" % (len(fresh), len(dedup), lg.count(), errors[:2]))
+
+        # 서로 다른 원장 인스턴스 2개(같은 파일) 동시 요청 → 파일 락(fcntl.flock)으로 직렬화
+        lg2 = S.ConsentLedger(Path(d) / "consent_events.jsonl", REG, now_fn=lambda: NOW)
+        p2 = mk_intake(idem="idem_concurrent_0002")
+        out2 = []
+        b2 = threading.Barrier(2)
+        err2 = []
+
+        def w2(lx):
+            try:
+                b2.wait(timeout=10)
+                out2.append(lx.record_intake(p2))
+            except Exception as e:  # noqa
+                err2.append(repr(e))
+
+        t1 = threading.Thread(target=w2, args=(lg,))
+        t2 = threading.Thread(target=w2, args=(lg2,))
+        t1.start(); t2.start(); t1.join(timeout=20); t2.join(timeout=20)
+        f2 = [r for r in out2 if r.get("dedupe") is False]
+        d2 = [r for r in out2 if r.get("dedupe") is True]
+        rec("SE31b", "동시 중복 요청(원장 인스턴스 2개·같은 파일 — threading.Lock + 파일 락 fcntl.flock): 1건만 저장·나머지 dedupe·원장 8건·체인 정상",
+            len(out2) == 2 and not err2 and len(f2) == 1 and len(d2) == 1 and lg.count() == 8 and lg2.count() == 8
+            and lg.verify_chain()["ok"] is True,
+            "out=%d fresh=%d dedupe=%d errors=%s count=%d" % (len(out2), len(f2), len(d2), err2[:2], lg.count()))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---- SE32 부분 저장 실패: N개 중 K번째 강제 쓰기 실패 → 롤백/FAILED_ROLLED_BACK/재시도 ----
+    lg, d = new_ledger()
+    try:
+        p = mk_intake(idem="idem_partial_fail_0001")
+        lg.fail_write_at = 3  # 4개 배치 중 3번째 레코드 쓰기 실패 (앞 2건은 이미 파일에 기록된 상태)
+        caught = None
+        try:
+            lg.record_intake(p)
+        except S.StorageError as e:
+            caught = e
+        ok1 = (caught is not None and caught.code == "STORAGE_WRITE_FAILED" and caught.status == "FAILED_ROLLED_BACK"
+               and caught.extra.get("rolledBack") is True and caught.extra.get("failedAt") == 3
+               and caught.extra.get("batchSize") == 4 and caught.extra.get("idempotencyState") == "ROLLED_BACK"
+               and caught.extra.get("retryable") is True)
+        rec("SE32a", "부분 저장 실패(N=4 중 K=3번째 강제 쓰기 실패): STORAGE_WRITE_FAILED·status FAILED_ROLLED_BACK·부분 기록 롤백(원장 0건·파일 크기 0)·idempotencyKey ROLLED_BACK 상태 관리",
+            ok1 and lg.count() == 0 and os.path.getsize(lg.path) == 0 and lg.verify_chain()["ok"] is True
+            and lg.find_intake("idem_partial_fail_0001") is None and lg.intake_states.get("idem_partial_fail_0001") == "ROLLED_BACK",
+            "%s count=%s size=%s states=%s" % (caught and (caught.code, caught.status), lg.count(), os.path.getsize(lg.path), lg.intake_states))
+
+        res = lg.record_intake(p)
+        rec("SE32b", "부분 저장 실패 후 같은 idempotencyKey 재시도: 실패 상태 원복으로 정상 기록(dedupe=false·이벤트 4건·이중 기록 0)·idempotencyState COMMITTED·체인 정상",
+            res.get("ok") is True and res.get("dedupe") is False and res.get("events") == 4 and lg.count() == 4
+            and res.get("idempotencyState") == "COMMITTED" and lg.intake_states.get("idem_partial_fail_0001") == "COMMITTED"
+            and lg.verify_chain()["ok"] is True, json.dumps(res, ensure_ascii=False)[:200])
+
+        p2 = mk_intake(idem="idem_partial_fail_0002")
+        head_before = lg.records()[-1]["recordHash"]
+        lg.fail_write_at = 2
+        caught2 = None
+        try:
+            lg.record_intake(p2)
+        except S.StorageError as e:
+            caught2 = e
+        rec("SE32c", "기존 원장 4건 존재 시 신규 배치 K=2 실패: 기존 4건·해시 헤드 불변·신규 0건·체인 정상(status FAILED_ROLLED_BACK)",
+            caught2 is not None and caught2.status == "FAILED_ROLLED_BACK" and lg.count() == 4
+            and lg.records()[-1]["recordHash"] == head_before and lg.verify_chain()["ok"] is True
+            and lg.find_intake("idem_partial_fail_0002") is None,
+            "%s count=%s" % (caught2 and caught2.status, lg.count()))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---- SE32d HTTP 부분 저장 실패: 503 STORAGE_WRITE_FAILED + status FAILED_ROLLED_BACK ----
+    lg, d = new_ledger()
+    srv = S.make_server(lg, port=0)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    base = "http://127.0.0.1:%d" % port
+    try:
+        p = mk_intake(idem="idem_http_partial_0001")
+        lg.fail_write_at = 3
+        st, r = http_json(base, "POST", "/api/intake/validate", {"intake": p, "now": "1999-01-01T00:00:00Z"})
+        ok_http = (st == 503 and r.get("ok") is False and r.get("code") == "STORAGE_WRITE_FAILED"
+                   and r.get("status") == "FAILED_ROLLED_BACK" and r.get("rolledBack") is True
+                   and r.get("idempotencyState") == "ROLLED_BACK" and r.get("retryable") is True
+                   and r.get("committed") is False and lg.count() == 0)
+        st2, r2 = http_json(base, "POST", "/api/intake/validate", {"intake": p})
+        rec("SE32d", "HTTP 부분 저장 실패: 503 STORAGE_WRITE_FAILED·status FAILED_ROLLED_BACK·idempotencyState ROLLED_BACK·retryable=true·원장 0건 → 같은 키 재시도 201 정상 기록(4건)",
+            ok_http and st2 == 201 and r2.get("ok") is True and r2.get("dedupe") is False and lg.count() == 4,
+            "%s %s / retry %s %s count=%s" % (st, r.get("status"), st2, r2.get("dedupe"), lg.count()))
+    finally:
+        srv.shutdown(); srv.server_close()
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_rev3_time_manipulation():
+    # ---- SE33a 기록 시각 조작: now_requested / clientTimestamp 무시 ----
+    lg, d = new_ledger()
+    try:
+        ev = mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED",
+                      clientTimestamp={"utc": "1999-01-01T00:00:00Z", "kst": "1999-01-01T09:00:00+09:00"},
+                      serverTimestamp={"utc": "1999-01-01T00:00:00Z", "kst": "1999-01-01T09:00:00+09:00", "source": "CLIENT"})
+        r1 = lg.append_event(ev, now_requested="1999-01-01T00:00:00Z")
+        p = mk_intake(idem="idem_time_spoof_0001")
+        res = lg.record_intake(p, now_requested="2099-12-31T00:00:00Z")
+        ad_ev = next(r for r in lg.records() if r.get("documentType") == "PRIVACY_CONSENT_AD_RECEIPT")
+        w, _dup = lg.withdraw({"priorEventId": ad_ev["eventId"], "now": "1999-01-01T00:00:00Z"})
+        ok = (r1["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z" and r1["serverTimestamp"]["source"] == "SERVER"
+              and r1["clientTimestamp"]["utc"] == "1999-01-01T00:00:00Z"
+              and all(r["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z" for r in lg.records() if r.get("intakeId") == res["intakeId"])
+              and w["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z" and w["recordedAt"] == "2026-12-31T15:00:00+09:00")
+        rec("SE33a", "기록 시각 조작 차단: now_requested/body.now 1999·2099·clientTimestamp 1999·client serverTimestamp 주입해도 serverTimestamp/recordedAt 는 서버 시각(2026-12-31T06:00:00Z=15:00 KST) 고정·클라이언트 시각은 참고용만",
+            ok, json.dumps({"r1": r1["serverTimestamp"], "w": w["serverTimestamp"]}, ensure_ascii=False)[:250])
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # ---- SE33b 테스트 시간 주입 제한: allow_test_now 기본 False + 명시적 테스트 환경 플래그 ----
+    d2 = tempfile.mkdtemp(prefix="bpick_time_flag_")
+    d3 = tempfile.mkdtemp(prefix="bpick_time_test_")
+    try:
+        default_lg = S.ConsentLedger(Path(d2) / "default.jsonl", REG)
+        lg_flag = S.ConsentLedger(Path(d2) / "flag_only.jsonl", REG, now_fn=lambda: NOW, allow_test_now=True)
+        r2 = lg_flag.append_event(mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED"), now_requested="1999-01-01T00:00:00Z")
+        lg_test = S.ConsentLedger(Path(d3) / "l.jsonl", REG, now_fn=lambda: NOW, allow_test_now=True, test_env=True)
+        r3 = lg_test.append_event(mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED"), now_requested="1999-01-01T00:00:00Z")
+        rec("SE33b", "테스트 시각 주입 제한: allow_test_now 기본값 False·allow_test_now 만으로는 무시(서버 시각 고정)·allow_test_now+test_env 둘 다 명시한 격리 테스트 인스턴스에서만 요청 시각 허용",
+            default_lg.allow_test_now is False and lg_flag.allow_test_now is False and lg_test.allow_test_now is True
+            and r2["serverTimestamp"]["utc"] == "2026-12-31T06:00:00Z" and r3["serverTimestamp"]["utc"] == "1999-01-01T00:00:00Z",
+            "default=%s flag_only=%s both=%s r2=%s r3=%s" % (default_lg.allow_test_now, lg_flag.allow_test_now, lg_test.allow_test_now,
+                                                              r2["serverTimestamp"]["utc"], r3["serverTimestamp"]["utc"]))
+    finally:
+        shutil.rmtree(d2, ignore_errors=True)
+        shutil.rmtree(d3, ignore_errors=True)
+
+    # ---- SE33c 조용시간 판정은 서버 시각 기준 — body.now 로 우회/강제 불가 ----
+    clock = {"t": datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)}  # 15:00 KST (발송 가능 시간)
+    d4 = tempfile.mkdtemp(prefix="bpick_ledger_clock_")
+    lg4 = S.ConsentLedger(Path(d4) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+    srv = S.make_server(lg4, port=0)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    base = "http://127.0.0.1:%d" % port
+    try:
+        p = mk_intake_full("idem_gate_clock_0001", phone="01000000123")
+        st, r = http_json(base, "POST", "/api/intake/validate", {"intake": p, "now": "2024-01-01T00:00:00Z"})
+        subject = r.get("subjectRef")
+        rec_t_ok = r.get("serverTimestamp", {}).get("utc") == "2026-12-31T06:00:00Z"
+        st, g1 = http_json(base, "POST", "/api/gate/ad", {"record": ad_claim(subject), "now": "2026-12-31T23:30:00+09:00"})
+        clock["t"] = datetime(2026, 12, 31, 23, 30, 0, tzinfo=KST)  # 서버 시각 23:30 KST (조용시간)
+        st2, g2 = http_json(base, "POST", "/api/gate/ad", {"record": ad_claim(subject), "now": "2026-12-31T14:00:00+09:00"})
+        rec("SE33c", "조용시간 판정은 서버 시각 기준: 서버 15:00 KST+클라 body.now 23:30 KST → OK(조작 무시), 서버 23:30 KST+클라 body.now 14:00 KST → QUIET_HOURS 차단(우회 불가)",
+            rec_t_ok and st == 200 and g1.get("allowed") is True and st2 == 200
+            and g2.get("allowed") is False and g2.get("code") == "QUIET_HOURS",
+            "intake_ts=%s g1=%s g2=%s" % (r.get("serverTimestamp"), g1.get("code"), g2.get("code")))
+    finally:
+        srv.shutdown(); srv.server_close()
+        shutil.rmtree(d4, ignore_errors=True)
+
+    # ---- SE33d 동의 만료 판정은 원장 서버 기록 시각 기준 ----
+    clock2 = {"t": datetime(2024, 12, 1, 15, 0, 0, tzinfo=KST)}  # 2024-12-01 15:00 KST 동의 기록
+    d5 = tempfile.mkdtemp(prefix="bpick_ledger_expiry_")
+    lg5 = S.ConsentLedger(Path(d5) / "consent_events.jsonl", PERM, now_fn=lambda: clock2["t"])
+    try:
+        res5 = lg5.record_intake(mk_intake_full("idem_exp_0001", phone="01000000456"))
+        clock2["t"] = datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)  # 2년 경과 서버 시각
+        g_exp = S.can_send_ads_with_ledger(
+            lg5, ad_claim(res5["subjectRef"], grantedAt="2026-12-30T10:00:00+09:00"), clock2["t"], PERM)
+        rec("SE33d", "동의 만료도 서버 원장 기록 시각 기준: 2024-12-01 서버 기록 동의 → 2026-12-31 평가 시 클라 grantedAt 2026-12-30·now 2025-01-01 주장해도 CONSENT_EXPIRED 차단",
+            g_exp.get("allowed") is False and g_exp.get("code") == "CONSENT_EXPIRED" and g_exp.get("source") == "SERVER_LEDGER",
+            json.dumps(g_exp, ensure_ascii=False)[:250])
+    finally:
+        shutil.rmtree(d5, ignore_errors=True)
+
+
+def test_rev3_ledger_gates_and_withdrawal():
+    clock = {"t": datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)}
+    d = tempfile.mkdtemp(prefix="bpick_ledger_withdraw_")
+    lg = S.ConsentLedger(Path(d) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+    try:
+        p = mk_intake_full("idem_wd_0001", phone="01000000789")
+        res = lg.record_intake(p)
+        subject = res["subjectRef"]
+        ev_by_type = {}
+        for r in lg.records():
+            ev_by_type[r["documentType"]] = r
+        now = clock["t"]
+
+        # (a) 원장에 동의 존재 → 클라 주장 GRANTED 를 원장 상태로 대조해 허용
+        g_ok = S.can_send_ads_with_ledger(lg, ad_claim(subject), now, PERM)
+        m_ok = S.can_send_marketing_message_with_ledger(lg, marketing_claim(subject), now, PERM)
+        c_ok = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(subject, "RENTAL>TELECOM"), now, PERM)
+        rec("SE34a", "원장 기반 게이트(동의 존재): gateAd·gateMarketingMessage·gateCrossShare 모두 원장 최신 GRANTED·증빙·버전을 원장 값으로 덮어 대조해 허용(source=SERVER_LEDGER·클라 증빙/intakeId 주장 무시)",
+            g_ok.get("allowed") is True and m_ok.get("allowed") is True and c_ok.get("allowed") is True
+            and g_ok.get("source") == "SERVER_LEDGER" and g_ok.get("ledgerConsentState") == "GRANTED"
+            and m_ok.get("source") == "SERVER_LEDGER" and c_ok.get("source") == "SERVER_LEDGER",
+            "%s/%s/%s" % (g_ok.get("code"), m_ok.get("code"), c_ok.get("code")))
+
+        # (b) 원장에 이력 없음 + 클라 동의 값 true → 무조건 차단
+        ghost = subject_for("01099999999")
+        g_none = S.can_send_ads_with_ledger(lg, ad_claim(ghost), now, PERM)
+        m_none = S.can_send_marketing_message_with_ledger(lg, marketing_claim(ghost), now, PERM)
+        c_none = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(ghost, "RENTAL>TELECOM"), now, PERM)
+        rec("SE34b", "원장 미동의(이력 없음)+클라 동의 값 true: gateAd LEDGER_CONSENT_MISSING·gateMarketingMessage MARKETING_CONSENT_MISSING·gateCrossShare NO_CROSS_SHARE_CONSENT — 모두 차단",
+            g_none.get("code") == "LEDGER_CONSENT_MISSING" and m_none.get("code") == "MARKETING_CONSENT_MISSING"
+            and c_none.get("code") == "NO_CROSS_SHARE_CONSENT" and not g_none.get("allowed") and not m_none.get("allowed") and not c_none.get("allowed"),
+            "%s/%s/%s" % (g_none.get("code"), m_none.get("code"), c_none.get("code")))
+
+        # (c) 원장 DENIED 이력 + 클라 GRANTED 주장 → 차단
+        res_deny = lg.record_intake(mk_intake_full("idem_wd_0002", phone="01000000790", ad="DENIED", marketing="DENIED", cross="DENIED"))
+        g_deny = S.can_send_ads_with_ledger(lg, ad_claim(res_deny["subjectRef"]), now, PERM)
+        rec("SE34c", "원장 DENIED(거부 이력)+클라 GRANTED/marketingOptIn=true 주장 → NO_CONSENT 차단(클라이언트 플래그 무시)",
+            g_deny.get("allowed") is False and g_deny.get("code") == "NO_CONSENT" and g_deny.get("ledgerConsentState") == "DENIED",
+            json.dumps(g_deny, ensure_ascii=False)[:200])
+
+        # (d) 철회 후 발송 시도: 광고 수신 동의 철회 → 클라 marketingOptIn=true 여전히 → 차단
+        lg.withdraw({"priorEventId": ev_by_type["PRIVACY_CONSENT_AD_RECEIPT"]["eventId"], "evidenceRef": "WITHDRAW_REQUEST"})
+        g_wd = S.can_send_ads_with_ledger(lg, ad_claim(subject), now, PERM)
+        m_wd = S.can_send_marketing_message_with_ledger(lg, marketing_claim(subject), now, PERM)
+        rec("SE34d", "철회 후 발송 시도: 광고 수신 동의 원장 철회 이벤트 기록 후 클라 marketingOptIn=true/decision=GRANTED 요청 → gateAd WITHDRAWN·gateMarketingMessage AD_RECEIPT_WITHDRAWN 무조건 차단",
+            g_wd.get("allowed") is False and g_wd.get("code") == "WITHDRAWN" and g_wd.get("ledgerConsentState") == "WITHDRAWN"
+            and m_wd.get("allowed") is False and m_wd.get("code") == "AD_RECEIPT_WITHDRAWN",
+            "%s/%s" % (g_wd.get("code"), m_wd.get("code")))
+
+        # (e) 마케팅 동의·교차마케팅 동의 철회 → 각각 차단
+        lg.withdraw({"priorEventId": ev_by_type["PRIVACY_CONSENT_MARKETING"]["eventId"]})
+        m_wd2 = S.can_send_marketing_message_with_ledger(lg, marketing_claim(subject), now, PERM)
+        lg.withdraw({"priorEventId": ev_by_type["PRIVACY_CONSENT_CROSS_SHARE"]["eventId"]})
+        c_wd = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(subject, "RENTAL>TELECOM"), now, PERM)
+        rec("SE34e", "마케팅·교차마케팅 동의 철회 후 클라 GRANTED 요청 → MARKETING_WITHDRAWN·WITHDRAWN 차단",
+            m_wd2.get("code") == "MARKETING_WITHDRAWN" and c_wd.get("code") == "WITHDRAWN"
+            and not m_wd2.get("allowed") and not c_wd.get("allowed"), "%s/%s" % (m_wd2.get("code"), c_wd.get("code")))
+
+        # (f) HTTP: /api/consent-state + 원장 기반 /api/gate/ad
+        srv = S.make_server(lg, port=0)
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        base = "http://127.0.0.1:%d" % port
+        try:
+            st, stt = http_json(base, "GET", "/api/consent-state?subjectRef=" + subject)
+            states = stt.get("states", {})
+            st2, hr = http_json(base, "POST", "/api/gate/ad", {"record": ad_claim(subject), "now": "2026-12-31T14:00:00+09:00"})
+            rec("SE34f", "HTTP 원장 기반 게이트: GET /api/consent-state 원장 최신 상태 WITHDRAWN 조회·POST /api/gate/ad 클라 GRANTED 주장해도 200 allowed=false code WITHDRAWN",
+                st == 200 and states.get("PRIVACY_CONSENT_AD_RECEIPT", {}).get("state") == "WITHDRAWN"
+                and states.get("PRIVACY_CONSENT_MARKETING", {}).get("state") == "WITHDRAWN"
+                and states.get("PRIVACY_CONSENT_CROSS_SHARE", {}).get("state") == "WITHDRAWN"
+                and st2 == 200 and hr.get("allowed") is False and hr.get("code") == "WITHDRAWN"
+                and hr.get("source") == "SERVER_LEDGER",
+                "%s %s" % (stt.get("states"), hr.get("code")))
+        finally:
+            srv.shutdown(); srv.server_close()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def test_rev3_mobile_rental_combo():
+    combos = {c["id"]: c for c in REG["combinations"]}
+    c = combos.get("MOBILE>RENTAL")
+    rec("SE35a", "MOBILE>RENTAL 조합 레지스트리 반영(총 6조합): THIRD_PARTY_PROVISION·TELECOM(MOBILE)→RENTAL(COWAY_RENTAL)·approved=false·목적/항목/보유기간 포함",
+        len(combos) == 6 and c is not None and c["transferType"] == "THIRD_PARTY_PROVISION"
+        and c["fromBusinessId"] == "TELECOM" and c["toBusinessId"] == "RENTAL" and c["fromProduct"] == "MOBILE"
+        and c["toProduct"] == "COWAY_RENTAL" and c["approved"] is False and c["purposeCode"] == "CROSS_MKT_MOBILE_TO_RENTAL"
+        and c["items"] and c["retention"], json.dumps(c, ensure_ascii=False)[:250])
+    now_day = datetime(2026, 12, 31, 14, 0, 0, tzinfo=KST)
+    g_def = S.can_cross_share("MOBILE>RENTAL", cs_record("MOBILE>RENTAL"), now_day, REG)
+    g_perm = S.can_cross_share("MOBILE>RENTAL", cs_record("MOBILE>RENTAL"), now_day, PERM)
+    g_wd = S.can_cross_share("MOBILE>RENTAL", cs_record("MOBILE>RENTAL", withdrawnAt="2026-12-30T12:00:00+09:00"), now_day, PERM)
+    rec("SE35b", "MOBILE>RENTAL 미승인 상품 차단: 기본 설정·permissive 모두 SOURCE_PRODUCT_BLOCKED(휴대폰 판매·접수 차단 유지)·철회 시 WITHDRAWN",
+        g_def["code"] == "SOURCE_PRODUCT_BLOCKED" and g_perm["code"] == "SOURCE_PRODUCT_BLOCKED" and g_wd["code"] == "WITHDRAWN",
+        "%s/%s/%s" % (g_def["code"], g_perm["code"], g_wd["code"]))
+
+    clock = {"t": datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)}
+    d = tempfile.mkdtemp(prefix="bpick_ledger_m2r_")
+    lg = S.ConsentLedger(Path(d) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+    try:
+        p = mk_intake_full("idem_m2r_0001", phone="01000000111", page_id="landing-internet", business_id="TELECOM",
+                           interest="인터넷·TV", ad_products=("TELECOM_INTERNET",), recipient="RENTAL")
+        res = lg.record_intake(p)
+        subject = res["subjectRef"]
+        now = clock["t"]
+        c_t2r = S.can_cross_share_with_ledger(lg, "TELECOM>RENTAL", cs_claim(subject, "TELECOM>RENTAL"), now, PERM)
+        c_m2r = S.can_cross_share_with_ledger(lg, "MOBILE>RENTAL", cs_claim(subject, "MOBILE>RENTAL"), now, PERM)
+        rec("SE35c", "원장 기반 MOBILE>RENTAL: 통신 상담 고객의 교차 동의(recipient RENTAL)가 원장에 있어도 휴대폰 상품 차단으로 SOURCE_PRODUCT_BLOCKED·같은 원장으로 TELECOM>RENTAL 은 permissive 허용",
+            c_t2r.get("allowed") is True and c_m2r.get("allowed") is False and c_m2r.get("code") == "SOURCE_PRODUCT_BLOCKED",
+            "%s/%s" % (c_t2r.get("code"), c_m2r.get("code")))
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
 
 
 def main():
@@ -586,6 +994,10 @@ def main():
     test_retention()
     test_http_api(artifacts_dir)
     test_registry_and_apps_script()
+    test_rev3_concurrency_and_partial_failure()
+    test_rev3_time_manipulation()
+    test_rev3_ledger_gates_and_withdrawal()
+    test_rev3_mobile_rental_combo()
 
     passed = sum(1 for r in RESULTS if r["ok"])
     failed = [r for r in RESULTS if not r["ok"]]

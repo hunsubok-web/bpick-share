@@ -24,6 +24,7 @@ BPICK-PLATFORM-LEGAL-20261231 — CONSENT_EVENTS 동의 이력 원장 격리 테
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import hashlib
 import json
@@ -35,6 +36,11 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+try:  # POSIX 파일 락(다중 프로세스/다중 인스턴스 동시 접근 직렬화). 미지원 환경은 threading.Lock 만 사용.
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None
 
 KST = timezone(timedelta(hours=9), "Asia/Seoul")
 HERE = Path(__file__).resolve().parent
@@ -345,6 +351,149 @@ def can_send_marketing_message(request, now, rules):
     return {"allowed": True, "code": "OK", "reason": ""}
 
 
+# ---------------------------------------------------------------------
+#  서버 원장(CONSENT_EVENTS) 기반 최신 상태 판정 (2차 검수 항목 3)
+#  클라이언트가 보낸 동의 플래그(decision=GRANTED, marketingOptIn=true 등)는 신뢰하지 않고
+#  권한 있는 서버가 실제 원장의 최신 동의·철회·만료 상태를 조회해 판정한다.
+# ---------------------------------------------------------------------
+_CONFIG_BLOCK_CODES = (
+    "ADS_DISABLED", "PRODUCT_NOT_ALLOWED", "BUSINESS_PRODUCT_MISMATCH", "SENDER_MISMATCH",
+    "CHANNEL_DISABLED", "FREE_OPT_OUT_NOT_READY", "SENDER_NOT_APPROVED", "SUBCONTRACTED_DATA",
+    "EXISTING_CUSTOMER_UNVERIFIED", "UNKNOWN_COMBINATION", "TARGET_PRODUCT_BLOCKED", "INVALID_COMBINATION",
+    "SOURCE_PRODUCT_BLOCKED", "CROSS_SHARE_DISABLED", "CROSS_PRODUCT_DISABLED", "COMBINATION_NOT_APPROVED",
+    "VERSION_NOT_APPROVED",
+)
+
+
+def _ledger_consent_fields(state, doc_type):
+    """원장 최신 상태를 기존 게이트 레코드 형식으로 변환한다. 클라이언트 값은 일절 섞지 않는다."""
+    rec = {
+        "documentType": doc_type,
+        "documentVersion": state.get("documentVersion"),
+        "consentVersion": state.get("consentVersion"),
+        "documentTextHash": state.get("documentTextHash"),
+        "evidenceRef": state.get("evidenceRef"),
+        "intakeId": state.get("intakeId"),
+        "requiredPrivacyGranted": state.get("requiredPrivacyGranted"),
+    }
+    decision = state.get("decision")
+    if decision == "GRANTED":
+        rec.update({"decision": "GRANTED", "grantedAt": state.get("grantedAt"), "withdrawnAt": None})
+    elif decision == "WITHDRAWN":
+        # 원장 최신 이벤트가 철회 → 이전 동의에 withdrawnAt 을 붙여 어떤 게이트든 WITHDRAWN 으로 차단
+        rec.update({"decision": "GRANTED", "grantedAt": state.get("grantedAt"), "withdrawnAt": state.get("withdrawnAt")})
+    else:
+        rec.update({"decision": "DENIED" if decision == "DENIED" else "NONE", "grantedAt": None, "withdrawnAt": None})
+    return rec
+
+
+def can_send_ads_with_ledger(ledger, request, now, rules):
+    """원장 기반 canSendAds. 요청의 decision/withdrawnAt/grantedAt/증빙/마케팅 플래그는 전부 무시하고
+    subjectRef 로 원장의 최신 광고 수신 동의 상태를 조회해 판정한다. 원장이 미동의/철회/만료면 무조건 차단."""
+    r = dict(request or {})
+    subject = r.get("subjectRef")
+    state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
+    r["clientClaimedConsent"] = {"decision": r.get("decision"), "marketingOptIn": r.get("marketingOptIn")}
+    if state is None:
+        probe = dict(r, decision="NONE", grantedAt=None, withdrawnAt=None, documentTextHash=None,
+                     consentVersion=None, documentVersion=None, evidenceRef=None, intakeId=None,
+                     requiredPrivacyGranted=False)
+        base = can_send_ads(probe, now, rules)
+        if base.get("code") in _CONFIG_BLOCK_CODES:
+            return dict(base, source="SERVER_LEDGER", ledgerConsentState="NONE")
+        return dict(gate("LEDGER_CONSENT_MISSING", "원장에 광고 수신 동의 이력 없음 — 클라이언트 동의 값(marketingOptIn/decision=true)은 신뢰하지 않고 발송 차단"),
+                    source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    auth = dict(r)
+    auth.update(_ledger_consent_fields(state, "PRIVACY_CONSENT_AD_RECEIPT"))
+    if isinstance(state.get("products"), list) and state.get("products"):
+        auth["products"] = list(state["products"])
+    if isinstance(state.get("channels"), list) and state.get("channels"):
+        auth["channels"] = list(state["channels"])
+    res = dict(can_send_ads(auth, now, rules))
+    res.update(source="SERVER_LEDGER", ledgerConsentState=state.get("decision"), ledgerEventId=state.get("eventId"),
+               ledgerGrantedAt=state.get("grantedAt"), ledgerWithdrawnAt=state.get("withdrawnAt"))
+    return res
+
+
+def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
+    """원장 기반 교차마케팅 조합 게이트. 클라이언트 동의 플래그를 무시하고 원장 최신 상태로만 판정한다."""
+    r = dict(request or {})
+    subject = r.get("subjectRef")
+    state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
+    if state is None:
+        probe = dict(r, decision="NONE", grantedAt=None, withdrawnAt=None, documentTextHash=None,
+                     consentVersion=None, documentVersion=None, evidenceRef=None, intakeId=None,
+                     requiredPrivacyGranted=False)
+        base = can_cross_share(combo_id, probe, now, rules)
+        if base.get("code") in _CONFIG_BLOCK_CODES:
+            return dict(base, source="SERVER_LEDGER", ledgerConsentState="NONE")
+        return dict(gate("NO_CROSS_SHARE_CONSENT", "원장에 교차마케팅 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단"),
+                    source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    auth = dict(r)
+    auth.update(_ledger_consent_fields(state, "PRIVACY_CONSENT_CROSS_SHARE"))
+    # 사업자·수령 사업자는 원장 기록을 정본으로 사용 (클라이언트가 바꿔 보낼 수 없음)
+    auth["businessId"] = state.get("businessId")
+    auth["recipientId"] = state.get("recipientId")
+    res = dict(can_cross_share(combo_id, auth, now, rules))
+    res.update(source="SERVER_LEDGER", ledgerConsentState=state.get("decision"), ledgerEventId=state.get("eventId"),
+               ledgerGrantedAt=state.get("grantedAt"), ledgerWithdrawnAt=state.get("withdrawnAt"))
+    return res
+
+
+def can_send_marketing_message_with_ledger(ledger, request, now, rules):
+    """원장 기반 광고 발송 통합 검증: 마케팅 동의·광고 수신동의·교차 제공 동의를 원장 최신 상태로만 판정한다."""
+    r = dict(request or {})
+    subject = r.get("subjectRef")
+    mk_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_MARKETING") if subject else None
+    ad_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
+    if mk_state is None or ad_state is None:
+        probe = dict(
+            r,
+            marketingConsent=dict(r.get("marketingConsent") or {}, decision="NONE", grantedAt=None, withdrawnAt=None,
+                                  documentTextHash=None, consentVersion=None, documentVersion=None,
+                                  evidenceRef=None, intakeId=None, requiredPrivacyGranted=False),
+            adReceiptConsent=dict(r.get("adReceiptConsent") or {}, decision="NONE", grantedAt=None, withdrawnAt=None,
+                                  documentTextHash=None, consentVersion=None, documentVersion=None,
+                                  evidenceRef=None, intakeId=None, requiredPrivacyGranted=False))
+        base = can_send_marketing_message(probe, now, rules)
+        if base.get("code") in _CONFIG_BLOCK_CODES:
+            return dict(base, source="SERVER_LEDGER", ledgerConsentState="NONE")
+        if mk_state is None:
+            return dict(gate("MARKETING_CONSENT_MISSING", "원장에 마케팅 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단"),
+                        source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+        return dict(gate("AD_RECEIPT_CONSENT_MISSING", "원장에 광고 수신 동의 이력 없음 — 클라이언트 동의 값은 신뢰하지 않고 차단"),
+                    source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
+    auth = dict(r)
+    mk = dict(r.get("marketingConsent") or {})
+    mk.update(_ledger_consent_fields(mk_state, "PRIVACY_CONSENT_MARKETING"))
+    auth["marketingConsent"] = mk
+    ad = dict(r.get("adReceiptConsent") or {})
+    ad.update(_ledger_consent_fields(ad_state, "PRIVACY_CONSENT_AD_RECEIPT"))
+    if isinstance(ad_state.get("products"), list) and ad_state.get("products"):
+        ad["products"] = list(ad_state["products"])
+    if isinstance(ad_state.get("channels"), list) and ad_state.get("channels"):
+        ad["channels"] = list(ad_state["channels"])
+    auth["adReceiptConsent"] = ad
+    if r.get("sourceBusinessId") and r.get("sourceBusinessId") != r.get("businessId"):
+        cs_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
+        cs_auth = dict(r.get("crossShareConsent") or {})
+        if cs_state is None:
+            cs_auth.update(decision="NONE", grantedAt=None, withdrawnAt=None, documentTextHash=None,
+                           consentVersion=None, documentVersion=None, evidenceRef=None, intakeId=None,
+                           requiredPrivacyGranted=False, businessId=None, recipientId=None)
+        else:
+            cs_auth.update(_ledger_consent_fields(cs_state, "PRIVACY_CONSENT_CROSS_SHARE"))
+            cs_auth["businessId"] = cs_state.get("businessId")
+            cs_auth["recipientId"] = cs_state.get("recipientId")
+        auth["crossShareConsent"] = cs_auth
+        auth["crossSharedConsentRequired"] = True
+    res = dict(can_send_marketing_message(auth, now, rules))
+    res.update(source="SERVER_LEDGER",
+               ledgerConsentState={"marketing": mk_state.get("decision"), "adReceipt": ad_state.get("decision")},
+               ledgerEventId={"marketing": mk_state.get("eventId"), "adReceipt": ad_state.get("eventId")})
+    return res
+
+
 def guard_mobile_sales(payload, rules):
     """휴대폰 판매·접수·API 게이트 (P1-8) — 페이지·상품 어느 쪽이든 휴대폰이면 차단."""
     p = payload or {}
@@ -422,9 +571,11 @@ def evaluate_retention(record, now, rules):
 #  CONSENT_EVENTS 원장 (append-only JSONL + hash chain)
 # ---------------------------------------------------------------------
 class StorageError(Exception):
-    def __init__(self, message, code="STORAGE_WRITE_FAILED"):
+    def __init__(self, message, code="STORAGE_WRITE_FAILED", status="FAILED_ROLLED_BACK", extra=None):
         super().__init__(message)
         self.code = code
+        self.status = status
+        self.extra = extra or {}
 
 
 class LedgerError(Exception):
@@ -448,20 +599,67 @@ GENESIS_HASH = "GENESIS"
 
 
 class ConsentLedger:
-    """테스트/격리 전용 CONSENT_EVENTS 원장. 파일에는 append 만 하며 수정·삭제 API 가 없다."""
+    """테스트/격리 전용 CONSENT_EVENTS 원장. 파일에는 append 만 하며 수정·삭제 API 가 없다.
 
-    def __init__(self, ledger_path, registry=None, now_fn=None, allow_test_now=True):
+    ■ 시간 규칙: 서버 기록 시각은 항상 서버 시계(now_fn, 기본 datetime.now(timezone.utc))만 사용한다.
+      클라이언트가 보낸 body.now / now_requested / clientTimestamp 등은 기록 시각·만료·조용시간
+      판정에 절대 사용하지 않는다. 테스트 시간 주입은 생성자에 allow_test_now=True 와
+      test_env=True 를 모두 명시한 격리 테스트 인스턴스에서만 허용된다.
+    ■ 동시성: 중복 접수 검사(idempotencyKey) → 검증 → 저장(append+fsync+read-back) 전체를
+      같은 잠금(threading.RLock + 파일 락 fcntl.flock) 안에서 한 번에 수행한다.
+    ■ 부분 저장 실패: 배치(N개) 중 K번째 레코드 쓰기가 실패하면 이번 트랜잭션에서 쓴 레코드를
+      원래 크기로 되돌리고(truncate) 해시 체인을 재확인한다. 실패한 접수는 성공으로 처리하지
+      않고 StorageError(status='FAILED_ROLLED_BACK') 를 던지며, idempotencyKey 실패 상태는
+      ROLLED_BACK 으로 관리 후 원복되어 같은 키로 재시도할 수 있다.
+    """
+
+    def __init__(self, ledger_path, registry=None, now_fn=None, allow_test_now=False, test_env=False):
         self.path = Path(ledger_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.registry = registry or load_registry()
         self.now_fn = now_fn or (lambda: datetime.now(timezone.utc))
-        self.allow_test_now = allow_test_now
+        # 테스트 시간 주입은 격리 테스트 환경 플래그(둘 다 명시)에서만 허용 — 기본값은 서버 시각만 사용
+        self.allow_test_now = bool(allow_test_now) and bool(test_env)
+        self.test_env = bool(test_env)
         self.lock = threading.RLock()
+        self._tls = threading.local()
+        self._lock_path = str(self.path) + ".lock"
         self.fail_next_append = False  # 테스트: 저장 실패 시뮬레이션(fail-closed 검증)
+        self.fail_write_at = None      # 테스트: 배치 내 K번째(1-based) 레코드 쓰기 강제 실패(부분 저장 실패 검증)
+        self.intake_states = {}        # idempotencyKey → IN_PROGRESS / COMMITTED / ROLLED_BACK (실패 상태 관리)
         self._records = []
         if not self.path.exists():
             self.path.write_text("", encoding="utf-8")
         self._load()
+
+    # ---------- 잠금 ----------
+    @contextlib.contextmanager
+    def _critical(self):
+        """threading.RLock + 파일 락을 함께 잡는 임계구역. 진입 시 디스크에서 최신 원장을 다시 읽는다."""
+        with self.lock:
+            depth = getattr(self._tls, "depth", 0)
+            if depth > 0:
+                self._tls.depth = depth + 1
+                try:
+                    yield
+                finally:
+                    self._tls.depth = depth
+                return
+            lockf = None
+            try:
+                if fcntl is not None:
+                    lockf = open(self._lock_path, "a+")
+                    fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+                self._load()
+                self._tls.depth = 1
+                yield
+            finally:
+                self._tls.depth = 0
+                if lockf is not None:
+                    try:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    finally:
+                        lockf.close()
 
     # ---------- 조회 ----------
     def _load(self):
@@ -476,9 +674,13 @@ class ConsentLedger:
             self._records.append(rec)
 
     def now(self, requested=None):
+        """서버 시각 반환. 클라이언트가 보낸 requested(body.now)는 격리 테스트 플래그가 있을 때만 사용한다."""
         if requested is not None and self.allow_test_now:
             return parse_dt(requested)
         return self.now_fn()
+
+    def time_source(self):
+        return "TEST_OVERRIDE" if self.allow_test_now else "SERVER"
 
     def records(self):
         return [dict(r) for r in self._records]
@@ -513,6 +715,68 @@ class ConsentLedger:
         evs = self.events_for_subject(subject_ref, document_type)
         return evs[-1] if evs else None
 
+    def latest_consent(self, subject_ref, document_type):
+        """서버 원장 기반 최신 동의 상태(정본). 클라이언트가 보낸 동의 플래그는 참조하지 않는다.
+        반환: None(이력 없음) 또는 {decision, state, grantedAt(서버 기록 시각), withdrawnAt(서버 기록 시각),
+        consentVersion, documentVersion, documentTextHash, evidenceRef, intakeId, businessId, recipientId,
+        channel, products, channels, requiredPrivacyGranted, eventId, ledgerSeq, serverTimestamp}."""
+        if not subject_ref:
+            return None
+        evs = [r for r in self._records
+               if r.get("subjectRef") == subject_ref and r.get("documentType") == document_type]
+        evs.sort(key=lambda r: r.get("ledgerSeq", 0))
+        if not evs:
+            return None
+        last = evs[-1]
+        decision = last.get("decision")
+        ts = last.get("serverTimestamp") or {}
+        out = {
+            "documentType": document_type,
+            "decision": decision,
+            "state": decision,
+            "eventId": last.get("eventId"),
+            "ledgerSeq": last.get("ledgerSeq"),
+            "intakeId": last.get("intakeId"),
+            "businessId": last.get("businessId"),
+            "recipientId": last.get("recipientId"),
+            "channel": last.get("channel"),
+            "documentVersion": last.get("documentVersion"),
+            "consentVersion": last.get("documentVersion"),
+            "documentTextHash": last.get("displayedTextHash"),
+            "evidenceRef": last.get("evidenceRef"),
+            "products": last.get("scopeProducts"),
+            "channels": last.get("scopeChannels"),
+            "grantedAt": None,
+            "withdrawnAt": None,
+            "serverTimestamp": ts,
+        }
+        if decision == "GRANTED":
+            out["grantedAt"] = ts.get("kst") or last.get("recordedAt")
+        elif decision == "WITHDRAWN":
+            out["withdrawnAt"] = ts.get("kst") or last.get("recordedAt")
+            grants = [r for r in evs if r.get("decision") == "GRANTED"]
+            if grants:
+                out["grantedAt"] = (grants[-1].get("serverTimestamp") or {}).get("kst") or grants[-1].get("recordedAt")
+        intake_state = None
+        for r in self._records:
+            if r.get("subjectRef") == subject_ref and r.get("documentType") == "PRIVACY_CONSENT_INTAKE":
+                intake_state = r
+        out["requiredPrivacyGranted"] = bool(intake_state and intake_state.get("decision") == "GRANTED")
+        return out
+
+    def latest_states(self, subject_ref):
+        """원장 기반 문서 유형 4종의 최신 상태 요약(조회 API용)."""
+        out = {}
+        for dt in ("PRIVACY_CONSENT_INTAKE", "PRIVACY_CONSENT_MARKETING", "PRIVACY_CONSENT_AD_RECEIPT",
+                   "PRIVACY_CONSENT_CROSS_SHARE"):
+            st = self.latest_consent(subject_ref, dt)
+            if st is None:
+                out[dt] = {"state": "NONE"}
+            else:
+                out[dt] = {k: st.get(k) for k in ("state", "decision", "grantedAt", "withdrawnAt", "intakeId",
+                                                   "businessId", "recipientId", "eventId", "ledgerSeq")}
+        return out
+
     # ---------- 검증 ----------
     def validate_event(self, ev, intake_id=None):
         docs = self.registry["documentIndex"]
@@ -546,56 +810,74 @@ class ConsentLedger:
                 raise LedgerError("ALREADY_WITHDRAWN", "이미 철회된 이벤트", 409)
         return doc
 
-    # ---------- append (단일 트랜잭션 · 실패 시 fail-closed 롤백) ----------
+    # ---------- append (단일 트랜잭션 · 부분 실패 시 롤백) ----------
     def _write_records(self, new_records):
-        """여러 레코드를 한 번에 append + fsync + read-back 확인. 실패 시 원래 크기로 되돌리고 StorageError."""
-        with self.lock:
-            if self.fail_next_append:
-                self.fail_next_append = False
-                raise StorageError("저장 실패 시뮬레이션(테스트) — fail-closed")
-            prev_size = os.path.getsize(self.path)
-            prev_hash = self._records[-1]["recordHash"] if self._records else GENESIS_HASH
-            seq = self._records[-1]["ledgerSeq"] if self._records else 0
-            built = []
-            for rec in new_records:
+        """N개 레코드를 순서대로 append + fsync + read-back 확인. K번째에서 실패하면
+        이번 트랜잭션에서 쓴 부분을 원래 크기로 되돌리고(truncate+fsync) 해시 체인을 재확인한다.
+        호출자가 _critical() 잠금을 보유한 상태에서만 호출한다."""
+        if self.fail_next_append:
+            self.fail_next_append = False
+            raise StorageError("저장 실패 시뮬레이션(테스트) — fail-closed")
+        prev_size = os.path.getsize(self.path)
+        prev_count = len(self._records)
+        prev_head = self._records[-1]["recordHash"] if self._records else GENESIS_HASH
+        seq = self._records[-1]["ledgerSeq"] if self._records else 0
+        prev_hash = prev_head
+        built = []
+        for idx, rec in enumerate(new_records, 1):
+            try:
+                if self.fail_write_at is not None and idx == self.fail_write_at:
+                    self.fail_write_at = None
+                    raise StorageError("부분 저장 실패 시뮬레이션(테스트): %d/%d번째 레코드 쓰기 실패" % (idx, len(new_records)))
                 seq += 1
                 r = dict(rec)
                 r["ledgerSeq"] = seq
                 r["prevHash"] = prev_hash
                 rh = record_hash(r)
                 r["recordHash"] = rh
-                built.append(r)
-                prev_hash = rh
-            blob = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in built)
-            try:
+                line = json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n"
                 with open(self.path, "a", encoding="utf-8") as f:
-                    f.write(blob)
+                    f.write(line)
                     f.flush()
                     os.fsync(f.fileno())
-                # read-back 검증: 마지막 레코드 해시가 일치해야 성공으로 본다
+                # read-back 검증: 방금 쓴 레코드의 해시가 디스크에서 일치해야 성공
                 lines = self.path.read_text(encoding="utf-8").splitlines()
-                if len(lines) < len(self._records) + len(built):
-                    raise StorageError("read-back 줄 수 불일치")
+                if len(lines) != prev_count + idx:
+                    raise StorageError("read-back 줄 수 불일치(%d != %d)" % (len(lines), prev_count + idx))
                 last = json.loads(lines[-1])
-                if last.get("recordHash") != built[-1]["recordHash"]:
+                if last.get("recordHash") != rh or last.get("ledgerSeq") != seq:
                     raise StorageError("read-back 해시 불일치")
+                built.append(r)
+                prev_hash = rh
             except Exception as e:
-                try:
-                    with open(self.path, "r+", encoding="utf-8") as f:
-                        f.truncate(prev_size)
-                        f.flush()
-                        os.fsync(f.fileno())
-                except Exception:
-                    pass
-                raise StorageError("저장 실패(fail-closed): %s" % e)
-            for i, r in enumerate(built):
-                r["_line"] = len(self._records) + i + 1
-            self._records.extend(built)
-            return built
+                rb_ok = self._rollback_to(prev_size, prev_count, prev_head)
+                raise StorageError(
+                    "저장 실패 — 불완전 접수 롤백(%s): %s" % ("FAILED_ROLLED_BACK" if rb_ok else "ROLLBACK_FAILED", e),
+                    status="FAILED_ROLLED_BACK" if rb_ok else "ROLLBACK_FAILED",
+                    extra={"rolledBack": rb_ok, "failedAt": idx, "batchSize": len(new_records),
+                           "committedRecords": len(self._records)})
+        for i, r in enumerate(built):
+            r["_line"] = prev_count + i + 1
+        self._records.extend(built)
+        return built
+
+    def _rollback_to(self, prev_size, prev_count, prev_head):
+        """이번 트랜잭션에서 부분 기록된 내용을 원래 크기로 되돌리고 해시 체인을 재확인한다."""
+        try:
+            with open(self.path, "r+", encoding="utf-8") as f:
+                f.truncate(prev_size)
+                f.flush()
+                os.fsync(f.fileno())
+            self._load()
+            ok = len(self._records) == prev_count and (
+                (self._records[-1]["recordHash"] if self._records else GENESIS_HASH) == prev_head)
+            return ok
+        except Exception:
+            return False
 
     def append_event(self, event, now_requested=None, intake_id=None, idempotency_key=None, subject_ref=None,
                      ledger_role="CONSENT_EVENT", payload_hash=None):
-        with self.lock:
+        with self._critical():
             now = self.now(now_requested)
             doc = self.validate_event(event, intake_id)
             rec = {
@@ -625,6 +907,9 @@ class ConsentLedger:
                 "approvalStatus": self.registry["approvalStatus"],
                 "idempotencyKey": idempotency_key or event.get("idempotencyKey"),
                 "intakePayloadHash": payload_hash,
+                # 동의 범위(상품·채널 목록)는 이벤트에 포함된 경우에만 서버 원장에 함께 보관
+                "scopeProducts": list(event["products"]) if isinstance(event.get("products"), list) else None,
+                "scopeChannels": list(event["channels"]) if isinstance(event.get("channels"), list) else None,
                 # 클라이언트 시각은 참고용으로만 보관하고, 서버 시각을 별도로 서버가 부여한다
                 "clientTimestamp": event.get("clientTimestamp"),
                 "serverTimestamp": server_timestamp(now),
@@ -633,7 +918,7 @@ class ConsentLedger:
             return self._write_records([rec])[0]
 
     def withdraw(self, body):
-        with self.lock:
+        with self._critical():
             prior_id = body.get("priorEventId")
             prior = self.find_event(prior_id or "")
             if not prior:
@@ -666,8 +951,10 @@ class ConsentLedger:
             return rec, False
 
     def record_intake(self, payload, now_requested=None):
-        """접수 검증 + CONSENT_EVENTS 일괄 append. idempotencyKey 로 중복 접수 방지."""
-        with self.lock:
+        """접수 검증 + CONSENT_EVENTS 일괄 append. idempotencyKey 로 중복 접수 방지.
+        중복 접수 검사 → 검증 → 저장 전체가 같은 잠금(_critical: threading.RLock + 파일 락) 안에서
+        원자적으로 수행된다. 배치 중 일부 저장 실패 시 전체 롤백하고 성공 응답을 보내지 않는다."""
+        with self._critical():
             p = payload or {}
             idem = p.get("idempotencyKey") or p.get("requestId")
             if not idem:
@@ -681,8 +968,10 @@ class ConsentLedger:
             existing = self.find_intake(idem)
             if existing:
                 if existing.get("intakePayloadHash") == payload_hash:
+                    self.intake_states[idem] = "COMMITTED"
                     return {"ok": True, "dedupe": True, "intakeId": existing["intakeId"],
-                            "events": len([r for r in self._records if r.get("intakeId") == existing["intakeId"]])}
+                            "events": len([r for r in self._records if r.get("intakeId") == existing["intakeId"]]),
+                            "idempotencyState": "COMMITTED"}
                 raise LedgerError("IDEMPOTENCY_CONFLICT", "같은 idempotencyKey 로 다른 내용의 접수가 이미 처리되었습니다", 409)
 
             now = self.now(now_requested)
@@ -702,8 +991,9 @@ class ConsentLedger:
                 raise LedgerError("INVALID_BUSINESS", "허용되지 않은 사업자", 422)
             if p["businessId"] not in page.get("businessIds", []):
                 raise LedgerError("WRONG_BUSINESS_FOR_PAGE", "페이지 담당 사업자와 불일치", 422)
-            svc = next((s for s in self.registry["services"].values() if s.get("businessId") == p["businessId"]), None)
-            if not svc or not (svc.get("intake") and svc.get("public")):
+            svc = next((s for s in self.registry["services"].values()
+                        if s.get("businessId") == p["businessId"] and s.get("intake") and s.get("public")), None)
+            if not svc:
                 raise LedgerError("SERVICE_BLOCKED", "해당 사업·상품은 접수 차단 상태", 422)
             if not p.get("interest") or p["interest"] not in biz.get("intakeOptions", []):
                 raise LedgerError("INTEREST_NOT_ALLOWED", "해당 사업자 상담 항목이 아님", 422)
@@ -752,13 +1042,25 @@ class ConsentLedger:
                     "idempotencyKey": idem,
                     "requestId": p.get("requestId"),
                     "intakePayloadHash": payload_hash,
+                    "scopeProducts": list(e["products"]) if isinstance(e.get("products"), list) else None,
+                    "scopeChannels": list(e["channels"]) if isinstance(e.get("channels"), list) else None,
                     "clientTimestamp": e.get("clientTimestamp"),
                     "serverTimestamp": server_timestamp(now),
                     "recordedAt": iso_kst(now),
                 })
-            built = self._write_records(recs)
+            self.intake_states[idem] = "IN_PROGRESS"
+            try:
+                built = self._write_records(recs)
+            except StorageError as e:
+                # 실패 상태 관리: idempotencyKey 를 ROLLED_BACK 으로 기록하고 원복(같은 키로 재시도 가능 — 중복 접수로 막지 않음)
+                self.intake_states[idem] = "ROLLED_BACK"
+                e.extra = dict(e.extra or {}, idempotencyKey=idem, idempotencyState="ROLLED_BACK",
+                               retryable=True, committed=False)
+                raise
+            self.intake_states[idem] = "COMMITTED"
             return {"ok": True, "dedupe": False, "intakeId": intake_id, "events": len(built),
                     "subjectRef": subject_ref, "eventIds": [b["eventId"] for b in built],
+                    "idempotencyState": "COMMITTED",
                     "serverTimestamp": built[0]["serverTimestamp"]}
 
     # ---------- 무결성 ----------
@@ -819,11 +1121,19 @@ def make_handler(ledger):
             if u.path == "/api/health":
                 return self._send(200, {"ok": True, "service": "consent_events_isolated_test_server",
                                         "collection": "CONSENT_EVENTS", "records": ledger.count(),
+                                        "timeSource": ledger.time_source(),
+                                        "serverClockOnly": True,
                                         "note": "테스트/격리 전용 — 운영 DB/Apps Script 아님"})
             if u.path == "/api/consent-events":
                 recs = ledger.events_for_subject(
                     (q.get("subjectRef") or [None])[0], (q.get("documentType") or [None])[0])
                 return self._send(200, {"ok": True, "count": len(recs), "records": recs})
+            if u.path == "/api/consent-state":
+                subject = (q.get("subjectRef") or [""])[0]
+                if not subject:
+                    return self._send(400, {"ok": False, "code": "SUBJECT_REF_REQUIRED"})
+                return self._send(200, {"ok": True, "subjectRef": subject, "source": "SERVER_LEDGER",
+                                        "states": ledger.latest_states(subject)})
             if u.path == "/api/ledger/verify":
                 v = ledger.verify_chain()
                 return self._send(200 if v["ok"] else 409, v)
@@ -848,15 +1158,25 @@ def make_handler(ledger):
                     res = ledger.record_intake(body.get("intake") or body, now_requested=body.get("now"))
                     return self._send(200 if res.get("dedupe") else 201, res)
                 if u.path == "/api/gate/ad":
-                    res = can_send_ads(body.get("record") or {}, ledger.now(body.get("now")), ledger.registry)
-                    return self._send(200, dict(res, ok=res["allowed"]))
+                    # 원장 기반 판정: 클라이언트 동의 플래그 무시, subjectRef 로 원장 최신 상태 조회
+                    rec = dict(body.get("record") or {})
+                    if body.get("subjectRef") and not rec.get("subjectRef"):
+                        rec["subjectRef"] = body.get("subjectRef")
+                    res = can_send_ads_with_ledger(ledger, rec, ledger.now(body.get("now")), ledger.registry)
+                    return self._send(200, dict(res, ok=res["allowed"], serverTime=server_timestamp(ledger.now())))
                 if u.path == "/api/gate/marketing-message":
-                    res = can_send_marketing_message(body.get("request") or {}, ledger.now(body.get("now")), ledger.registry)
-                    return self._send(200, dict(res, ok=res["allowed"]))
+                    req = dict(body.get("request") or {})
+                    if body.get("subjectRef") and not req.get("subjectRef"):
+                        req["subjectRef"] = body.get("subjectRef")
+                    res = can_send_marketing_message_with_ledger(ledger, req, ledger.now(body.get("now")), ledger.registry)
+                    return self._send(200, dict(res, ok=res["allowed"], serverTime=server_timestamp(ledger.now())))
                 if u.path == "/api/gate/cross-share":
-                    res = can_cross_share(body.get("comboId"), body.get("record") or {},
-                                          ledger.now(body.get("now")), ledger.registry)
-                    return self._send(200, dict(res, ok=res["allowed"]))
+                    rec = dict(body.get("record") or {})
+                    if body.get("subjectRef") and not rec.get("subjectRef"):
+                        rec["subjectRef"] = body.get("subjectRef")
+                    res = can_cross_share_with_ledger(ledger, body.get("comboId"), rec,
+                                                      ledger.now(body.get("now")), ledger.registry)
+                    return self._send(200, dict(res, ok=res["allowed"], serverTime=server_timestamp(ledger.now())))
                 if u.path == "/api/gate/mobile-sales":
                     res = guard_mobile_sales(body.get("payload") or {}, ledger.registry)
                     if res:
@@ -869,8 +1189,11 @@ def make_handler(ledger):
             except LedgerError as e:
                 return self._send(e.status, dict({"ok": False, "code": e.code, "message": e.message}, **e.extra))
             except StorageError as e:
-                return self._send(503, {"ok": False, "code": e.code,
-                                        "message": "동의 이력 저장 실패 — 접수/발송을 성공으로 처리하지 않습니다(fail-closed)"})
+                payload = {"ok": False, "code": e.code, "status": e.status,
+                           "message": "동의 이력 저장 실패 — 접수/발송을 성공으로 처리하지 않습니다(fail-closed)",
+                           "committed": False}
+                payload.update(e.extra or {})
+                return self._send(503, payload)
             except Exception as e:  # fail-closed: 예상 밖 오류도 성공 응답 금지
                 return self._send(500, {"ok": False, "code": "INTERNAL_ERROR_FAIL_CLOSED", "message": str(e)})
 
@@ -889,10 +1212,12 @@ def main(argv=None):
     ap.add_argument("--registry", default=str(DEFAULT_REGISTRY))
     args = ap.parse_args(argv)
     reg = load_registry(args.registry)
+    # 기본 서버는 서버 시각만 사용(allow_test_now/test_env 미지정 → False)
     ledger = ConsentLedger(Path(args.state_dir) / "consent_events.jsonl", reg)
     srv = make_server(ledger, port=args.port)
     print("CONSENT_EVENTS isolated test server on http://127.0.0.1:%d (state=%s)" % (srv.server_address[1], args.state_dir))
     print("※ 테스트/격리 환경 전용 — 운영 Apps Script·운영 Sheets·운영 DB에 연결하지 않습니다.")
+    print("※ 기록 시각은 서버 시각만 사용합니다(클라이언트 body.now/clientTimestamp 무시).")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
