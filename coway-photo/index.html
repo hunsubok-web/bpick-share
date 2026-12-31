@@ -266,6 +266,33 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .foot .foot-name { color: var(--bp-navy); }
 .bar { border-top-color: var(--bp-border); }
 
+/* ===== 2026-12-31: 27년 1-2월 제품별 카탈로그 16종 — 복헌수님 확정 승인 · Drive 링크 공개(뷰어) PDF · 공식몰 버튼 아래 접이식 목록 (기존 링크·카드·갤러리 무변경) ===== */
+.catalog16 { margin: 0 0 16px; background: #FFFFFF; border: 1px solid var(--bp-border, #E2E8F0); border-radius: var(--radius); }
+.catalog16 > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 14px; border-radius: var(--radius); cursor: pointer; list-style: none; }
+.catalog16 > summary::-webkit-details-marker { display: none; }
+.catalog16 > summary:focus-visible { outline: 2px solid var(--navy, #0B1B33); outline-offset: 2px; }
+.catalog16-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; text-align: left; }
+.catalog16-t strong { font-size: 15px; font-weight: 800; letter-spacing: -.1px; }
+.catalog16-t small { font-size: 12px; font-weight: 600; color: var(--sub); }
+.catalog16-chev { margin-left: auto; flex: 0 0 auto; padding-left: 8px; font-size: 14px; font-weight: 800; color: var(--navy, #0B1B33); transition: transform .15s ease; }
+.catalog16[open] .catalog16-chev { transform: rotate(180deg); }
+.catalog16[open] > summary { border-bottom: 1px solid var(--line-2); border-radius: var(--radius) var(--radius) 0 0; }
+.catalog16-body { padding: 12px 14px 14px; }
+.catalog16-note { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--sub); line-height: 1.5; }
+.catalog16-list { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.catalog16-item { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 12px; border: 1px solid var(--bp-border, #E2E8F0); border-radius: var(--radius-sm); background: #FFFFFF; color: var(--ink); text-decoration: none; font-size: 14.5px; font-weight: 700; letter-spacing: -.1px; line-height: 1.3; }
+.catalog16-item:hover, .catalog16-item:active { background: var(--navy-soft, #EEF2F8); }
+.catalog16-item:focus-visible { outline: 2px solid var(--navy, #0B1B33); outline-offset: 2px; }
+.catalog16-no { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 24px; padding: 0 5px; border-radius: 7px; background: var(--navy-soft, #EEF2F8); color: var(--navy, #0B1B33); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.catalog16-name { min-width: 0; overflow-wrap: anywhere; }
+.catalog16-ext { flex: 0 0 auto; margin-left: auto; padding-left: 6px; font-size: 11.5px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.catalog16-all { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 10px; border: 1px solid var(--bp-border, #E2E8F0); border-radius: var(--radius-sm); background: var(--navy-soft, #EEF2F8); color: var(--navy, #0B1B33); font-size: 14px; font-weight: 800; letter-spacing: -.1px; text-decoration: none; }
+.catalog16-all:hover, .catalog16-all:active { background: #E2E8F0; }
+.catalog16-all:focus-visible { outline: 2px solid var(--navy, #0B1B33); outline-offset: 2px; }
+@media (min-width: 768px) {
+  .catalog16-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+}
+
 </style>
 </head>
 
@@ -295,6 +322,36 @@ button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
       <span class="qbtn-ar" aria-hidden="true">→</span>
     </a>
   </nav>
+
+  <!-- 2026-12-31: 27년 1-2월 제품별 카탈로그 16종 (코웨이 공식 카탈로그 PDF · Drive 링크 공개 뷰어 · 복헌수님 확정 승인) -->
+  <details class="catalog16">
+    <summary>
+      <span class="catalog16-t"><strong>📄 27년 1-2월 제품별 카탈로그 (16종)</strong><small>제품별 공식 카탈로그 PDF · 눌러서 펼치기</small></span>
+      <span class="catalog16-chev" aria-hidden="true">▾</span>
+    </summary>
+    <div class="catalog16-body">
+      <p class="catalog16-note">제품별 카탈로그 PDF를 새 창에서 열어 확인할 수 있어요.</p>
+      <ul class="catalog16-list">
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/12N4D-JZ7Ug-0SemV46xuKCSLMCi1l3Yd/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 정수기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">01</span><span class="catalog16-name">정수기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1paTQn9jBFIO7hz21nZ6wsqa11wYxsmJP/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 공기청정기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">02</span><span class="catalog16-name">공기청정기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/19hNBScKQl33eB9umcxcIOhI-P7m5d97y/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 비데·연수기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">03</span><span class="catalog16-name">비데·연수기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/19djM2IVzh_43r6i28EeuN1xbpYcklLoT/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 비렉스 매트리스·프레임 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">04</span><span class="catalog16-name">비렉스 매트리스·프레임</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1CqzgBDTV1Oij_Z3Q-idXa0sZ7NTl-hGX/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 안마의자 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">05</span><span class="catalog16-name">안마의자</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1gSLh46P4sC9kdCqVEFwwsqLAXvV9mtKc/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 의료기기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">06</span><span class="catalog16-name">의료기기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1uZRCZGIBHGczEz5zhHuINCZYCO7zNmHC/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 의류청정기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">07</span><span class="catalog16-name">의류청정기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1poBpi4IG7jLHdxivi5IY9ZpBJn2eAcee/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 전기레인지 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">08</span><span class="catalog16-name">전기레인지</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/19y24-9MwskZ6oYTtgWf39ngWtGHu_KZt/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 웨어러블 로봇 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">09</span><span class="catalog16-name">웨어러블 로봇</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1PRRFmBPvNQtUcd7X9Asu3MhZ_CrN3gnH/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 벽걸이 에어컨 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">10</span><span class="catalog16-name">벽걸이 에어컨</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1YFJdCiQwI7Vfibm0GiDH0uv_CtqMpFFI/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 음식물처리기 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">11</span><span class="catalog16-name">음식물처리기</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1s_Qqg-LmFrLUCa9jd7-BOata-a3l2Oc2/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 제휴카드 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">12</span><span class="catalog16-name">제휴카드</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1LngN7DgG1ZE-NvEVpArTxzF-fjFDWZJ8/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 멤버십·판매제도 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">13</span><span class="catalog16-name">멤버십·판매제도</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1zwqF0DRmn9NbWQgk6auZfMADgYSN_06L/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 코라솔 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">14</span><span class="catalog16-name">코라솔</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1bNRVCB5PcWi-0sMbKYqQfGM6If7VWnLE/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 멤버스클럽 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">15</span><span class="catalog16-name">멤버스클럽</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+        <li><a class="catalog16-item" href="https://drive.google.com/file/d/1NDW0fUVMVtiMcnC0oWu324zjp-SVv1M4/view" target="_blank" rel="noopener noreferrer" aria-label="27년 1-2월 표지·목차·직영매장 카탈로그 PDF 보기 (새 창)"><span class="catalog16-no">16</span><span class="catalog16-name">표지·목차·직영매장</span><span class="catalog16-ext" aria-hidden="true">PDF ↗</span></a></li>
+      </ul>
+      <a class="catalog16-all" href="https://drive.google.com/drive/folders/1e5T8WckyKN5iNaRNWHSU_EoA8RlhaSeY" target="_blank" rel="noopener noreferrer" aria-label="카탈로그 16종 폴더 전체 보기 (새 창)">📁 폴더 전체 보기 (16종) <span aria-hidden="true">→</span></a>
+    </div>
+  </details>
 
   <!-- ===== 카테고리별 카드 11종(01_정수기~11_리퍼브, 전체 375장) + 제휴카드 안내 ===== -->
   <section class="cards" aria-label="카테고리별 프로모션">
