@@ -135,6 +135,13 @@ def unit_tests():
         and ch.count("data-channel-enabled=\"false\"") == 2 and "비활성(차단)" in ch)
     rec("T04c", "V1.2 보관기간·위탁/제3자/국외이전 기준 문구 반영",
         "상담 종료 후 90일" in ch and "30일" in ch and "최대 2년" in ch)
+    rec("T04f", "동의 본문 접기/펼치기: 항목별 details 4개 기본 접힘(open 없음)·summary '자세히 보기'·법정 전문 텍스트 유지(수집자·목적·항목·보유기간·거부권·교차 조합·철회·광고 안내)·개인정보처리방침 전문 보기 링크는 접힘 밖 항상 표시·내부 메모('초기값'·'미체크'·'검증'·'게이트') 0건",
+        ch.count('<details class="bp-consent-more"') == 4 and '<details class="bp-consent-more" open' not in ch
+        and ch.count('자세히 보기') == 4 and ch_i.count('<details class="bp-consent-more"') == 4
+        and all(x in ch for x in ["수집·이용자", "보유·이용기간: 상담 종료 후 90일", "동의를 거부할 수 있으며", "언제든 철회 가능", "비활성(차단)", "bp-cross-combos"])
+        and ch.count('개인정보처리방침 전문 보기') == 1 and ch.index('개인정보처리방침 전문 보기') > ch.index('</details>')
+        and all(w not in ch for w in ["초기값", "미체크", "검증", "게이트"]),
+        "details=%d" % ch.count('<details class="bp-consent-more"'))
 
     # --- 5. 선택 미동의 상태에서 접수 검증 통과 ---
     base_payload = {
@@ -541,6 +548,19 @@ def e2e_tests():
             dis = {s["id"]: s["disabled"] for s in states}
             rec("U04b", "광고 수신 동의·광고 채널 체크박스는 비활성(disabled), 마케팅 개인정보 동의는 선택 가능",
                 dis.get("fOptAdReceipt") is True and dis.get("fOptMarketing") is False, json.dumps(dis, ensure_ascii=False))
+            # 접기/펼치기: 기본 접힘 · summary 클릭은 체크박스에 영향 없음 · 체크박스/제목 클릭은 접힘 상태 유지
+            fold = page.evaluate("""() => { var ds=Array.from(document.querySelectorAll('[data-bp-consent-more]')); return {n:ds.length, open:ds.filter(function(d){return d.open;}).length, sums:Array.from(document.querySelectorAll('.bp-consent-more-sum')).map(function(s){return s.innerText.replace(/\\s+/g,' ').trim();}), bodyVis: ds.map(function(d){var b=d.querySelector('.bp-consent-more-body'); return b ? (b.checkVisibility ? b.checkVisibility() : null) : null;}), h: ds.map(function(d){return Math.round(d.getBoundingClientRect().height);})}; }""")
+            page.locator('.bp-consent-more-sum').first.click(); page.wait_for_timeout(150)
+            s1 = page.evaluate("""() => ({open: document.querySelector('[data-bp-consent-more]').open, checked: document.getElementById('fConsent').checked, box: (function(){var b=document.querySelector('[data-bp-consent-more] .bp-consent-more-body').getBoundingClientRect(); return {vis: b.height>0};})()})""")
+            page.locator('label[for="fConsent"]').click(); page.wait_for_timeout(120)
+            s2 = page.evaluate("""() => ({open: document.querySelector('[data-bp-consent-more]').open, checked: document.getElementById('fConsent').checked})""")
+            page.locator('label[for="fConsent"]').click(); page.wait_for_timeout(120)
+            page.locator('.bp-consent-more-sum').first.click(); page.wait_for_timeout(120)
+            rec("U04d", "동의 본문 접기/펼치기: 4개 details 기본 접힘(summary '자세히 보기')·summary 클릭 시 해당 본문만 펼침(필수 체크박스 미체크 유지)·제목 클릭 시 체크박스만 토글(details 열림 상태 유지)",
+                fold["n"] == 4 and fold["open"] == 0 and all("자세히 보기" in t for t in fold["sums"]) and all(v is False for v in fold["bodyVis"]) and all(h <= 40 for h in fold["h"])
+                and s1["open"] is True and s1["checked"] is False and s1["box"]["vis"] is True
+                and s2["open"] is True and s2["checked"] is True,
+                json.dumps({"fold": fold, "s1": s1, "s2": s2}, ensure_ascii=False)[:400])
             page.locator(".bp-consent").scroll_into_view_if_needed()
             shot(page, "consent_coway_initial_pc_1280x800.png")
             # 필수 미체크 제출 시도
@@ -798,7 +818,7 @@ def rev2_unit_tests():
     # --- R04 교차마케팅 UI 전 페이지(P1-6) ---
     html = {ctxn: js("BPickConsent.renderConsentHTML({context:'%s', base:'../../', pageId:'landing-%s'})" % (ctxn, ctxn.lower())) for ctxn in ("RENTAL", "TELECOM", "INTEGRATED")}
     counts = {k: v.count("data-bp-cross-combo=") for k, v in html.items()}
-    needed = ["대상 사업자", "이용·제공 목적", "제공 항목", "보유기간", "언제든 철회 가능", "선택·기본 미체크", "확인 전 차단"]
+    needed = ["대상 사업자", "이용·제공 목적", "제공 항목", "보유기간", "언제든 철회 가능", "선택 항목", "확인 전 차단"]
     rec("R04", "교차마케팅 선택 동의 UI: RENTAL·TELECOM 단독 상담과 통합 모두에 적용(조합 수 2/4/6) · 조합별 대상 사업자·목적·항목·보유기간 표시 · 철회 문구 · 초기 미체크(checked 0건)",
         counts == {"RENTAL": 2, "TELECOM": 4, "INTEGRATED": 6}
         and all(all(x in html[k] for x in needed) for k in html)
@@ -1249,7 +1269,7 @@ def rev2_e2e(browser, base, route_handler, shot, captured):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
     page = ctx.new_page(); page.route("**/*", route_handler)
     page.goto(base + "/landing/coway/index.html", wait_until="load"); page.wait_for_timeout(500)
-    ui = page.evaluate("""() => { var cs=document.querySelector('#fOptCrossShare'); var root=document.querySelector('[data-bpick-consent]'); return {has: !!cs, checked: cs?cs.checked:null, combos: document.querySelectorAll('[data-bp-cross-combo]').length, text: root?root.innerText:''}; }""")
+    ui = page.evaluate("""() => { var cs=document.querySelector('#fOptCrossShare'); var root=document.querySelector('[data-bpick-consent]'); var ds=Array.from(root.querySelectorAll('details')); ds.forEach(function(d){ d.open = true; }); var text=root.innerText; ds.forEach(function(d){ d.open = false; }); return {has: !!cs, checked: cs?cs.checked:null, combos: document.querySelectorAll('[data-bp-cross-combo]').length, text: text}; }""")
     ui_ok = (ui["has"] and ui["checked"] is False and ui["combos"] == 2
              and all(x in ui["text"] for x in ["대상 사업자", "이용·제공 목적", "제공 항목", "보유기간", "언제든 철회 가능"]))
     page.evaluate("(() => { var el=document.querySelector('[data-bp-consent-item=\"OPT_CROSS_SHARE\"]'); window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: 'instant'}); })()"); page.wait_for_timeout(400)

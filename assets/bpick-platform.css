@@ -262,6 +262,29 @@ body:has(.kakao-bar) .bp-footer-main { padding-bottom: 108px; }
 .bp-cross-withdraw { padding: 7px 9px; border-radius: 9px; background: #EFF6FF; border: 1px solid #DBEAFE; color: #1E3A8A; }
 .bp-cross-withdraw strong { font-weight: 800; }
 .bp-consent-meta { margin: 9px 0 0; font-size: 11.5px; font-weight: 600; color: #64748B; line-height: 1.55; }
+/* --- 긴 동의 본문 접기/펼치기 (details/summary, 기본 접힘) --- */
+.bp-consent-more { margin: 5px 0 0; }
+.bp-consent-more-sum {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 9px; border: 1px solid #DBEAFE; border-radius: 8px; background: #F8FAFC;
+  cursor: pointer; list-style: none; font-size: 12px; font-weight: 700; color: #1D4ED8; line-height: 1.3;
+  -webkit-tap-highlight-color: transparent;
+}
+.bp-consent-more-sum::-webkit-details-marker { display: none; }
+.bp-consent-more-sum::marker { content: ""; }
+.bp-consent-more-sum:hover { background: #EFF6FF; }
+.bp-consent-more-sum:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+.bp-consent-more-caret {
+  display: inline-block; width: 0; height: 0; margin-top: 1px;
+  border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5.5px solid currentColor;
+  transition: transform 0.18s ease; transform-origin: center;
+}
+.bp-consent-more-close { display: none; }
+.bp-consent-more[open] > .bp-consent-more-sum { background: #EFF6FF; }
+.bp-consent-more[open] > .bp-consent-more-sum .bp-consent-more-open { display: none; }
+.bp-consent-more[open] > .bp-consent-more-sum .bp-consent-more-close { display: inline; }
+.bp-consent-more[open] > .bp-consent-more-sum .bp-consent-more-caret { transform: rotate(180deg); }
+.bp-consent-more-body { margin-top: 2px; }
 .field.has-error .bp-consent-item-required { border-color: #DC2626; background: #FEF2F2; }
 
 /* =========================== 정책 화면 =========================== */
