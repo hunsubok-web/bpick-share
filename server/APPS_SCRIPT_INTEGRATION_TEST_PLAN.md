@@ -1,4 +1,4 @@
-# CONSENT_EVENTS Apps Script 격리 통합 테스트 계획 (V1.2 rev3)
+# CONSENT_EVENTS Apps Script 격리 통합 테스트 계획 (V1.2 final)
 
 > **테스트/격리 전용.** 이 문서는 운영 Apps Script · 운영 Google Sheets · 운영 DB에 붙이기 **전에**
 > 별도로 만든 격리 테스트 시트에서 `server/apps_script/ConsentEvents.gs` 후보 코드를 검증하기 위한 계획입니다.
@@ -24,7 +24,7 @@
 | 스프레드시트 | **테스트 전용 별도 파일** (예: `[TEST-ONLY] BPICK CONSENT_EVENTS 격리검증`). 운영 시트·운영 Drive와 분리 |
 | 공유 범위 | 소유자 1명 단독 (`permissionCount=1`). 다른 계정 공유·링크 공개 금지 |
 | 시트 이름 | `CONSENT_EVENTS` (없으면 코드가 자동 생성하지 않고 `SHEET_NOT_FOUND` 로 실패) |
-| 헤더 1행 | `CE_COLUMNS` 30열 그대로: `ledgerSeq, eventId, intakeId, subjectRef, businessId, recipientId, pageId, purposeCode, legalBasisCode, documentType, documentVersion, displayedTextHash, documentTextSha256, decision, channel, method, evidenceRef, actorRole, priorEventId, retentionClass, approvalStatus, idempotencyKey, intakePayloadHash, clientTimestampUtc, clientTimestampKst, serverTimestampUtc, serverTimestampKst, recordedAt, prevHash, recordHash` |
+| 헤더 1행 | `CE_COLUMNS` 32열 그대로: `ledgerSeq, eventId, intakeId, subjectRef, businessId, recipientId, pageId, purposeCode, legalBasisCode, documentType, documentVersion, displayedTextHash, documentTextSha256, decision, channel, method, evidenceRef, actorRole, priorEventId, retentionClass, approvalStatus, idempotencyKey, intakePayloadHash, scopeProducts, scopeChannels, clientTimestampUtc, clientTimestampKst, serverTimestampUtc, serverTimestampKst, recordedAt, prevHash, recordHash` |
 | 리본/시트 보호 | 헤더 행·열 삽입 금지(수동 편집 금지). 테스트 종료 후 데이터 행 전체 삭제 후 폐기 |
 | Apps Script 프로젝트 | **테스트 전용 프로젝트**에만 `ConsentEvents.gs` 붙여넣기. 운영 배포·운영 트리거 등록 금지 |
 
@@ -70,11 +70,19 @@
 | T-03 | 중복 접수 | 같은 `idempotencyKey`+같은 내용 재전송 / 같은 키+다른 내용 | 같은 내용 → `ok:true, dedupe:true`, append 0건. 다른 내용 → `IDEMPOTENCY_CONFLICT`(409 상당) |
 | T-04 | **LockService 동시성(트리거/동시 실행)** | 같은 `idempotencyKey` 로 **두 실행을 동시에** 호출한다: (a) 브라우저 탭 2개에서 동시 `intake` 호출, (b) 테스트 전용 Apps Script 트리거(시간 기반 또는 테스트 함수)로 거의 동시에 두 번 실행, (c) 편집기 두 창에서 동시 실행. `ceWithLock_` 의 `LockService.getScriptLock().waitLock(30000)` 대기 시간 안에 두 번째 실행이 들어오도록 타임스탬프를 맞춘다 | 한 실행만 실제 저장(`dedupe:false`), 나머지는 `dedupe:true` 또는 `LOCK_TIMEOUT`(503 상당) 후 재시도 시 `dedupe:true`. 원장은 정확히 1세트(4행), `ledgerSeq` 연속·해시 체인 정상. 중복 행 0건. 트리거는 **테스트 프로젝트에만** 등록하고 테스트 후 해제 |
 | T-05 | **부분 저장 실패 롤백** | 테스트 모드에서 `ceTestFailWriteAtForIsolatedTest_(3)` 설정 후 4건 배치 `intake` 호출 → 이어서 같은 키로 재시도 | 실패 시 `ok:false, code:'STORAGE_WRITE_FAILED', status:'FAILED_ROLLED_BACK', idempotencyState:'ROLLED_BACK', retryable:true`. 이번 트랜잭션에서 쓴 2행은 `ceRollbackRows_` 로 제거되어 시트 행 수 0, 해시 헤드 원복. 같은 키 재시도는 정상 접수(4행) |
+| T-05b | **롤백 실패 잠금(최종 보완 3)** | `ceTestFailWriteAtForIsolatedTest_(2)` + `ceTestFailRollbackForIsolatedTest_(true)` 설정 후 `intake` 호출 → 같은 키 재시도 · `gateAd`/`gateMarketingMessage`/`gateCrossShare` 에 같은 `idempotencyKey` 포함 호출 | 첫 응답 `ok:false, code:'STORAGE_WRITE_FAILED', status:'ROLLBACK_FAILED', idempotencyState:'MANUAL_REVIEW_LOCKED', retryable:false, manualReviewRequired:true, adminAlert:true, warning` · 재시도 및 게이트는 즉시 `MANUAL_REVIEW_LOCKED`(허용 없음·관리자 수동 점검 경고). 잠금은 `ScriptProperties.CONSENT_MANUAL_REVIEW_LOCKED_KEYS` 에 영속 저장 |
 | T-06 | **기록 시각 조작** | `intake`/`consentEvent`/`withdraw` 요청 본문에 `now:'1999-01-01T00:00:00Z'`, `serverTimestamp:{...}`, `clientTimestamp:1999...`, `body.now:'2099-...'` 를 넣어 호출. `gateAd` 에 `now` 를 23:30 KST 또는 14:00 KST 로 넣어 호출 | `serverTimestampUtc/Kst`, `recordedAt` 은 **서버 시각(`new Date()`)만** 기록. `clientTimestamp*` 는 참고용 컬럼에만 저장. 조용시간·2년 만료 판정은 서버 시각 기준 그대로. `ceTestSetNowForIsolatedTest_` 는 `CONSENT_EVENTS_TEST_MODE=true` 가 아니면 `TEST_MODE_REQUIRED` 로 거부 |
 | T-07 | **철회 후 발송 시도** | 접수(동의 GRANTED) → `action:'withdraw'` 로 광고 수신/마케팅/교차 동의 철회 → 클라이언트가 여전히 `decision:'GRANTED'`, `marketingOptIn:true`, 자가 증빙으로 `gateAd`/`gateMarketingMessage`/`gateCrossShare` 호출 | `gateAd` → `allowed:false, code:'WITHDRAWN'`, `gateMarketingMessage` → `AD_RECEIPT_WITHDRAWN`/`MARKETING_WITHDRAWN`, `gateCrossShare` → `WITHDRAWN`, `source:'SERVER_LEDGER'`. 원장 최신 상태는 WITHDRAWN |
 | T-08 | 원장 기반 최신 상태 | (a) 원장에 이력 없는 `subjectRef` + 클라 `GRANTED` (b) 원장에 `DENIED` 이력 + 클라 `GRANTED` (c) 2년 경과 동의 + 클라 `grantedAt` 최신 주장 | (a) `LEDGER_CONSENT_MISSING`/`MARKETING_CONSENT_MISSING`/`NO_CROSS_SHARE_CONSENT`, (b) `NO_CONSENT`, (c) `CONSENT_EXPIRED` — 모두 `allowed:false` |
 | T-09 | 교차마케팅 6조합 | `gateCrossShare` 로 `RENTAL>TELECOM`, `TELECOM>RENTAL`, `TELECOM>MOBILE`, `MOBILE>TELECOM`, `RENTAL>MOBILE`, `MOBILE>RENTAL` 호출(기본 설정/permissive) | 전 조합 기본 차단. 휴대폰 대상 `TELECOM>MOBILE`·`RENTAL>MOBILE` → `TARGET_PRODUCT_BLOCKED`, 휴대폰 출처 `MOBILE>TELECOM`·`MOBILE>RENTAL` → `SOURCE_PRODUCT_BLOCKED`(판매·접수 재개 승인 전까지 유지) |
 | T-10 | append-only·감사 | 시트 직접 수정 시도 대신 코드 경로 확인: 수정·삭제 액션 없음, 롤백용 `deleteRows` 는 `ceRollbackRows_` 1곳만 | 공개 액션 목록에 update/delete 없음. 해시 체인 재검증(`ledgerSeq`·`prevHash`·`recordHash`) 통과 |
+
+### 최종 보완 3건 추가 확인 (V1.2 final)
+
+- **원장 기준 범위 검증**: 원장 동의 이벤트에 기록된 `scopeProducts`·`scopeChannels`·`businessId`/`recipientId`를 정본으로 하여, 요청 상품·채널·사업자가 범위를 벗어나거나 원장에 해당 범위가 없으면 `PRODUCT_SCOPE_MISMATCH` · `CHANNEL_SCOPE_MISMATCH` · `BUSINESS_SCOPE_MISMATCH` 로 차단한다.
+- **통합 광고 발송 2년 만료**: `ceCanSendMarketingMessage_`/`ceCanSendMarketingMessageLedger_` 에서 마케팅 동의·광고 수신동의의 원장 서버 기록 시각 기준 2년 경과 시 `CONSENT_EXPIRED` 차단.
+- **롤백 실패 잠금**: T-05b 참조.
+- 최종 통합 테스트(T-01~T-10 + Playwright E2E + 최종 UI)는 `server/tests/run_t01_t10_integration_tests.py` 로 재실행한다.
 
 ### HTTP 상태 매핑 주의
 

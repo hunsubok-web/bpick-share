@@ -1243,6 +1243,40 @@ def rev2_e2e(browser, base, route_handler, shot, captured):
     ctx.close()
 
 
+def final_revision_tests():
+    """V1.2 최종 안정화 3건(원장 스코프 검증·통합 광고발송 2년 만료·롤백 실패 잠금) + 동의 원문 해시 단일 소스 확인."""
+    py = (REPO / "server" / "consent_events_server.py").read_text(encoding="utf-8")
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    js = (REPO / "assets" / "bpick-consent.js").read_text(encoding="utf-8")
+    reg_json = json.loads((REPO / "server" / "consent_registry.json").read_text(encoding="utf-8"))
+    docs = reg_json["documentIndex"]
+    c1 = all(x in py and x in gs for x in ("PRODUCT_SCOPE_MISMATCH", "CHANNEL_SCOPE_MISMATCH", "BUSINESS_SCOPE_MISMATCH"))
+    c1b = all(x in gs for x in ("scopeProducts", "scopeChannels", "ceScopeGateResult_", "ceCrossScopeGate_")) and all(
+        x in py for x in ("_scope_gate_result", "_cross_scope_gate", "_ledger_business_scope_ok", "scopeProducts", "scopeChannels"))
+    rec("R20a", "최종 보완 1(원장 기준 상품·채널·사업자 범위 검증) 동일 반영: Python 서버·ConsentEvents.gs 모두 PRODUCT_SCOPE_MISMATCH·CHANNEL_SCOPE_MISMATCH·BUSINESS_SCOPE_MISMATCH 및 원장 스코프(scopeProducts·scopeChannels) 정본 검증 구현",
+        c1 and c1b, "codes=%s scope=%s" % (c1, c1b))
+    c2 = ("CONSENT_EXPIRED" in py and "광고 수신 동의 최대 2년 만료" in gs and "마케팅 동의 최대 2년 만료" in gs
+          and "var mkG = new Date(mk.grantedAt" in gs and "var adG = new Date(ad.grantedAt" in gs
+          and "if (mk.withdrawnAt)" in js)  # JS canSendMarketingMessage 만료 검사기는 기존 유지
+    rec("R20b", "최종 보완 2(통합 광고 발송 2년 만료): Python can_send_marketing_message·ConsentEvents.gs ceCanSendMarketingMessage_ 모두 마케팅 동의·광고 수신동의 grantedAt 기준 2년 경과 CONSENT_EXPIRED 검사(클라이언트 JS 동일 유지)",
+        c2, "py=%s gs_mk=%s gs_ad=%s" % ("CONSENT_EXPIRED" in py, "var mkG = new Date(mk.grantedAt" in gs, "var adG = new Date(ad.grantedAt" in gs))
+    c3 = all(x in py and x in gs for x in ("MANUAL_REVIEW_LOCKED", "retryable", "manualReviewRequired")) and "ceLockManualReview_" in gs and "lock_manual_review" in py and "is_manual_review_locked" in py
+    rec("R20c", "최종 보완 3(롤백 실패 fail-closed 잠금): Python·ConsentEvents.gs 모두 ROLLBACK_FAILED 시 idempotencyKey MANUAL_REVIEW_LOCKED 영속 잠금·retryable=false·manualReviewRequired=true·재시도/후속 광고·교차공유 판정 즉시 차단",
+        c3, "py_lock=%s gs_lock=%s" % ("lock_manual_review" in py, "ceLockManualReview_" in gs))
+    # 동의 원문 canonical text 해시 단일 소스(클라이언트 이력 해시 = 서버 레지스트리 해시)
+    ctx = quickjs.Context()
+    for name in ("bpick-config.js", "bpick-footer.js", "bpick-consent.js"):
+        ctx.eval((REPO / "assets" / name).read_text(encoding="utf-8"))
+    bad = []
+    for dt, d in docs.items():
+        got = ctx.eval("BPickConsent._util.fnv1a(BPickConsent._util.canonicalText(%s))" % json.dumps(dt))
+        if got != d["fnv1a"]:
+            bad.append(dt)
+    rec("R20d", "동의 이력 원문 해시 단일 소스: 클라이언트 makeEvent 표시 해시(canonicalText FNV-1a) = 서버 consent_registry documentIndex.fnv1a(4종) — 실제 상담 신청 payload 가 서버 원장 검증(HASH_MISMATCH 0)을 통과",
+        not bad and "canonicalText" in js and "_util" in js, str(bad))
+
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "all"
     if mode in ("all", "unit"):
@@ -1250,6 +1284,7 @@ def main():
         static_tests(C)
         rev2_unit_tests()
         rev2_static_tests()
+        final_revision_tests()
     shot_log = []
     if mode in ("all", "e2e"):
         shot_log = e2e_tests()

@@ -382,9 +382,33 @@
     return item ? (item.textContent || '').replace(/\s+/g, ' ').trim() : '';
   }
 
+  /* 동의 원문 canonical text — server/consent_registry.json(documentIndex.canonicalText) 과 같은 단일 규칙.
+     실제 화면 itemText(렌더된 문구)와 서버 원문 해시 대조가 어긋나지 나지 않도록, 이력에는 canonical text 해시를 기록한다. */
+  function canonicalText(documentType) {
+    var K = C.CONSENT, cs = K.optional.crossShare;
+    function doc(title, parts) { return [title].concat(parts).join(' | '); }
+    if (documentType === K.required.documentType) {
+      return doc(K.required.title, ['목적: ' + K.required.purpose, '항목: ' + K.required.items, '보유·이용기간: ' + K.required.retention]);
+    }
+    if (documentType === K.optional.marketingPrivacy.documentType) {
+      return doc(K.optional.marketingPrivacy.title, [K.optional.marketingPrivacy.text, '보유·이용기간: ' + K.optional.marketingPrivacy.retention]);
+    }
+    if (documentType === K.optional.adReceipt.documentType) {
+      return doc(K.optional.adReceipt.title, [K.optional.adReceipt.text]);
+    }
+    if (documentType === cs.documentType) {
+      var parts = [cs.text, '철회: ' + cs.withdraw.method + ' ' + cs.withdraw.effect];
+      (cs.combinations || []).forEach(function (c) {
+        parts.push(c.id + ': 대상 ' + c.toBusinessName + ' / 목적 ' + c.purpose + ' / 항목 ' + (c.items || []).join(', ') + ' / 보유기간 ' + c.retention);
+      });
+      return doc(cs.title, parts);
+    }
+    return '';
+  }
+
   function makeEvent(form, code, documentType, purposeCode, decision, recipientId, state, pageId) {
     var now = new Date();
-    var textHash = fnv1a(itemText(form, code));
+    var textHash = fnv1a(canonicalText(documentType));
     var ev = {
       eventId: 'evt_' + now.getTime().toString(36) + '_' + fnv1a(code + decision + now.getTime()).slice(0, 6),
       intakeId: null,
@@ -432,7 +456,7 @@
       grantedAt: csGranted ? nowIso : null,
       consentVersion: C.CONSENT.version,
       evidenceRef: pageId || 'web',
-      documentTextHash: fnv1a(itemText(form, 'OPT_CROSS_SHARE') || 'OPT_CROSS_SHARE'),
+      documentTextHash: fnv1a(canonicalText(cs.documentType)) ,
       pageId: pageId
     };
     var crossMatrix = getCrossShareStatuses(crossState, now, null);
@@ -760,6 +784,6 @@
     canSendMarketingMessage: canSendMarketingMessage,
     validatePayload: validatePayload,
     /* 시간 도우미 (테스트·설명용) */
-    _util: { fnv1a: fnv1a, kstIso: kstIso, addDays: addDays, addYearsKST: addYearsKST, kstHour: kstHour, itemText: itemText }
+    _util: { fnv1a: fnv1a, canonicalText: canonicalText, kstIso: kstIso, addDays: addDays, addYearsKST: addYearsKST, kstHour: kstHour, itemText: itemText }
   };
 });

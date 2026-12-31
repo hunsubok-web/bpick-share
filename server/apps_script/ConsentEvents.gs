@@ -26,6 +26,9 @@
  *   - 교차마케팅 조합 6방향: RENTAL>TELECOM · TELECOM>RENTAL · TELECOM>MOBILE · MOBILE>TELECOM ·
  *     RENTAL>MOBILE · MOBILE>RENTAL (전 조합 approved:false 기본 차단, 휴대폰 상품은 공개·접수·영업 차단).
  *   - 보유기간: 상담 종료 후 90일 / 무응답 30일 종결 / 마케팅 최대 2년 / 철회 즉시 파기·14일 통지.
+ *   - V1.2 final 최종 보완 3건: ① 원장 스코프(상품 scopeProducts·채널 scopeChannels·사업자) 정본 검증
+ *     (PRODUCT/CHANNEL/BUSINESS_SCOPE_MISMATCH, CE_COLUMNS 32열) ② 통합 광고 발송 2년 만료(CONSENT_EXPIRED)
+ *     ③ 저장 실패 + 롤백 실패 시 idempotencyKey MANUAL_REVIEW_LOCKED 영속 잠금(재시도·후속 판정 즉시 차단, retryable=false).
  * ============================================================================================
  */
 
@@ -34,7 +37,7 @@ var CE_COLUMNS = [
   'ledgerSeq', 'eventId', 'intakeId', 'subjectRef', 'businessId', 'recipientId', 'pageId',
   'purposeCode', 'legalBasisCode', 'documentType', 'documentVersion', 'displayedTextHash',
   'documentTextSha256', 'decision', 'channel', 'method', 'evidenceRef', 'actorRole', 'priorEventId',
-  'retentionClass', 'approvalStatus', 'idempotencyKey', 'intakePayloadHash',
+  'retentionClass', 'approvalStatus', 'idempotencyKey', 'intakePayloadHash', 'scopeProducts', 'scopeChannels',
   'clientTimestampUtc', 'clientTimestampKst', 'serverTimestampUtc', 'serverTimestampKst', 'recordedAt',
   'prevHash', 'recordHash'
 ];
@@ -43,6 +46,9 @@ var CE_KST_OFFSET_MS = 9 * 3600 * 1000;
 /* 격리 테스트 전용 상태 — 운영 경로에서는 절대 사용되지 않는다. */
 var CE_TEST_NOW_OVERRIDE_ = null;
 var CE_TEST_FAIL_WRITE_AT_ = null;
+var CE_TEST_FAIL_ROLLBACK_ = false;
+var CE_MANUAL_REVIEW_STORE_KEY_ = 'CONSENT_MANUAL_REVIEW_LOCKED_KEYS';
+var CE_MANUAL_REVIEW_WARNING_ = '관리자 수동 점검 필요: 원장 저장 실패 후 롤백까지 실패하여 해당 idempotencyKey 가 MANUAL_REVIEW_LOCKED 상태로 잠겼습니다. 자동 재시도·후속 광고/교차공유 판정은 차단됩니다.';
 var CE_RULES = {
   consentVersion: 'V1.2',
   approvalStatus: 'DRAFT_TEST_ONLY',
@@ -78,6 +84,14 @@ var CE_CONFIG_BLOCK_CODES_ = ['ADS_DISABLED', 'PRODUCT_NOT_ALLOWED', 'BUSINESS_P
   'EXISTING_CUSTOMER_UNVERIFIED', 'UNKNOWN_COMBINATION', 'TARGET_PRODUCT_BLOCKED', 'INVALID_COMBINATION',
   'SOURCE_PRODUCT_BLOCKED', 'CROSS_SHARE_DISABLED', 'CROSS_PRODUCT_DISABLED', 'COMBINATION_NOT_APPROVED',
   'VERSION_NOT_APPROVED'];
+/* 동의 상태·철회·만료·증빙 코드(설정 차단 다음 우선순위) — 최종 보완 1 */
+var CE_CONSENT_STATE_CODES_ = ['NO_CONSENT', 'WITHDRAWN', 'NO_CROSS_SHARE_CONSENT', 'MARKETING_CONSENT_MISSING',
+  'MARKETING_WITHDRAWN', 'AD_RECEIPT_CONSENT_MISSING', 'AD_RECEIPT_WITHDRAWN', 'NO_GRANT_TIME', 'INVALID_TIME',
+  'CONSENT_EXPIRED', 'RECONFIRM_DUE', 'QUIET_HOURS', 'REQUIRED_CONSENT_EVIDENCE_MISSING', 'INTAKE_ID_MISSING',
+  'EVIDENCE_REF_MISSING', 'CONSENT_TEXT_HASH_MISSING', 'CONSENT_VERSION_MISSING', 'STALE_VERSION',
+  'CROSS_SHARE_CONSENT_REQUIRED'];
+var CE_PRODUCT_SCOPE_CODES_ = ['PRODUCT_CONSENT_LIST_MISSING', 'PRODUCT_NOT_CONSENTED'];
+var CE_CHANNEL_SCOPE_CODES_ = ['CHANNEL_CONSENT_LIST_MISSING', 'CHANNEL_NOT_CONSENTED'];
 
 /* ------------------------------ 유틸 ------------------------------ */
 function ceProps_() { return PropertiesService.getScriptProperties(); }
@@ -96,6 +110,80 @@ function ceDocs_() {
 }
 function ceErr_(code, message, status) { var e = new Error(message); e.code = code; e.status = status || 422; return e; }
 function ceGate_(code, reason) { return { allowed: false, code: code, reason: reason }; }
+function ceScopeJson_(v) { return (v instanceof Array) ? JSON.stringify(v) : ''; }
+function ceScopeList_(v) {
+  if (v instanceof Array) return v.slice();
+  if (typeof v === 'string' && v) { try { var a = JSON.parse(v); return (a instanceof Array) ? a : null; } catch (e) { return null; } }
+  return null;
+}
+function ceLedgerBusinessScopeOk_(request, states) {
+  // 요청 businessId/senderBusinessId 가 원장 동의 사업자 범위(정본)와 일치하는지 검증한다.
+  var rq = request || {};
+  var rb = rq.businessId, rs = rq.senderBusinessId;
+  var ids = []; (states || []).forEach(function (s) { if (s) ids.push(s.businessId); });
+  if (!rb || !ids.length) return false;
+  for (var i = 0; i < ids.length; i++) {
+    if (!ids[i] || rb !== ids[i]) return false;
+    if (rs !== undefined && rs !== null && rs !== '' && rs !== ids[i]) return false;
+  }
+  return true;
+}
+function ceScopeGateResult_(res, request, states, checkChannel) {
+  // 원장 기반 게이트 결과에 원장 동의 범위(사업자·상품·채널) 검증을 적용한다(최종 보완 1).
+  var code = res.code;
+  if (res.allowed !== true && CE_CONSENT_STATE_CODES_.indexOf(code) >= 0) return null;
+  if (!ceLedgerBusinessScopeOk_(request, states)) return ceGate_('BUSINESS_SCOPE_MISMATCH', '요청 사업자가 원장 동의 사업자 범위와 불일치(또는 원장 사업자 범위 없음)');
+  if (res.allowed === true || CE_CONFIG_BLOCK_CODES_.indexOf(code) >= 0) return null;
+  if (CE_PRODUCT_SCOPE_CODES_.indexOf(code) >= 0) return ceGate_('PRODUCT_SCOPE_MISMATCH', '요청 상품이 원장 동의 상품 범위를 벗어났거나 원장에 상품 범위가 없음');
+  if (checkChannel !== false && CE_CHANNEL_SCOPE_CODES_.indexOf(code) >= 0) return ceGate_('CHANNEL_SCOPE_MISMATCH', '요청 채널이 원장 동의 채널 범위를 벗어났거나 원장에 채널 범위가 없음');
+  return null;
+}
+function ceCrossScopeGate_(res, request, state, comboId) {
+  // 교차마케팅 원장 게이트에 사업자(송신·수령)·상품 범위 검증을 적용한다.
+  var code = res.code;
+  if (res.allowed !== true && (CE_CONFIG_BLOCK_CODES_.indexOf(code) >= 0 || CE_CONSENT_STATE_CODES_.indexOf(code) >= 0)) return null;
+  if (!state.businessId || request.businessId !== state.businessId) return ceGate_('BUSINESS_SCOPE_MISMATCH', '요청 사업자가 원장 교차마케팅 동의 사업자 범위와 불일치(또는 원장 사업자 범위 없음)');
+  var combo = ceFindCombo_(comboId);
+  var sr = state.recipientId || '', rr = request.recipientId;
+  if (combo && combo.transferType === 'THIRD_PARTY_PROVISION') {
+    if (!sr || sr !== combo.toBusinessId || rr !== sr) return ceGate_('BUSINESS_SCOPE_MISMATCH', '수령 사업자가 원장 동의 범위(수령 사업자)와 불일치');
+  } else if (sr && rr !== undefined && rr !== null && rr !== '' && rr !== sr) {
+    return ceGate_('BUSINESS_SCOPE_MISMATCH', '수령 사업자가 원장 동의 범위(수령 사업자)와 불일치');
+  }
+  if (state.products instanceof Array) {
+    if (!state.products.length) return ceGate_('PRODUCT_SCOPE_MISMATCH', '원장에 교차마케팅 동의 상품 범위가 없음');
+    if (request.product && state.products.indexOf(request.product) < 0) return ceGate_('PRODUCT_SCOPE_MISMATCH', '요청 상품이 원장 동의 상품 범위를 벗어남');
+  }
+  return null;
+}
+/* ---------- MANUAL_REVIEW_LOCKED (저장 실패 + 롤백 실패 시 fail-closed 영속 잠금) ---------- */
+function ceManualReviewLocks_() {
+  try {
+    var raw = ceProps_().getProperty(CE_MANUAL_REVIEW_STORE_KEY_);
+    var m = raw ? JSON.parse(raw) : {};
+    return (m && typeof m === 'object') ? m : { '__CORRUPTED__': { status: 'MANUAL_REVIEW_LOCKED', reason: 'LOCK_STORE_CORRUPTED' } };
+  } catch (e) {
+    return { '__CORRUPTED__': { status: 'MANUAL_REVIEW_LOCKED', reason: 'LOCK_STORE_CORRUPTED' } };
+  }
+}
+function ceIsManualReviewLocked_(key) {
+  var m = ceManualReviewLocks_();
+  return (!!key && !!m[key]) || !!m['__CORRUPTED__'];
+}
+function ceLockManualReview_(key, reason) {
+  var m = ceManualReviewLocks_();
+  var entry = { idempotencyKey: key, status: 'MANUAL_REVIEW_LOCKED', retryable: false, manualReviewRequired: true,
+    adminAlert: true, reason: reason || '', lockedAt: ceKstIso_(ceServerNow_()), warning: CE_MANUAL_REVIEW_WARNING_ };
+  m[key] = entry;
+  ceProps_().setProperty(CE_MANUAL_REVIEW_STORE_KEY_, JSON.stringify(m));
+  return entry;
+}
+function ceManualReviewGate_(key) {
+  return { allowed: false, code: 'MANUAL_REVIEW_LOCKED',
+    reason: '원장 저장 실패·롤백 실패로 잠긴 키(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단',
+    source: 'SERVER_LEDGER', manualReviewRequired: true, retryable: false, warning: CE_MANUAL_REVIEW_WARNING_,
+    adminAlert: true, idempotencyKey: key };
+}
 function cePad_(n) { return (n < 10 ? '0' : '') + n; }
 function ceKstIso_(d) {
   var k = new Date(d.getTime() + CE_KST_OFFSET_MS);
@@ -153,6 +241,12 @@ function ceTestFailWriteAtForIsolatedTest_(k) {
   if (!ceTestEnv_()) throw ceErr_('TEST_MODE_REQUIRED', '격리 테스트 환경에서만 실패 주입이 허용됩니다', 403);
   CE_TEST_FAIL_WRITE_AT_ = k || null;
   return CE_TEST_FAIL_WRITE_AT_;
+}
+/** 격리 테스트 전용 롤백 실패 주입(저장 실패 후 롤백마저 실패하는 상황) — 테스트 모드에서만 허용. */
+function ceTestFailRollbackForIsolatedTest_(flag) {
+  if (!ceTestEnv_()) throw ceErr_('TEST_MODE_REQUIRED', '격리 테스트 환경에서만 실패 주입이 허용됩니다', 403);
+  CE_TEST_FAIL_ROLLBACK_ = flag !== false;
+  return CE_TEST_FAIL_ROLLBACK_;
 }
 
 /* ------------------------------ 원자적 잠금 ------------------------------ */
@@ -215,6 +309,7 @@ function ceAppendRecords_(rows) {
 }
 function ceRollbackRows_(sh, startRow, written, expectedHeadHash) {
   // 이번 실패 트랜잭션에서만 append 된 행(커밋된 원장 레코드 아님)을 제거해 부분 저장을 되돌린다.
+  if (CE_TEST_FAIL_ROLLBACK_) { CE_TEST_FAIL_ROLLBACK_ = false; return false; } // 격리 테스트 전용 롤백 실패 주입
   try {
     if (written > 0) sh.deleteRows(startRow, written);
     var last = sh.getLastRow();
@@ -285,6 +380,7 @@ function ceBuildRow_(ev, doc, meta) {
     actorRole: ev.actorRole || 'DATA_SUBJECT', priorEventId: ev.priorEventId || '',
     retentionClass: ev.retentionClass || (['PRIVACY_CONSENT_MARKETING', 'PRIVACY_CONSENT_AD_RECEIPT', 'PRIVACY_CONSENT_CROSS_SHARE'].indexOf(ev.documentType) >= 0 ? 'MARKETING_MAX_2Y' : 'CONSULT_END_PLUS_90D'),
     approvalStatus: CE_RULES.approvalStatus, idempotencyKey: meta.idempotencyKey || '', intakePayloadHash: meta.payloadHash || '',
+    scopeProducts: ceScopeJson_(ev.products), scopeChannels: ceScopeJson_(ev.channels),
     clientTimestampUtc: (ev.clientTimestamp && ev.clientTimestamp.utc) || '', clientTimestampKst: (ev.clientTimestamp && ev.clientTimestamp.kst) || '',
     serverTimestampUtc: ceUtcIso_(now), serverTimestampKst: ceKstIso_(now), recordedAt: ceKstIso_(now)
   };
@@ -316,6 +412,12 @@ function doPost(e) {
     };
     if (err.rollbackStatus) { out.rolledBack = err.rolledBack === true; out.failedAt = err.failedAt; out.batchSize = err.batchSize; }
     if (err.idempotencyState) { out.idempotencyState = err.idempotencyState; out.retryable = err.retryable === true; }
+    if (err.manualReviewRequired) { out.manualReviewRequired = true; }
+    if (err.adminAlert) { out.adminAlert = true; }
+    if (err.warning) { out.warning = err.warning; }
+    if (err.locked) { out.locked = true; }
+    if (err.lockedAt) { out.lockedAt = err.lockedAt; }
+    if (err.statusOverride) { out.status = err.statusOverride; }
     return ceJson_(out);
   }
 }
@@ -352,6 +454,14 @@ function ceIntake_(p) {
   // ceWithLock_ 잠금 보유 상태에서 호출된다: 중복 검사 → 검증 → 저장이 같은 잠금 범위.
   var idem = p.idempotencyKey || p.requestId;
   if (!idem) throw ceErr_('IDEMPOTENCY_KEY_REQUIRED', 'idempotencyKey(또는 requestId) 필요', 400);
+  if (ceIsManualReviewLocked_(idem)) {
+    // 잠긴 키(저장 실패 + 롤백 실패)는 자동 재시도 없이 즉시 차단 + 관리자 수동 점검 경고.
+    var le = ceErr_('MANUAL_REVIEW_LOCKED', '원장 저장 실패·롤백 실패로 잠긴 idempotencyKey 입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.', 503);
+    le.idempotencyState = 'MANUAL_REVIEW_LOCKED'; le.retryable = false; le.manualReviewRequired = true;
+    le.adminAlert = true; le.locked = true; le.warning = CE_MANUAL_REVIEW_WARNING_;
+    le.statusOverride = 'ROLLBACK_FAILED';
+    throw le;
+  }
   var payloadHash = ceSha256_(JSON.stringify([p.name, p.phone, p.interest, p.detail, p.businessId, p.pageId, p.consentVersion, p.consents || {}, (p.consentEvents || []).map(function (e) { return e.documentType; })]));
   var existing = ceFindRowByIdempotency_(idem);
   if (existing) {
@@ -376,8 +486,18 @@ function ceIntake_(p) {
   try {
     var built = ceAppendRecords_(rows);
   } catch (e) {
-    // 실패 상태 관리/원복: 이번 배치는 전부 롤백됐으므로 같은 idempotencyKey 로 재시도 가능(중복 접수로 막지 않음)
-    if (e && e.code === 'STORAGE_WRITE_FAILED') { e.idempotencyState = 'ROLLED_BACK'; e.retryable = true; }
+    if (e && e.code === 'STORAGE_WRITE_FAILED') {
+      if (e.rollbackStatus === 'ROLLBACK_FAILED') {
+        // 롤백마저 실패 → idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 처리 전면 차단)
+        var lockEntry = ceLockManualReview_(idem, 'STORAGE_WRITE_FAILED_ROLLBACK_FAILED');
+        e.idempotencyState = 'MANUAL_REVIEW_LOCKED'; e.retryable = false; e.manualReviewRequired = true;
+        e.adminAlert = true; e.locked = true; e.warning = CE_MANUAL_REVIEW_WARNING_;
+        e.lockedAt = lockEntry.lockedAt; e.statusOverride = 'ROLLBACK_FAILED';
+      } else {
+        // 실패 상태 관리/원복: 이번 배치는 전부 롤백됐으므로 같은 idempotencyKey 로 재시도 가능(중복 접수로 막지 않음)
+        e.idempotencyState = 'ROLLED_BACK'; e.retryable = true; e.manualReviewRequired = false;
+      }
+    }
     throw e;
   }
   return { ok: true, dedupe: false, intakeId: intakeId, events: built.length, subjectRef: subjectRef, idempotencyState: 'COMMITTED' };
@@ -406,13 +526,22 @@ function ceLedgerLatestConsent_(subjectRef, documentType) {
     documentVersion: String(lastEv[idx.documentVersion] || ''),
     documentTextHash: String(lastEv[idx.displayedTextHash] || ''),
     evidenceRef: String(lastEv[idx.evidenceRef] || ''),
+    products: ceScopeList_(lastEv[idx.scopeProducts]), channels: ceScopeList_(lastEv[idx.scopeChannels]),
     grantedAt: null, withdrawnAt: null, requiredPrivacyGranted: false
   };
-  if (decision === 'GRANTED') out.grantedAt = String(lastEv[idx.recordedAt] || '');
+  if (decision === 'GRANTED') {
+    out.grantedAt = String(lastEv[idx.recordedAt] || '');
+  }
   if (decision === 'WITHDRAWN') {
     out.withdrawnAt = String(lastEv[idx.recordedAt] || '');
     for (var g = evs.length - 1; g >= 0; g--) {
-      if (String(evs[g][idx.decision]) === 'GRANTED') { out.grantedAt = String(evs[g][idx.recordedAt] || ''); break; }
+      if (String(evs[g][idx.decision]) === 'GRANTED') {
+        out.grantedAt = String(evs[g][idx.recordedAt] || '');
+        // 철회 이벤트에는 범위가 없을 수 있으므로 직전 GRANTED 이벤트의 동의 범위를 보존한다(범위 검증용).
+        if (out.products === null) out.products = ceScopeList_(evs[g][idx.scopeProducts]);
+        if (out.channels === null) out.channels = ceScopeList_(evs[g][idx.scopeChannels]);
+        break;
+      }
     }
   }
   for (var r = 0; r < vals.length; r++) {
@@ -443,6 +572,7 @@ function ceNoConsentProbe_(r) {
 function ceCanSendAdsLedger_(record) {
   // 클라이언트 동의 플래그(decision=GRANTED, marketingOptIn=true 등)는 무시하고 원장 최신 상태로만 판정한다.
   var r = record || {};
+  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
   var t = ceServerNow_();
   var state = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_AD_RECEIPT') : null;
   if (!state) {
@@ -454,12 +584,18 @@ function ceCanSendAdsLedger_(record) {
   var auth = {}; Object.keys(r).forEach(function (k) { auth[k] = r[k]; });
   var f = ceLedgerAuthFields_(state, 'PRIVACY_CONSENT_AD_RECEIPT');
   Object.keys(f).forEach(function (k) { auth[k] = f[k]; });
+  // 원장 정본 범위만 사용 — 원장에 범위가 없으면 빈 목록으로 두어 스코프 위반으로 차단(최종 보완 1)
+  auth.products = (state.products instanceof Array) ? state.products.slice() : [];
+  auth.channels = (state.channels instanceof Array) ? state.channels.slice() : [];
   var res = ceCanSendAds_(auth, t);
+  var scopeRes = ceScopeGateResult_(res, r, [state], true);
+  if (scopeRes) res = scopeRes;
   res.source = 'SERVER_LEDGER'; res.ledgerConsentState = state.decision; res.ledgerEventId = state.eventId;
   return res;
 }
 function ceCanCrossShareLedger_(comboId, record) {
   var r = record || {};
+  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
   var t = ceServerNow_();
   var state = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_CROSS_SHARE') : null;
   if (!state) {
@@ -474,11 +610,14 @@ function ceCanCrossShareLedger_(comboId, record) {
   // 사업자·수령 사업자는 원장 기록이 정본
   auth.businessId = state.businessId; auth.recipientId = state.recipientId;
   var res = ceCanCrossShare_(comboId, auth, t);
+  var scopeRes = ceCrossScopeGate_(res, r, state, comboId);
+  if (scopeRes) res = scopeRes;
   res.source = 'SERVER_LEDGER'; res.ledgerConsentState = state.decision; res.ledgerEventId = state.eventId;
   return res;
 }
 function ceCanSendMarketingMessageLedger_(request) {
   var r = request || {};
+  if (r.idempotencyKey && ceIsManualReviewLocked_(r.idempotencyKey)) return ceManualReviewGate_(r.idempotencyKey);
   var t = ceServerNow_();
   var mkState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_MARKETING') : null;
   var adState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_AD_RECEIPT') : null;
@@ -500,9 +639,13 @@ function ceCanSendMarketingMessageLedger_(request) {
   var ad = {}; Object.keys(r.adReceiptConsent || {}).forEach(function (k) { ad[k] = r.adReceiptConsent[k]; });
   var adF = ceLedgerAuthFields_(adState, 'PRIVACY_CONSENT_AD_RECEIPT');
   Object.keys(adF).forEach(function (k) { ad[k] = adF[k]; });
+  // 원장 정본 범위만 사용한다(원장에 없으면 빈 목록 → 스코프 위반 차단)
+  ad.products = (adState.products instanceof Array) ? adState.products.slice() : [];
+  ad.channels = (adState.channels instanceof Array) ? adState.channels.slice() : [];
   auth.adReceiptConsent = ad;
+  var csState = null;
   if (r.sourceBusinessId && r.sourceBusinessId !== r.businessId) {
-    var csState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_CROSS_SHARE') : null;
+    csState = r.subjectRef ? ceLedgerLatestConsent_(r.subjectRef, 'PRIVACY_CONSENT_CROSS_SHARE') : null;
     var csAuth = {};
     Object.keys(r.crossShareConsent || {}).forEach(function (k) { csAuth[k] = r.crossShareConsent[k]; });
     if (csState) {
@@ -515,6 +658,9 @@ function ceCanSendMarketingMessageLedger_(request) {
     auth.crossShareConsent = csAuth; auth.crossSharedConsentRequired = true;
   }
   var res = ceCanSendMarketingMessage_(auth, t);
+  var scopeRes = ceScopeGateResult_(res, r, [mkState, adState], true);
+  if (scopeRes) res = scopeRes;
+  else if (csState && res.allowed !== true && (res.code === 'RECIPIENT_MISMATCH' || res.code === 'WRONG_SOURCE_BUSINESS')) res = ceGate_('BUSINESS_SCOPE_MISMATCH', '요청 교차 제공 사업자 범위가 원장 동의 범위와 불일치');
   res.source = 'SERVER_LEDGER';
   res.ledgerConsentState = { marketing: mkState.decision, adReceipt: adState.decision };
   return res;
@@ -612,6 +758,11 @@ function ceCanSendMarketingMessage_(req, now) {
   if (mk.documentType !== 'PRIVACY_CONSENT_MARKETING' || mk.decision !== 'GRANTED') return ceGate_('MARKETING_CONSENT_MISSING', '마케팅 동의 없음');
   if (mk.withdrawnAt) return ceGate_('MARKETING_WITHDRAWN', '마케팅 동의 철회');
   var ev = ceEvidenceGate_(mk); if (ev) return ev;
+  // 최종 보완 2: 통합 광고 발송 판정에도 마케팅 동의 2년 만료(서버 기록 시각 기준) 적용
+  var mkG = new Date(mk.grantedAt || ''); if (isNaN(mkG.getTime())) return ceGate_('NO_GRANT_TIME', '마케팅 동의 시각 없음');
+  if (t.getTime() < mkG.getTime()) return ceGate_('INVALID_TIME', '마케팅 동의 시각 이전');
+  if (t.getTime() >= ceAddYearsKst_(mkG, M.marketingMaxYears).getTime()) return ceGate_('CONSENT_EXPIRED', '마케팅 동의 최대 2년 만료');
+  if (mk.reconfirmDueAt && t.getTime() >= new Date(mk.reconfirmDueAt).getTime()) return ceGate_('RECONFIRM_DUE', '2년 수신동의 확인 기한 도과');
   var ad = r.adReceiptConsent || {};
   if (ad.documentType !== 'PRIVACY_CONSENT_AD_RECEIPT' || ad.decision !== 'GRANTED') return ceGate_('AD_RECEIPT_CONSENT_MISSING', '광고 수신 동의 없음');
   if (ad.withdrawnAt) return ceGate_('AD_RECEIPT_WITHDRAWN', '광고 수신 동의 철회');
@@ -620,6 +771,10 @@ function ceCanSendMarketingMessage_(req, now) {
   if (!(ad.channels instanceof Array) || !ad.channels.length) return ceGate_('CHANNEL_CONSENT_LIST_MISSING', '동의한 채널 목록 비어 있음 — 발송 차단');
   if (ad.products.indexOf(r.product) < 0) return ceGate_('PRODUCT_NOT_CONSENTED', '해당 상품 수신 동의 없음');
   if (ad.channels.indexOf(r.channel) < 0) return ceGate_('CHANNEL_NOT_CONSENTED', '해당 채널 수신 동의 없음');
+  var adG = new Date(ad.grantedAt || ''); if (isNaN(adG.getTime())) return ceGate_('NO_GRANT_TIME', '광고 수신 동의 시각 없음');
+  if (t.getTime() < adG.getTime()) return ceGate_('INVALID_TIME', '광고 수신 동의 시각 이전');
+  if (t.getTime() >= ceAddYearsKst_(adG, M.marketingMaxYears).getTime()) return ceGate_('CONSENT_EXPIRED', '광고 수신 동의 최대 2년 만료');
+  if (ad.reconfirmDueAt && t.getTime() >= new Date(ad.reconfirmDueAt).getTime()) return ceGate_('RECONFIRM_DUE', '2년 수신동의 확인 기한 도과');
   if (r.sourceBusinessId && r.sourceBusinessId !== r.businessId) {
     var cs = ceCanCrossShare_(r.sourceBusinessId + '>' + r.businessId, r.crossShareConsent || {}, t);
     if (!cs.allowed) return ceGate_(cs.code, '교차 제공 동의 검증 실패: ' + cs.reason);

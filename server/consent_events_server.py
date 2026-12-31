@@ -16,6 +16,9 @@ BPICK-PLATFORM-LEGAL-20261231 — CONSENT_EVENTS 동의 이력 원장 격리 테
   5. 광고 발송 게이트: 조용시간 21~08시(KST) 차단 + canSendAds 강화(빈 상품/채널 목록·증빙 누락 차단)
      + 광고 발송 통합 검증(마케팅 동의 + 광고 수신동의 + 상품 + 채널 + 발신 사업자 + 교차 제공 동의)
   6. 교차마케팅 조합별 게이트(철회 시 즉시 차단) / 휴대폰 판매·접수 API 게이트(MOBILE_SALES_DISABLED)
+  7. V1.2 final 최종 보완 3건: ① 원장 스코프(상품·채널·사업자) 정본 검증(PRODUCT/CHANNEL/BUSINESS_SCOPE_MISMATCH)
+     ② 통합 광고 발송 마케팅 동의·광고 수신동의 2년 만료(CONSENT_EXPIRED) ③ 저장 실패+롤백 실패 시
+     idempotencyKey MANUAL_REVIEW_LOCKED 영속 잠금(재시도·후속 광고/교차공유 판정 즉시 차단, retryable=false)
 
 ■ 실행 (격리 테스트):
     python3 server/consent_events_server.py --state-dir /workspace/work_platform_legal_v12/artifacts/consent_events --port 0
@@ -363,6 +366,95 @@ _CONFIG_BLOCK_CODES = (
     "SOURCE_PRODUCT_BLOCKED", "CROSS_SHARE_DISABLED", "CROSS_PRODUCT_DISABLED", "COMBINATION_NOT_APPROVED",
     "VERSION_NOT_APPROVED",
 )
+# 동의 상태·철회·만료·증빙 등 '동의 여부' 자체에 대한 차단 코드(설정 차단 다음 우선순위).
+_CONSENT_STATE_CODES = (
+    "NO_CONSENT", "WITHDRAWN", "NO_CROSS_SHARE_CONSENT", "MARKETING_CONSENT_MISSING",
+    "MARKETING_WITHDRAWN", "AD_RECEIPT_CONSENT_MISSING", "AD_RECEIPT_WITHDRAWN",
+    "NO_GRANT_TIME", "INVALID_TIME", "CONSENT_EXPIRED", "RECONFIRM_DUE", "QUIET_HOURS",
+    "REQUIRED_CONSENT_EVIDENCE_MISSING", "INTAKE_ID_MISSING", "EVIDENCE_REF_MISSING",
+    "CONSENT_TEXT_HASH_MISSING", "CONSENT_VERSION_MISSING", "STALE_VERSION",
+    "CROSS_SHARE_CONSENT_REQUIRED",
+)
+_PRODUCT_SCOPE_CODES = ("PRODUCT_CONSENT_LIST_MISSING", "PRODUCT_NOT_CONSENTED")
+_CHANNEL_SCOPE_CODES = ("CHANNEL_CONSENT_LIST_MISSING", "CHANNEL_NOT_CONSENTED")
+
+MANUAL_REVIEW_LOCKED = "MANUAL_REVIEW_LOCKED"
+MANUAL_REVIEW_WARNING = (
+    "관리자 수동 점검 필요: 원장 저장 실패 후 롤백까지 실패하여 해당 idempotencyKey 가 "
+    "MANUAL_REVIEW_LOCKED 상태로 잠겼습니다. 자동 재시도·후속 광고/교차공유 판정은 차단됩니다."
+)
+
+
+def _manual_review_gate(key):
+    """MANUAL_REVIEW_LOCKED 잠긴 키에 대한 공통 차단 응답(자동 재시도·통과 금지 + 관리자 경고)."""
+    return {
+        "allowed": False, "code": MANUAL_REVIEW_LOCKED,
+        "reason": "원장 저장 실패·롤백 실패로 잠긴 키(MANUAL_REVIEW_LOCKED) — 관리자 수동 점검 전까지 자동 재시도·후속 판정 차단",
+        "source": "SERVER_LEDGER", "manualReviewRequired": True, "retryable": False,
+        "warning": MANUAL_REVIEW_WARNING, "adminAlert": True, "idempotencyKey": key,
+    }
+
+
+def _ledger_business_scope_ok(request, states):
+    """요청 businessId/senderBusinessId 가 원장 동의 사업자 범위(정본)와 일치하는지 검증한다."""
+    rb = request.get("businessId")
+    rs = request.get("senderBusinessId")
+    ledger_ids = [s.get("businessId") for s in states if s]
+    if not rb or not ledger_ids or any(not x for x in ledger_ids):
+        return False
+    if any(rb != x for x in ledger_ids):
+        return False
+    if rs is not None and any(rs != x for x in ledger_ids):
+        return False
+    return True
+
+
+def _scope_gate_result(res, request, states, check_product=True, check_channel=True):
+    """원장 기반 게이트 결과에 원장 동의 범위(사업자·상품·채널) 검증을 적용한다(최종 보완 1).
+    - 설정 차단(_CONFIG_BLOCK_CODES)·동의 상태/철회/만료(_CONSENT_STATE_CODES)는 기존 차단 코드 유지
+    - 요청 사업자가 원장 사업자 범위를 벗어나거나 원장에 사업자 범위가 없으면 BUSINESS_SCOPE_MISMATCH
+    - 요청 상품/채널이 원장 동의 범위를 벗어나거나 원장에 해당 범위가 없으면
+      PRODUCT_SCOPE_MISMATCH / CHANNEL_SCOPE_MISMATCH
+    """
+    code = res.get("code")
+    if res.get("allowed") is not True and code in _CONSENT_STATE_CODES:
+        return None
+    if not _ledger_business_scope_ok(request, states):
+        return gate("BUSINESS_SCOPE_MISMATCH", "요청 사업자가 원장 동의 사업자 범위와 불일치(또는 원장 사업자 범위 없음)")
+    if res.get("allowed") is True or code in _CONFIG_BLOCK_CODES:
+        return None
+    if check_product and code in _PRODUCT_SCOPE_CODES:
+        return gate("PRODUCT_SCOPE_MISMATCH", "요청 상품이 원장 동의 상품 범위를 벗어났거나 원장에 상품 범위가 없음")
+    if check_channel and code in _CHANNEL_SCOPE_CODES:
+        return gate("CHANNEL_SCOPE_MISMATCH", "요청 채널이 원장 동의 채널 범위를 벗어났거나 원장에 채널 범위가 없음")
+    return None
+
+
+def _cross_scope_gate(res, request, state, combo_id, rules):
+    """교차마케팅 원장 게이트에 사업자(송신·수령)·상품 범위 검증을 적용한다."""
+    code = res.get("code")
+    if res.get("allowed") is not True and (code in _CONFIG_BLOCK_CODES or code in _CONSENT_STATE_CODES):
+        return None
+    b = state.get("businessId")
+    if not b or request.get("businessId") != b:
+        return gate("BUSINESS_SCOPE_MISMATCH", "요청 사업자가 원장 교차마케팅 동의 사업자 범위와 불일치(또는 원장 사업자 범위 없음)")
+    combo = _find_combo(combo_id, rules)
+    sr = state.get("recipientId")
+    rr = request.get("recipientId")
+    if combo and combo["transferType"] == "THIRD_PARTY_PROVISION":
+        if not sr or sr != combo["toBusinessId"] or rr != sr:
+            return gate("BUSINESS_SCOPE_MISMATCH", "수령 사업자가 원장 동의 범위(수령 사업자)와 불일치")
+    elif sr and rr is not None and rr != sr:
+        return gate("BUSINESS_SCOPE_MISMATCH", "수령 사업자가 원장 동의 범위(수령 사업자)와 불일치")
+    prods = state.get("products")
+    if isinstance(prods, list):
+        if not prods:
+            return gate("PRODUCT_SCOPE_MISMATCH", "원장에 교차마케팅 동의 상품 범위가 없음")
+        if request.get("product") and request["product"] not in prods:
+            return gate("PRODUCT_SCOPE_MISMATCH", "요청 상품이 원장 동의 상품 범위를 벗어남")
+    if res.get("allowed") is True:
+        return None
+    return None
 
 
 def _ledger_consent_fields(state, doc_type):
@@ -391,6 +483,9 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
     """원장 기반 canSendAds. 요청의 decision/withdrawnAt/grantedAt/증빙/마케팅 플래그는 전부 무시하고
     subjectRef 로 원장의 최신 광고 수신 동의 상태를 조회해 판정한다. 원장이 미동의/철회/만료면 무조건 차단."""
     r = dict(request or {})
+    lock_key = r.get("idempotencyKey")
+    if lock_key and ledger.is_manual_review_locked(lock_key):
+        return _manual_review_gate(lock_key)
     subject = r.get("subjectRef")
     state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
     r["clientClaimedConsent"] = {"decision": r.get("decision"), "marketingOptIn": r.get("marketingOptIn")}
@@ -405,11 +500,13 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
                     source="SERVER_LEDGER", ledgerConsentState="NONE", ledgerEventId=None)
     auth = dict(r)
     auth.update(_ledger_consent_fields(state, "PRIVACY_CONSENT_AD_RECEIPT"))
-    if isinstance(state.get("products"), list) and state.get("products"):
-        auth["products"] = list(state["products"])
-    if isinstance(state.get("channels"), list) and state.get("channels"):
-        auth["channels"] = list(state["channels"])
+    # 원장 정본 범위만 사용한다 — 원장에 범위가 없으면 빈 목록으로 두어 스코프 위반으로 차단(최종 보완 1)
+    auth["products"] = list(state["products"]) if isinstance(state.get("products"), list) else []
+    auth["channels"] = list(state["channels"]) if isinstance(state.get("channels"), list) else []
     res = dict(can_send_ads(auth, now, rules))
+    scope = _scope_gate_result(res, r, (state,))
+    if scope is not None:
+        res = dict(scope)
     res.update(source="SERVER_LEDGER", ledgerConsentState=state.get("decision"), ledgerEventId=state.get("eventId"),
                ledgerGrantedAt=state.get("grantedAt"), ledgerWithdrawnAt=state.get("withdrawnAt"))
     return res
@@ -418,6 +515,9 @@ def can_send_ads_with_ledger(ledger, request, now, rules):
 def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
     """원장 기반 교차마케팅 조합 게이트. 클라이언트 동의 플래그를 무시하고 원장 최신 상태로만 판정한다."""
     r = dict(request or {})
+    lock_key = r.get("idempotencyKey")
+    if lock_key and ledger.is_manual_review_locked(lock_key):
+        return _manual_review_gate(lock_key)
     subject = r.get("subjectRef")
     state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
     if state is None:
@@ -435,6 +535,9 @@ def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
     auth["businessId"] = state.get("businessId")
     auth["recipientId"] = state.get("recipientId")
     res = dict(can_cross_share(combo_id, auth, now, rules))
+    scope = _cross_scope_gate(res, r, state, combo_id, rules)
+    if scope is not None:
+        res = dict(scope)
     res.update(source="SERVER_LEDGER", ledgerConsentState=state.get("decision"), ledgerEventId=state.get("eventId"),
                ledgerGrantedAt=state.get("grantedAt"), ledgerWithdrawnAt=state.get("withdrawnAt"))
     return res
@@ -443,6 +546,9 @@ def can_cross_share_with_ledger(ledger, combo_id, request, now, rules):
 def can_send_marketing_message_with_ledger(ledger, request, now, rules):
     """원장 기반 광고 발송 통합 검증: 마케팅 동의·광고 수신동의·교차 제공 동의를 원장 최신 상태로만 판정한다."""
     r = dict(request or {})
+    lock_key = r.get("idempotencyKey")
+    if lock_key and ledger.is_manual_review_locked(lock_key):
+        return _manual_review_gate(lock_key)
     subject = r.get("subjectRef")
     mk_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_MARKETING") if subject else None
     ad_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_AD_RECEIPT") if subject else None
@@ -469,11 +575,11 @@ def can_send_marketing_message_with_ledger(ledger, request, now, rules):
     auth["marketingConsent"] = mk
     ad = dict(r.get("adReceiptConsent") or {})
     ad.update(_ledger_consent_fields(ad_state, "PRIVACY_CONSENT_AD_RECEIPT"))
-    if isinstance(ad_state.get("products"), list) and ad_state.get("products"):
-        ad["products"] = list(ad_state["products"])
-    if isinstance(ad_state.get("channels"), list) and ad_state.get("channels"):
-        ad["channels"] = list(ad_state["channels"])
+    # 원장 정본 범위만 사용한다(원장에 없으면 빈 목록 → 스코프 위반 차단)
+    ad["products"] = list(ad_state["products"]) if isinstance(ad_state.get("products"), list) else []
+    ad["channels"] = list(ad_state["channels"]) if isinstance(ad_state.get("channels"), list) else []
     auth["adReceiptConsent"] = ad
+    cs_state = None
     if r.get("sourceBusinessId") and r.get("sourceBusinessId") != r.get("businessId"):
         cs_state = ledger.latest_consent(subject, "PRIVACY_CONSENT_CROSS_SHARE") if subject else None
         cs_auth = dict(r.get("crossShareConsent") or {})
@@ -488,6 +594,11 @@ def can_send_marketing_message_with_ledger(ledger, request, now, rules):
         auth["crossShareConsent"] = cs_auth
         auth["crossSharedConsentRequired"] = True
     res = dict(can_send_marketing_message(auth, now, rules))
+    scope = _scope_gate_result(res, r, (mk_state, ad_state))
+    if scope is not None:
+        res = dict(scope)
+    elif cs_state is not None and res.get("allowed") is not True and res.get("code") in ("RECIPIENT_MISMATCH", "WRONG_SOURCE_BUSINESS"):
+        res = dict(gate("BUSINESS_SCOPE_MISMATCH", "요청 교차 제공 사업자 범위가 원장 동의 범위와 불일치"))
     res.update(source="SERVER_LEDGER",
                ledgerConsentState={"marketing": mk_state.get("decision"), "adReceipt": ad_state.get("decision")},
                ledgerEventId={"marketing": mk_state.get("eventId"), "adReceipt": ad_state.get("eventId")})
@@ -626,11 +737,16 @@ class ConsentLedger:
         self._lock_path = str(self.path) + ".lock"
         self.fail_next_append = False  # 테스트: 저장 실패 시뮬레이션(fail-closed 검증)
         self.fail_write_at = None      # 테스트: 배치 내 K번째(1-based) 레코드 쓰기 강제 실패(부분 저장 실패 검증)
-        self.intake_states = {}        # idempotencyKey → IN_PROGRESS / COMMITTED / ROLLED_BACK (실패 상태 관리)
+        self.fail_rollback = False     # 테스트: 롤백마저 실패하는 상황 시뮬레이션(MANUAL_REVIEW_LOCKED 검증)
+        self.intake_states = {}        # idempotencyKey → IN_PROGRESS / COMMITTED / ROLLED_BACK / MANUAL_REVIEW_LOCKED
+        # 원장 저장 실패 + 롤백 실패로 잠긴 idempotencyKey (영속 저장 — 서버 재시작 후에도 유지, 자동 재시도·후속 판정 차단)
+        self._locks_path = str(self.path) + ".manual_review_locks.json"
+        self.manual_review_locks = {}
         self._records = []
         if not self.path.exists():
             self.path.write_text("", encoding="utf-8")
         self._load()
+        self._load_locks()
 
     # ---------- 잠금 ----------
     @contextlib.contextmanager
@@ -651,6 +767,7 @@ class ConsentLedger:
                     lockf = open(self._lock_path, "a+")
                     fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
                 self._load()
+                self._load_locks()
                 self._tls.depth = 1
                 yield
             finally:
@@ -672,6 +789,43 @@ class ConsentLedger:
             rec = json.loads(line)
             rec["_line"] = i
             self._records.append(rec)
+
+    # ---------- MANUAL_REVIEW_LOCKED (저장 실패 + 롤백 실패 시 fail-closed 잠금) ----------
+    def _load_locks(self):
+        self.manual_review_locks = {}
+        p = Path(self._locks_path)
+        if p.exists():
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    self.manual_review_locks = data
+                    for k in data:
+                        self.intake_states[k] = MANUAL_REVIEW_LOCKED
+            except Exception:
+                # 잠금 파일이 손상된 경우에도 fail-closed: 잠금을 무시하고 통과시키지 않는다.
+                self.manual_review_locks = {"__CORRUPTED__": {"status": MANUAL_REVIEW_LOCKED, "reason": "LOCK_FILE_CORRUPTED"}}
+
+    def _save_locks(self):
+        tmp = Path(self._locks_path + ".tmp")
+        tmp.write_text(json.dumps(self.manual_review_locks, ensure_ascii=False, sort_keys=True, indent=2), encoding="utf-8")
+        os.replace(str(tmp), self._locks_path)
+
+    def is_manual_review_locked(self, idempotency_key):
+        locks = self.manual_review_locks or {}
+        return (bool(idempotency_key) and idempotency_key in locks) or "__CORRUPTED__" in locks
+
+    def lock_manual_review(self, idempotency_key, reason=""):
+        """idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 처리 전면 차단)."""
+        with self._critical():
+            entry = {
+                "idempotencyKey": idempotency_key, "status": MANUAL_REVIEW_LOCKED,
+                "retryable": False, "manualReviewRequired": True, "adminAlert": True,
+                "reason": reason, "lockedAt": iso_kst(self.now()), "warning": MANUAL_REVIEW_WARNING,
+            }
+            self.manual_review_locks[idempotency_key] = entry
+            self.intake_states[idempotency_key] = MANUAL_REVIEW_LOCKED
+            self._save_locks()
+            return entry
 
     def now(self, requested=None):
         """서버 시각 반환. 클라이언트가 보낸 requested(body.now)는 격리 테스트 플래그가 있을 때만 사용한다."""
@@ -757,6 +911,11 @@ class ConsentLedger:
             grants = [r for r in evs if r.get("decision") == "GRANTED"]
             if grants:
                 out["grantedAt"] = (grants[-1].get("serverTimestamp") or {}).get("kst") or grants[-1].get("recordedAt")
+                # 철회 이벤트에는 범위가 없을 수 있으므로 직전 GRANTED 이벤트의 동의 범위를 보존한다(범위 검증용).
+                if not isinstance(last.get("scopeProducts"), list) and isinstance(grants[-1].get("scopeProducts"), list):
+                    out["products"] = list(grants[-1]["scopeProducts"])
+                if not isinstance(last.get("scopeChannels"), list) and isinstance(grants[-1].get("scopeChannels"), list):
+                    out["channels"] = list(grants[-1]["scopeChannels"])
         intake_state = None
         for r in self._records:
             if r.get("subjectRef") == subject_ref and r.get("documentType") == "PRIVACY_CONSENT_INTAKE":
@@ -863,6 +1022,9 @@ class ConsentLedger:
 
     def _rollback_to(self, prev_size, prev_count, prev_head):
         """이번 트랜잭션에서 부분 기록된 내용을 원래 크기로 되돌리고 해시 체인을 재확인한다."""
+        if self.fail_rollback:
+            self.fail_rollback = False
+            return False
         try:
             with open(self.path, "r+", encoding="utf-8") as f:
                 f.truncate(prev_size)
@@ -959,6 +1121,16 @@ class ConsentLedger:
             idem = p.get("idempotencyKey") or p.get("requestId")
             if not idem:
                 raise LedgerError("IDEMPOTENCY_KEY_REQUIRED", "idempotencyKey(또는 requestId)가 필요합니다", 400)
+            if idem in (self.manual_review_locks or {}) or "__CORRUPTED__" in (self.manual_review_locks or {}):
+                entry = self.manual_review_locks.get(idem) or self.manual_review_locks.get("__CORRUPTED__")
+                raise LedgerError(
+                    MANUAL_REVIEW_LOCKED,
+                    "원장 저장 실패·롤백 실패로 잠긴 idempotencyKey 입니다. 관리자 수동 점검 전까지 자동 재시도·후속 처리가 차단됩니다.",
+                    503,
+                    extra={"status": "ROLLBACK_FAILED", "idempotencyState": MANUAL_REVIEW_LOCKED,
+                           "retryable": False, "manualReviewRequired": True, "adminAlert": True,
+                           "locked": True, "warning": MANUAL_REVIEW_WARNING, "idempotencyKey": idem,
+                           "lockedAt": entry.get("lockedAt") if isinstance(entry, dict) else None})
             payload_hash = hashlib.sha256(canonical_json({
                 "name": p.get("name"), "phone": p.get("phone"), "interest": p.get("interest"),
                 "detail": p.get("detail"), "businessId": p.get("businessId"), "pageId": p.get("pageId"),
@@ -1052,10 +1224,18 @@ class ConsentLedger:
             try:
                 built = self._write_records(recs)
             except StorageError as e:
-                # 실패 상태 관리: idempotencyKey 를 ROLLED_BACK 으로 기록하고 원복(같은 키로 재시도 가능 — 중복 접수로 막지 않음)
-                self.intake_states[idem] = "ROLLED_BACK"
-                e.extra = dict(e.extra or {}, idempotencyKey=idem, idempotencyState="ROLLED_BACK",
-                               retryable=True, committed=False)
+                if e.status == "ROLLBACK_FAILED":
+                    # 롤백마저 실패 → idempotencyKey 를 MANUAL_REVIEW_LOCKED 로 영속 잠금(자동 재시도·후속 판정 전면 차단)
+                    entry = self.lock_manual_review(idem, reason="STORAGE_WRITE_FAILED_ROLLBACK_FAILED")
+                    e.extra = dict(e.extra or {}, idempotencyKey=idem, idempotencyState=MANUAL_REVIEW_LOCKED,
+                                   retryable=False, manualReviewRequired=True, adminAlert=True, locked=True,
+                                   committed=False, httpStatus=503, warning=MANUAL_REVIEW_WARNING,
+                                   lockedAt=entry.get("lockedAt"))
+                else:
+                    # 실패 상태 관리: idempotencyKey 를 ROLLED_BACK 으로 기록하고 원복(같은 키로 재시도 가능 — 중복 접수로 막지 않음)
+                    self.intake_states[idem] = "ROLLED_BACK"
+                    e.extra = dict(e.extra or {}, idempotencyKey=idem, idempotencyState="ROLLED_BACK",
+                                   retryable=True, manualReviewRequired=False, committed=False)
                 raise
             self.intake_states[idem] = "COMMITTED"
             return {"ok": True, "dedupe": False, "intakeId": intake_id, "events": len(built),

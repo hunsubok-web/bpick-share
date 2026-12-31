@@ -1,4 +1,4 @@
-# CONSENT_EVENTS 동의 이력 원장 — API/저장 스펙 및 Apps Script 후보 (V1.2 rev3)
+# CONSENT_EVENTS 동의 이력 원장 — API/저장 스펙 및 Apps Script 후보 (V1.2 final)
 
 > **테스트/격리 환경 전용.** 운영 Apps Script · 운영 Google Sheets · 운영 DB에는 연결·배포하지 않았습니다.
 > 검증은 `server/consent_events_server.py` (로컬 loopback 시뮬레이터) + `server/tests/run_consent_events_tests.py` 로만 수행했습니다.
@@ -14,8 +14,10 @@
 | `tools/export_consent_registry.py` | 레지스트리 재생성 스크립트 (드리프트 검증용) |
 | `server/apps_script/ConsentEvents.gs` | Apps Script 후보 코드 (doPost 라우터 · 시트 appendRow · LockService.waitLock 원자적 잠금 · read-back/롤백 · 원장 기반 게이트) |
 | `server/APPS_SCRIPT_INTEGRATION_TEST_PLAN.md` | 격리 Apps Script 테스트 시트 구성 · LockService 동시성/부분 실패/시각 조작/철회 후 발송 시나리오 · 토큰/시크릿 노출 금지 원칙 |
-| `server/tests/run_consent_events_tests.py` | 자동 검증 72건 (SE01~SE35) · 실패 시 종료 코드 1 |
-| `artifacts/consent_events/consent_events_server_test_log.txt` | 실제 실행 로그 증적 (72 PASS / 0 FAIL) |
+| `server/tests/run_consent_events_tests.py` | 자동 검증 90건 (SE01~SE38) · 실패 시 종료 코드 1 |
+| `server/tests/run_t01_t10_integration_tests.py` | 최종 통합 테스트 T-01~T-10 + Playwright E2E(가상 더미) + 최종 UI 회귀 · 실패 시 종료 코드 1 |
+| `artifacts/consent_events/consent_events_server_test_log.txt` | 실제 실행 로그 증적 (90 PASS / 0 FAIL) |
+| `artifacts/v12_final/t01_t10_results.json` | T-01~T-10 + E2E + 최종 UI 실행 결과 |
 | `artifacts/consent_events/consent_events_sample.jsonl` | 실제 테스트 원장 샘플 (가상 고객 · 전화번호는 해시 `subjectRef` 만 저장) |
 
 ## 2. CONSENT_EVENTS 레코드 스키마 (append-only)
@@ -78,7 +80,11 @@
 - 검증: `UNKNOWN_DOCUMENT` · `CONSENT_VERSION_MISSING` · `STALE_VERSION`(409) · `PURPOSE_MISMATCH` · `HASH_MISMATCH` · `INVALID_DECISION` · `INVALID_BUSINESS` · `DUPLICATE_EVENT`(409) · `PRIOR_EVENT_NOT_FOUND`(404) · `ALREADY_WITHDRAWN`(409) · `PRIOR_DOCUMENT_MISMATCH`
 - 접수: `IDEMPOTENCY_KEY_REQUIRED`(400) · `IDEMPOTENCY_CONFLICT`(409) · `MOBILE_SALES_DISABLED` · `UNKNOWN_PAGE` · `PAGE_NO_INTAKE` · `BUSINESS_NOT_SELECTED` · `INVALID_BUSINESS` · `WRONG_BUSINESS_FOR_PAGE` · `SERVICE_BLOCKED` · `INTEREST_NOT_ALLOWED` · `REQUIRED_CONSENT_MISSING` · `CONSENT_EVENTS_MISSING` · `LOCK_TIMEOUT`(503)
 - 저장: `STORAGE_WRITE_FAILED`(503, `status: FAILED_ROLLED_BACK` / `ROLLBACK_FAILED`) — append·fsync·read-back 불일치·예외 시 이번 트랜잭션을 되돌리고 **성공 응답을 보내지 않는다(fail-closed)**
-- 원장 기반 게이트: `SUBJECT_REF_REQUIRED`(400) · `LEDGER_CONSENT_MISSING` · `NO_CROSS_SHARE_CONSENT` · `NO_CONSENT` · `WITHDRAWN` · `MARKETING_CONSENT_MISSING` · `MARKETING_WITHDRAWN` · `AD_RECEIPT_CONSENT_MISSING` · `AD_RECEIPT_WITHDRAWN` · `CONSENT_EXPIRED`
+- 최종 보완 3 — 롤백마저 실패(`ROLLBACK_FAILED`): `idempotencyKey` 를 `MANUAL_REVIEW_LOCKED` 로 **영속 잠금**(Python `<ledger>.manual_review_locks.json`, Apps Script `ScriptProperties.CONSENT_MANUAL_REVIEW_LOCKED_KEYS`)하고 응답은 HTTP 503 `{ok:false, code:'STORAGE_WRITE_FAILED', status:'ROLLBACK_FAILED', idempotencyState:'MANUAL_REVIEW_LOCKED', retryable:false, manualReviewRequired:true, adminAlert:true, locked:true, warning:'…'}`. 잠긴 키로 재시도하거나 `gateAd`/`gateMarketingMessage`/`gateCrossShare` 를 호출하면 자동 재시도·통과 없이 즉시 `code:'MANUAL_REVIEW_LOCKED'`(HTTP 503 / gate 는 `allowed:false`) + `manualReviewRequired:true`·`retryable:false`·`warning`·`adminAlert:true` 를 반환한다.
+- 최종 보완 1 — 원장 범위 검증: 원장 이벤트에 기록된 동의 상품(`scopeProducts`)·광고 채널(`scopeChannels`)·사업자(`businessId`/`recipientId`)를 정본으로 대조해 요청값이 범위를 벗어나거나 원장에 범위가 없으면 `PRODUCT_SCOPE_MISMATCH` · `CHANNEL_SCOPE_MISMATCH` · `BUSINESS_SCOPE_MISMATCH` 로 차단한다(설정 차단·동의 상태/철회/만료 코드는 기존 우선순위 유지). Apps Script 시트는 `CE_COLUMNS` 32열(`scopeProducts`·`scopeChannels` 추가).
+- 최종 보완 2 — 통합 광고 발송 2년 만료: `can_send_marketing_message` · `can_send_marketing_message_with_ledger` · `ceCanSendMarketingMessage_`/`ceCanSendMarketingMessageLedger_` 모두 마케팅 동의와 광고 수신동의의 **서버 기록 시각(`grantedAt`) 기준 2년(Asia/Seoul 달력) 경과 시 `CONSENT_EXPIRED`** 로 차단한다.
+- 클라이언트 동의 이력 `displayedTextHash` 는 `BPickConsent._util.canonicalText(documentType)`(서버 `documentIndex.canonicalText` 와 동일 규칙·FNV-1a UTF-16) 해시로 기록한다 — 실제 상담 신청 payload 가 서버 원장 검증을 통과하도록 단일 소스화했다.
+- 원장 기반 게이트: `SUBJECT_REF_REQUIRED`(400) · `LEDGER_CONSENT_MISSING` · `NO_CROSS_SHARE_CONSENT` · `NO_CONSENT` · `WITHDRAWN` · `MARKETING_CONSENT_MISSING` · `MARKETING_WITHDRAWN` · `AD_RECEIPT_CONSENT_MISSING` · `AD_RECEIPT_WITHDRAWN` · `CONSENT_EXPIRED` · `PRODUCT_SCOPE_MISMATCH` · `CHANNEL_SCOPE_MISMATCH` · `BUSINESS_SCOPE_MISMATCH` · `MANUAL_REVIEW_LOCKED`(503 상당)
 - 게이트(기존): `ADS_DISABLED` · `PRODUCT_NOT_ALLOWED` · `BUSINESS_PRODUCT_MISMATCH` · `SENDER_MISMATCH` · `CHANNEL_DISABLED` · `FREE_OPT_OUT_NOT_READY` · `SENDER_NOT_APPROVED` · `PRODUCT_CONSENT_LIST_MISSING` · `CHANNEL_CONSENT_LIST_MISSING` · `REQUIRED_CONSENT_EVIDENCE_MISSING` · `INTAKE_ID_MISSING` · `EVIDENCE_REF_MISSING` · `CONSENT_TEXT_HASH_MISSING` · `VERSION_NOT_APPROVED` · `STALE_VERSION` · `SUBCONTRACTED_DATA` · `EXISTING_CUSTOMER_UNVERIFIED` · `RECONFIRM_DUE` · `QUIET_HOURS` · `PRODUCT_NOT_CONSENTED` · `CHANNEL_NOT_CONSENTED` · `CROSS_SHARE_DISABLED` · `CROSS_PRODUCT_DISABLED` · `COMBINATION_NOT_APPROVED` · `UNKNOWN_COMBINATION` · `TARGET_PRODUCT_BLOCKED` · `SOURCE_PRODUCT_BLOCKED` · `RECIPIENT_MISMATCH` · `WRONG_SOURCE_BUSINESS`
 - 테스트 전용: `TEST_MODE_REQUIRED` — `CONSENT_EVENTS_TEST_MODE=true` 없는 환경에서 테스트 시각/실패 주입 시도 시 거부
 
@@ -114,7 +120,7 @@ consentEvents[ {eventId, documentType, documentVersion, purposeCode, displayedTe
 ## 6. Apps Script 후보(`ConsentEvents.gs`) 적용 시 필요한 것 (미배포)
 
 1. ScriptProperties: `CONSENT_EVENTS_SHEET_ID` (테스트 전용 별도 시트 — **운영 시트 금지**), `CONSENT_EVENTS_TOKEN` (호출 토큰 — ScriptProperties 에만 보관, 코드·공개 파일 하드코딩 금지), `CONSENT_DOCUMENTS_JSON` (`server/consent_registry.json` 의 `documentIndex`), (테스트 프로젝트에서만) `CONSENT_EVENTS_TEST_MODE=true`.
-2. 시트 `CONSENT_EVENTS` 헤더 1행 = `CE_COLUMNS` (30열). 시트가 없으면 자동 생성하지 않고 `SHEET_NOT_FOUND` 로 실패합니다.
+2. 시트 `CONSENT_EVENTS` 헤더 1행 = `CE_COLUMNS` (32열, `scopeProducts`·`scopeChannels` 포함). 시트가 없으면 자동 생성하지 않고 `SHEET_NOT_FOUND` 로 실패합니다.
 3. 권한: 스크립트 실행 계정만 시트 편집 가능(공유 없음).
 4. `doPost` action: `intake` · `consentEvent` · `withdraw` · `gateAd` · `gateMarketingMessage` · `gateCrossShare` · `consentState` · `gateMobileSales` · `retentionEvaluate`.
    `intake`/`consentEvent`/`withdraw` 는 `ceWithLock_`(LockService.getScriptLock().waitLock(30000)) 안에서 중복 검사·검증·저장을 수행합니다.
@@ -138,7 +144,9 @@ cd work_platform_legal_v12/repo
 python3 tools/export_consent_registry.py                     # 레지스트리 재생성(설정 변경 시)
 python3 server/tests/run_consent_events_tests.py \
   ../artifacts/consent_events/consent_events_server_test_log.txt \
-  ../artifacts/consent_events                                 # 72검증 실행 + 로그·원장 샘플·결과 JSON 저장
+  ../artifacts/consent_events                                 # 90검증 실행 + 로그·원장 샘플·결과 JSON 저장
+# V1.2 최종 통합 테스트 T-01~T-10 + Playwright E2E(가상 더미) + 최종 UI 회귀
+python3 server/tests/run_t01_t10_integration_tests.py ../artifacts/v12_final
 # 로컬 격리 서버 기동(선택 — loopback, 테스트 전용 · 서버 시각만 사용)
 python3 server/consent_events_server.py --state-dir ../artifacts/consent_events/local_state --port 0
 ```

@@ -29,18 +29,16 @@ JS_BUILD = r"""
     return { documentType: documentType, purposeCode: purposeCode, version: K.version, title: title, canonicalText: text, fnv1a: fnv(text) };
   }
   var cs = K.optional.crossShare;
-  var csParts = [cs.text, '철회: ' + cs.withdraw.method + ' ' + cs.withdraw.effect];
-  (cs.combinations || []).forEach(function (c) {
-    csParts.push(c.id + ': 대상 ' + c.toBusinessName + ' / 목적 ' + c.purpose + ' / 항목 ' + (c.items || []).join(', ') + ' / 보유기간 ' + c.retention);
-  });
+  /* canonical text 단일 소스: 클라이언트 bpick-consent.js canonicalText() 와 동일 규칙을 사용한다. */
+  function meta(documentType, purposeCode, title) {
+    var text = BPickConsent._util.canonicalText(documentType);
+    return { documentType: documentType, purposeCode: purposeCode, version: K.version, title: title, canonicalText: text, fnv1a: fnv(text) };
+  }
   var docs = [];
-  docs.push(doc(K.required.documentType, K.required.purposeCode, K.required.title,
-    ['목적: ' + K.required.purpose, '항목: ' + K.required.items, '보유·이용기간: ' + K.required.retention]));
-  docs.push(doc(K.optional.marketingPrivacy.documentType, K.optional.marketingPrivacy.purposeCode, K.optional.marketingPrivacy.title,
-    [K.optional.marketingPrivacy.text, '보유·이용기간: ' + K.optional.marketingPrivacy.retention]));
-  docs.push(doc(K.optional.adReceipt.documentType, K.optional.adReceipt.purposeCode, K.optional.adReceipt.title,
-    [K.optional.adReceipt.text]));
-  docs.push(doc(cs.documentType, cs.purposeCode, cs.title, csParts));
+  docs.push(meta(K.required.documentType, K.required.purposeCode, K.required.title));
+  docs.push(meta(K.optional.marketingPrivacy.documentType, K.optional.marketingPrivacy.purposeCode, K.optional.marketingPrivacy.title));
+  docs.push(meta(K.optional.adReceipt.documentType, K.optional.adReceipt.purposeCode, K.optional.adReceipt.title));
+  docs.push(meta(cs.documentType, cs.purposeCode, cs.title));
   var pages = {};
   C.PAGES.forEach(function (p) {
     pages[p.pageId] = { pageId: p.pageId, route: p.route, canIntake: !!p.canIntake, businessIds: p.businessIds || [],

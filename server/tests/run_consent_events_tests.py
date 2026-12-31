@@ -978,6 +978,290 @@ def test_rev3_mobile_rental_combo():
         shutil.rmtree(d, ignore_errors=True)
 
 
+# =====================================================================
+#  V1.2 최종 안정화 — 최종 보완 3건 (SE36~SE38)
+# =====================================================================
+def _event_of(payload, doc_type):
+    for e in payload.get("consentEvents") or []:
+        if e.get("documentType") == doc_type:
+            return e
+    return None
+
+
+def test_final_revision_scope_validation():
+    clock = {"t": datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)}
+    d = tempfile.mkdtemp(prefix="bpick_scope_")
+    lg = S.ConsentLedger(Path(d) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+    try:
+        res = lg.record_intake(mk_intake_full("idem_scope_0001", phone="01000002001"))
+        sub = res["subjectRef"]
+        now = clock["t"]
+        ok_ad = S.can_send_ads_with_ledger(lg, ad_claim(sub), now, PERM)
+        ok_mk = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub), now, PERM)
+        ok_cs = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM"), now, PERM)
+        rec("SE36a", "원장 범위 일치 기준선: 원장 기록 상품(COWAY_RENTAL)·채널(SMS)·사업자(RENTAL)에 맞는 요청은 gateAd·gateMarketingMessage·gateCrossShare 허용",
+            ok_ad.get("allowed") is True and ok_mk.get("allowed") is True and ok_cs.get("allowed") is True,
+            "%s/%s/%s" % (ok_ad.get("code"), ok_mk.get("code"), ok_cs.get("code")))
+
+        # 상품 범위 이탈: TELECOM 사업자 원장이지만 기록된 동의 상품은 COWAY_RENTAL → 요청 TELECOM_INTERNET
+        d2 = tempfile.mkdtemp(prefix="bpick_scope_prod_")
+        lg2 = S.ConsentLedger(Path(d2) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+        d3 = tempfile.mkdtemp(prefix="bpick_scope_none_")
+        lg3 = S.ConsentLedger(Path(d3) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+        try:
+            p_prod = mk_intake_full("idem_scope_prod", phone="01000002002", page_id="landing-internet",
+                                    business_id="TELECOM", interest="인터넷·TV", ad_products=("COWAY_RENTAL",), recipient="RENTAL")
+            sub_p = lg2.record_intake(p_prod)["subjectRef"]
+            g_prod = S.can_send_ads_with_ledger(lg2, ad_claim(sub_p, businessId="TELECOM", senderBusinessId="TELECOM",
+                                                              product="TELECOM_INTERNET"), now, PERM)
+            rec("SE36b", "원장 기준 상품 범위 검증: 원장 동의 상품 범위(COWAY_RENTAL) 밖 요청 상품(TELECOM_INTERNET) → PRODUCT_SCOPE_MISMATCH 차단(source=SERVER_LEDGER)",
+                g_prod.get("allowed") is False and g_prod.get("code") == "PRODUCT_SCOPE_MISMATCH" and g_prod.get("source") == "SERVER_LEDGER",
+                json.dumps(g_prod, ensure_ascii=False)[:220])
+
+            p_none = mk_intake_full("idem_scope_none", phone="01000002003")
+            _event_of(p_none, "PRIVACY_CONSENT_AD_RECEIPT").pop("products", None)
+            sub_n = lg3.record_intake(p_none)["subjectRef"]
+            g_none = S.can_send_ads_with_ledger(lg3, ad_claim(sub_n), now, PERM)
+            g_m_none = S.can_send_marketing_message_with_ledger(lg3, marketing_claim(sub_n), now, PERM)
+            rec("SE36c", "원장에 상품 범위 자체가 없음 → 클라이언트 상품 목록·마케팅 요청 주장과 무관하게 gateAd·gateMarketingMessage 모두 PRODUCT_SCOPE_MISMATCH 차단",
+                g_none.get("code") == "PRODUCT_SCOPE_MISMATCH" and g_m_none.get("code") == "PRODUCT_SCOPE_MISMATCH",
+                "%s/%s" % (g_none.get("code"), g_m_none.get("code")))
+        finally:
+            shutil.rmtree(d2, ignore_errors=True)
+            shutil.rmtree(d3, ignore_errors=True)
+
+        # 채널 범위 이탈 / 채널 범위 없음
+        d4 = tempfile.mkdtemp(prefix="bpick_scope_chan_")
+        lg4 = S.ConsentLedger(Path(d4) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+        try:
+            p_ch = mk_intake_full("idem_scope_chan", phone="01000002004", ad_channels=("KAKAO",))
+            sub_c = lg4.record_intake(p_ch)["subjectRef"]
+            g_ch = S.can_send_ads_with_ledger(lg4, ad_claim(sub_c, channels=["SMS", "KAKAO"], channel="SMS"), now, PERM)
+            g_ch_m = S.can_send_marketing_message_with_ledger(lg4, marketing_claim(sub_c), now, PERM)
+            p_nc = mk_intake_full("idem_scope_nochan", phone="01000002005")
+            _event_of(p_nc, "PRIVACY_CONSENT_AD_RECEIPT").pop("channels", None)
+            sub_nc = lg4.record_intake(p_nc)["subjectRef"]
+            g_nc = S.can_send_ads_with_ledger(lg4, ad_claim(sub_nc), now, PERM)
+            rec("SE36d", "원장 기준 채널 범위 검증: 원장 채널(KAKAO) 밖 요청 SMS(클라 목록 확장 주장) → CHANNEL_SCOPE_MISMATCH·원장에 채널 범위 없음 → CHANNEL_SCOPE_MISMATCH",
+                g_ch.get("code") == "CHANNEL_SCOPE_MISMATCH" and g_ch_m.get("code") == "CHANNEL_SCOPE_MISMATCH"
+                and g_nc.get("code") == "CHANNEL_SCOPE_MISMATCH",
+                "%s/%s/%s" % (g_ch.get("code"), g_ch_m.get("code"), g_nc.get("code")))
+        finally:
+            shutil.rmtree(d4, ignore_errors=True)
+
+        # 사업자 범위 이탈(businessId·senderBusinessId·교차 수령 사업자) + 원장 사업자 범위 없음
+        g_biz = S.can_send_ads_with_ledger(lg, ad_claim(sub, businessId="TELECOM", senderBusinessId="TELECOM", product="TELECOM_INTERNET"), now, PERM)
+        g_sender = S.can_send_ads_with_ledger(lg, ad_claim(sub, senderBusinessId="TELECOM"), now, PERM)
+        g_m_biz = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub, businessId="TELECOM", senderBusinessId="TELECOM", product="TELECOM_INTERNET"), now, PERM)
+        g_cs_biz = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM", businessId="TELECOM"), now, PERM)
+        g_cs_rcpt = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM", recipientId="RENTAL"), now, PERM)
+        lg.append_event(mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED", businessId=None), subject_ref="sub_nobiz_scope", intake_id="IN-20261231-000001")
+        lg.append_event(mk_event("PRIVACY_CONSENT_AD_RECEIPT", "GRANTED", businessId=None, products=["COWAY_RENTAL"], channels=["SMS"]),
+                        subject_ref="sub_nobiz_scope", intake_id="IN-20261231-000001")
+        g_nobiz = S.can_send_ads_with_ledger(lg, ad_claim("sub_nobiz_scope"), now, PERM)
+        codes = {"ad_biz": g_biz.get("code"), "ad_sender": g_sender.get("code"), "mk_biz": g_m_biz.get("code"),
+                 "cs_biz": g_cs_biz.get("code"), "cs_rcpt": g_cs_rcpt.get("code"), "nobiz": g_nobiz.get("code")}
+        rec("SE36e", "원장 기준 사업자 범위 검증: businessId·senderBusinessId·교차 수령 사업자 불일치 및 원장 사업자 범위 없음 → 모두 BUSINESS_SCOPE_MISMATCH(6케이스)",
+            all(v == "BUSINESS_SCOPE_MISMATCH" for v in codes.values()) and all(
+                x.get("allowed") is False for x in (g_biz, g_sender, g_m_biz, g_cs_biz, g_cs_rcpt, g_nobiz)),
+            json.dumps(codes, ensure_ascii=False))
+
+        # 교차마케팅 원장에 상품 범위가 기록된 경우: 범위 안 허용 · 범위 밖 PRODUCT_SCOPE_MISMATCH
+        d6 = tempfile.mkdtemp(prefix="bpick_scope_cs_")
+        lg6 = S.ConsentLedger(Path(d6) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+        try:
+            p_cs = mk_intake_full("idem_scope_cs", phone="01000002006")
+            _event_of(p_cs, "PRIVACY_CONSENT_CROSS_SHARE")["products"] = ["COWAY_RENTAL"]
+            sub6 = lg6.record_intake(p_cs)["subjectRef"]
+            cs_ok = S.can_cross_share_with_ledger(lg6, "RENTAL>TELECOM", cs_claim(sub6, "RENTAL>TELECOM"), now, PERM)
+            cs_bad = S.can_cross_share_with_ledger(lg6, "RENTAL>TELECOM", cs_claim(sub6, "RENTAL>TELECOM", product="TELECOM_INTERNET"), now, PERM)
+            rec("SE36f", "교차마케팅 원장 상품 범위: 원장 상품 범위(COWAY_RENTAL) 안 요청은 허용·범위 밖 요청 상품(TELECOM_INTERNET)은 PRODUCT_SCOPE_MISMATCH",
+                cs_ok.get("allowed") is True and cs_bad.get("code") == "PRODUCT_SCOPE_MISMATCH",
+                "%s/%s" % (cs_ok.get("code"), cs_bad.get("code")))
+        finally:
+            shutil.rmtree(d6, ignore_errors=True)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # GS 후보 동일 로직(범위 게이트·scope 컬럼) 정적/동작 확인
+    import quickjs as _qjs
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    ctx = _qjs.Context()
+    ctx.eval(gs)
+    ctx.eval("var R1=ceScopeGateResult_({allowed:false,code:'PRODUCT_CONSENT_LIST_MISSING'},{businessId:'RENTAL',senderBusinessId:'RENTAL',product:'COWAY_RENTAL',channel:'SMS'},[{businessId:'RENTAL',products:[],channels:['SMS']}],true).code;"
+             "var R2=ceScopeGateResult_({allowed:false,code:'CHANNEL_CONSENT_LIST_MISSING'},{businessId:'RENTAL',senderBusinessId:'RENTAL',product:'COWAY_RENTAL',channel:'SMS'},[{businessId:'RENTAL',products:['COWAY_RENTAL'],channels:[]}],true).code;"
+             "var R3=ceScopeGateResult_({allowed:true,code:'OK'},{businessId:'TELECOM',senderBusinessId:'TELECOM',product:'TELECOM_INTERNET',channel:'SMS'},[{businessId:'RENTAL',products:['COWAY_RENTAL'],channels:['SMS']}],true).code;"
+             "var C1=CE_COLUMNS.indexOf('scopeProducts')>=0 && CE_COLUMNS.indexOf('scopeChannels')>=0 && CE_COLUMNS.length===32;")
+    gs_ok = (ctx.eval("R1") == "PRODUCT_SCOPE_MISMATCH" and ctx.eval("R2") == "CHANNEL_SCOPE_MISMATCH"
+             and ctx.eval("R3") == "BUSINESS_SCOPE_MISMATCH" and ctx.eval("C1") is True
+             and all(x in gs for x in ("ceScopeGateResult_", "ceCrossScopeGate_", "scopeProducts", "scopeChannels", "ceLedgerBusinessScopeOk_")))
+    rec("SE36g", "ConsentEvents.gs 동일 반영: CE_COLUMNS 32열(scopeProducts·scopeChannels 추가)·ceScopeGateResult_/ceCrossScopeGate_ 동작(PRODUCT·CHANNEL·BUSINESS_SCOPE_MISMATCH)·원장 범위 정본 검증",
+        gs_ok, "R1=%s R2=%s R3=%s C1=%s" % (ctx.eval("R1"), ctx.eval("R2"), ctx.eval("R3"), ctx.eval("C1")))
+
+
+def test_final_revision_marketing_message_expiry():
+    now_day = datetime(2026, 12, 31, 14, 0, 0, tzinfo=KST)
+    r1 = ad_request(); r1["marketingConsent"]["grantedAt"] = "2024-12-01T10:00:00+09:00"
+    b1 = S.can_send_marketing_message(r1, now_day, PERM)
+    r2 = ad_request(); r2["adReceiptConsent"]["grantedAt"] = "2024-12-01T10:00:00+09:00"
+    b2 = S.can_send_marketing_message(r2, now_day, PERM)
+    rec("SE37a", "can_send_marketing_message 2년 만료: 마케팅 동의 2년 경과 → CONSENT_EXPIRED · 광고 수신동의 2년 경과 → CONSENT_EXPIRED",
+        b1.get("code") == "CONSENT_EXPIRED" and b2.get("code") == "CONSENT_EXPIRED", "%s/%s" % (b1.get("code"), b2.get("code")))
+
+    clock = {"t": datetime(2024, 12, 1, 15, 0, 0, tzinfo=KST)}
+    d = tempfile.mkdtemp(prefix="bpick_mkexp_")
+    lg = S.ConsentLedger(Path(d) / "consent_events.jsonl", PERM, now_fn=lambda: clock["t"])
+    try:
+        sub = lg.record_intake(mk_intake_full("idem_mkexp_0001", phone="01000002010"))["subjectRef"]
+        clock["t"] = datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)
+        g = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub), clock["t"], PERM)
+        rec("SE37b", "원장 기반 can_send_marketing_message_with_ledger: 2024-12-01 서버 기록 동의 → 2026-12-31 평가 시 클라 grantedAt 2026-12-30 주장해도 CONSENT_EXPIRED 차단(source=SERVER_LEDGER)",
+            g.get("allowed") is False and g.get("code") == "CONSENT_EXPIRED" and g.get("source") == "SERVER_LEDGER",
+            json.dumps(g, ensure_ascii=False)[:220])
+
+        clock["t"] = datetime(2026, 12, 1, 14, 59, 59, tzinfo=KST)
+        g_ok = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub), clock["t"], PERM)
+        clock["t"] = datetime(2026, 12, 1, 15, 0, 0, tzinfo=KST)
+        g_exp = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub), clock["t"], PERM)
+        rec("SE37c", "원장 기반 통합 광고 발송 2년 경계: 2024-12-01 15:00 서버 기록 → 2026-12-01 14:59:59 허용·15:00:00 CONSENT_EXPIRED",
+            g_ok.get("allowed") is True and g_exp.get("code") == "CONSENT_EXPIRED",
+            "%s/%s" % (g_ok.get("code"), g_exp.get("code")))
+
+        # 광고 수신동의만 2년 경과(마케팅 동의는 최신) → CONSENT_EXPIRED
+        d2 = tempfile.mkdtemp(prefix="bpick_mkexp_ad_")
+        clock2 = {"t": datetime(2024, 12, 1, 15, 0, 0, tzinfo=KST)}
+        lg2 = S.ConsentLedger(Path(d2) / "consent_events.jsonl", PERM, now_fn=lambda: clock2["t"])
+        try:
+            lg2.append_event(mk_event("PRIVACY_CONSENT_INTAKE", "GRANTED"), subject_ref="sub_mkexp_ad", intake_id="IN-20261231-000002")
+            lg2.append_event(mk_event("PRIVACY_CONSENT_AD_RECEIPT", "GRANTED", products=["COWAY_RENTAL"], channels=["SMS"]),
+                             subject_ref="sub_mkexp_ad", intake_id="IN-20261231-000002")
+            clock2["t"] = datetime(2026, 12, 30, 15, 0, 0, tzinfo=KST)
+            lg2.append_event(mk_event("PRIVACY_CONSENT_MARKETING", "GRANTED"), subject_ref="sub_mkexp_ad", intake_id="IN-20261231-000002")
+            clock2["t"] = datetime(2026, 12, 31, 15, 0, 0, tzinfo=KST)
+            g_ad_exp = S.can_send_marketing_message_with_ledger(lg2, marketing_claim("sub_mkexp_ad"), clock2["t"], PERM)
+            rec("SE37d", "원장 기반 통합 광고 발송: 마케팅 동의는 2026-12-30 최신이나 광고 수신동의가 2024-12-01 기록(2년 경과) → CONSENT_EXPIRED 차단",
+                g_ad_exp.get("allowed") is False and g_ad_exp.get("code") == "CONSENT_EXPIRED",
+                json.dumps(g_ad_exp, ensure_ascii=False)[:200])
+        finally:
+            shutil.rmtree(d2, ignore_errors=True)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    # GS 후보 ceCanSendMarketingMessage_ 동일 동작(quickjs 실행)
+    import quickjs as _qjs
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    ctx = _qjs.Context()
+    ctx.eval(gs)
+    ctx.eval("""
+    CE_RULES.approvalStatus='APPROVED'; CE_RULES.metaApprovalStatus='APPROVED';
+    CE_RULES.marketing.adSendEnabled=true; CE_RULES.marketing.crossShareEnabled=true; CE_RULES.marketing.crossProductEnabled=true;
+    CE_RULES.marketing.approvedCombinations=CE_RULES.combinations.map(function(c){return c.id;});
+    ['SMS','KAKAO'].forEach(function(k){ CE_RULES.marketing.channels[k].enabled=true; CE_RULES.marketing.channels[k].senderApproved=true; CE_RULES.marketing.channels[k].freeOptOut='080-000-0000'; });
+    CE_RULES.combinations.forEach(function(c){c.approved=true;});
+    var _mk={documentType:'PRIVACY_CONSENT_MARKETING',decision:'GRANTED',grantedAt:'2026-12-30T10:00:00+09:00',withdrawnAt:null,consentVersion:'V1.2',documentVersion:'V1.2',documentTextHash:'f86bd07e',evidenceRef:'landing-integrated',intakeId:'IN-1',requiredPrivacyGranted:true};
+    var _ad={documentType:'PRIVACY_CONSENT_AD_RECEIPT',decision:'GRANTED',grantedAt:'2026-12-30T10:00:00+09:00',withdrawnAt:null,consentVersion:'V1.2',documentVersion:'V1.2',documentTextHash:'3e6ece46',evidenceRef:'landing-integrated',intakeId:'IN-1',requiredPrivacyGranted:true,products:['COWAY_RENTAL'],channels:['SMS']};
+    var _req={businessId:'RENTAL',senderBusinessId:'RENTAL',product:'COWAY_RENTAL',channel:'SMS',marketingConsent:_mk,adReceiptConsent:_ad,isSubcontractedData:false,existingCustomer:false,proofVerified:true};
+    var _NOW=new Date('2026-12-31T06:00:00Z');
+    var GS_MK_OK=ceCanSendMarketingMessage_(_req,_NOW).code;
+    _mk.grantedAt='2024-12-01T10:00:00+09:00';
+    var GS_MK_EXP=ceCanSendMarketingMessage_(_req,_NOW).code;
+    _mk.grantedAt='2026-12-30T10:00:00+09:00'; _ad.grantedAt='2024-12-01T10:00:00+09:00';
+    var GS_AD_EXP=ceCanSendMarketingMessage_(_req,_NOW).code;
+    """)
+    gs_exp_ok = (ctx.eval("GS_MK_OK") == "OK" and ctx.eval("GS_MK_EXP") == "CONSENT_EXPIRED"
+                 and ctx.eval("GS_AD_EXP") == "CONSENT_EXPIRED" and "마케팅 동의 최대 2년 만료" in gs and "광고 수신 동의 최대 2년 만료" in gs)
+    rec("SE37e", "ConsentEvents.gs ceCanSendMarketingMessage_ 동일 반영(quickjs 실행): 마케팅 동의 2년 경과 CONSENT_EXPIRED·광고 수신동의 2년 경과 CONSENT_EXPIRED·정상 OK",
+        gs_exp_ok, "%s/%s/%s" % (ctx.eval("GS_MK_OK"), ctx.eval("GS_MK_EXP"), ctx.eval("GS_AD_EXP")))
+
+
+def test_final_revision_manual_review_lock():
+    lg, d = new_ledger()
+    try:
+        sub = lg.record_intake(mk_intake_full("idem_lock_base", phone="01000002020"))["subjectRef"]
+        p = mk_intake(idem="idem_lock_0001")
+        lg.fail_write_at = 3
+        lg.fail_rollback = True
+        caught = None
+        try:
+            lg.record_intake(p)
+        except S.StorageError as e:
+            caught = e
+        ok1 = (caught is not None and caught.code == "STORAGE_WRITE_FAILED" and caught.status == "ROLLBACK_FAILED"
+               and caught.extra.get("idempotencyState") == "MANUAL_REVIEW_LOCKED"
+               and caught.extra.get("retryable") is False and caught.extra.get("manualReviewRequired") is True
+               and caught.extra.get("locked") is True and bool(caught.extra.get("warning"))
+               and lg.intake_states.get("idem_lock_0001") == "MANUAL_REVIEW_LOCKED"
+               and lg.is_manual_review_locked("idem_lock_0001") and os.path.exists(lg._locks_path))
+        rec("SE38a", "저장 실패 + 롤백 실패(ROLLBACK_FAILED): STORAGE_WRITE_FAILED·status ROLLBACK_FAILED·idempotencyState MANUAL_REVIEW_LOCKED·retryable=false·manualReviewRequired=true·경고 반환·idempotencyKey 영속 잠금",
+            ok1, "%s extra=%s" % (caught and (caught.code, caught.status), json.dumps(caught.extra if caught else {}, ensure_ascii=False)[:240]))
+
+        lg._load()  # 롤백 실패로 남은 부분 행까지 포함한 현재 디스크 원장 상태
+        count_before = lg.count()
+        retry_err = None
+        try:
+            lg.record_intake(p)
+        except S.LedgerError as e:
+            retry_err = e
+        rec("SE38b", "잠긴 idempotencyKey 재시도: 자동 재시도 없이 즉시 MANUAL_REVIEW_LOCKED(503) 차단·retryable=false·manualReviewRequired=true·warning 반환·추가 저장 0건",
+            retry_err is not None and retry_err.code == "MANUAL_REVIEW_LOCKED" and retry_err.status == 503
+            and retry_err.extra.get("retryable") is False and retry_err.extra.get("manualReviewRequired") is True
+            and bool(retry_err.extra.get("warning")) and lg.count() == count_before,
+            "%s status=%s before=%s after=%s" % (retry_err and retry_err.code, retry_err and retry_err.status, count_before, lg.count()))
+
+        g_ad = S.can_send_ads_with_ledger(lg, ad_claim(sub, idempotencyKey="idem_lock_0001"), datetime(2026, 12, 31, 15, 0, tzinfo=KST), PERM)
+        g_mk = S.can_send_marketing_message_with_ledger(lg, marketing_claim(sub, idempotencyKey="idem_lock_0001"), datetime(2026, 12, 31, 15, 0, tzinfo=KST), PERM)
+        g_cs = S.can_cross_share_with_ledger(lg, "RENTAL>TELECOM", cs_claim(sub, "RENTAL>TELECOM", idempotencyKey="idem_lock_0001"), datetime(2026, 12, 31, 15, 0, tzinfo=KST), PERM)
+        rec("SE38c", "잠긴 키로 후속 광고·교차공유 판정 시도(gateAd·gateMarketingMessage·gateCrossShare): 동의 원장이 유효해도 통과 없이 즉시 MANUAL_REVIEW_LOCKED 차단 + 관리자 수동 점검 경고",
+            all(x.get("allowed") is False and x.get("code") == "MANUAL_REVIEW_LOCKED" and x.get("manualReviewRequired") is True
+                and x.get("retryable") is False and bool(x.get("warning")) and x.get("adminAlert") is True for x in (g_ad, g_mk, g_cs)),
+            "%s/%s/%s" % (g_ad.get("code"), g_mk.get("code"), g_cs.get("code")))
+
+        lg_reloaded = S.ConsentLedger(lg.path, REG, now_fn=lambda: NOW)
+        retry2 = None
+        try:
+            lg_reloaded.record_intake(p)
+        except S.LedgerError as e:
+            retry2 = e
+        rec("SE38d", "잠금 영속성: 원장 파일 재로딩(서버 재시작 상당) 후에도 잠긴 idempotencyKey 재시도 차단(MANUAL_REVIEW_LOCKED 유지)",
+            lg_reloaded.is_manual_review_locked("idem_lock_0001") and retry2 is not None and retry2.code == "MANUAL_REVIEW_LOCKED",
+            "locked=%s retry=%s" % (lg_reloaded.is_manual_review_locked("idem_lock_0001"), retry2 and retry2.code))
+
+        # HTTP: 첫 롤백 실패 → 503 + MANUAL_REVIEW_LOCKED 상태, 재시도 503 MANUAL_REVIEW_LOCKED, 게이트 200 allowed=false MANUAL_REVIEW_LOCKED
+        srv = S.make_server(lg, port=0)
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        base = "http://127.0.0.1:%d" % port
+        try:
+            p_http = mk_intake(idem="idem_lock_http_0001")
+            lg.fail_write_at = 2
+            lg.fail_rollback = True
+            st, r = http_json(base, "POST", "/api/intake/validate", {"intake": p_http})
+            st2, r2 = http_json(base, "POST", "/api/intake/validate", {"intake": p_http})
+            st3, g = http_json(base, "POST", "/api/gate/ad", {"record": ad_claim(sub, idempotencyKey="idem_lock_http_0001"), "now": "2026-12-31T14:00:00+09:00"})
+            st4, gc = http_json(base, "POST", "/api/gate/cross-share", {"comboId": "RENTAL>TELECOM", "record": cs_claim(sub, "RENTAL>TELECOM", idempotencyKey="idem_lock_http_0001"), "now": "2026-12-31T14:00:00+09:00"})
+            ok_http = (st == 503 and r.get("code") == "STORAGE_WRITE_FAILED" and r.get("status") == "ROLLBACK_FAILED"
+                       and r.get("idempotencyState") == "MANUAL_REVIEW_LOCKED" and r.get("retryable") is False
+                       and r.get("manualReviewRequired") is True and bool(r.get("warning"))
+                       and st2 == 503 and r2.get("ok") is False and r2.get("code") == "MANUAL_REVIEW_LOCKED"
+                       and r2.get("retryable") is False and r2.get("manualReviewRequired") is True
+                       and st3 == 200 and g.get("allowed") is False and g.get("code") == "MANUAL_REVIEW_LOCKED" and g.get("manualReviewRequired") is True
+                       and st4 == 200 and gc.get("allowed") is False and gc.get("code") == "MANUAL_REVIEW_LOCKED" and gc.get("manualReviewRequired") is True)
+            rec("SE38e", "HTTP 롤백 실패 잠금: 첫 요청 503 STORAGE_WRITE_FAILED·status ROLLBACK_FAILED·idempotencyState MANUAL_REVIEW_LOCKED·retryable=false → 재시도 503 MANUAL_REVIEW_LOCKED → gate/ad·gate/cross-share 200 allowed=false MANUAL_REVIEW_LOCKED(경고 플래그)",
+                ok_http, "%s %s / %s %s / %s %s / %s %s" % (st, r.get("status"), st2, r2.get("code"), st3, g.get("code"), st4, gc.get("code")))
+        finally:
+            srv.shutdown(); srv.server_close()
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+    gs = (REPO / "server" / "apps_script" / "ConsentEvents.gs").read_text(encoding="utf-8")
+    gs_need = ["MANUAL_REVIEW_LOCKED", "ceLockManualReview_", "ceIsManualReviewLocked_", "ceManualReviewGate_",
+               "ceTestFailRollbackForIsolatedTest_", "CE_TEST_FAIL_ROLLBACK_", "CONSENT_MANUAL_REVIEW_LOCKED_KEYS",
+               "manualReviewRequired = true", "retryable = false", "원장 저장 실패·롤백 실패로 잠긴 idempotencyKey"]
+    rec("SE38f", "ConsentEvents.gs 동일 반영: MANUAL_REVIEW_LOCKED 영속 잠금(ScriptProperties)·재시도/게이트 즉시 차단·retryable=false·롤백 실패 주입 테스트 함수·경고 문구",
+        all(x in gs for x in gs_need), str([x for x in gs_need if x not in gs]))
+
+
 def main():
     log_path = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     artifacts_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else None
@@ -998,6 +1282,9 @@ def main():
     test_rev3_time_manipulation()
     test_rev3_ledger_gates_and_withdrawal()
     test_rev3_mobile_rental_combo()
+    test_final_revision_scope_validation()
+    test_final_revision_marketing_message_expiry()
+    test_final_revision_manual_review_lock()
 
     passed = sum(1 for r in RESULTS if r["ok"])
     failed = [r for r in RESULTS if not r["ok"]]
