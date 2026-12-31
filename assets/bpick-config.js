@@ -20,10 +20,10 @@
   var META = {
     workId: 'BPICK-PLATFORM-LEGAL-20261231',
     schemaVersion: '1.2.0',
-    configVersion: '2026-12-31.V1.2-draft',
+    configVersion: '2026-12-31.V1.2',
     legalVersion: 'V1.2',
-    approvalStatus: 'DRAFT_TEST_ONLY',
-    approvalStatusKo: '개발 검증용 초안 · 대표 승인·운영 배포 승인 전',
+    approvalStatus: 'APPROVED',
+    approvalStatusKo: '대표 승인 완료 · 운영 배포',
     sourceDocId: '1heOr8EQeGqim5a_UB4NgfsycyHhEEsdcLvmv2_XRzvc',
     sourceDocTitle: 'B픽 PLATFORM 공통 운영 표준 V1.2 구축 설계안 [운영 기준 확정·개발 검증용]',
     siteOrigin: 'https://bpickmall.co.kr',
@@ -41,9 +41,9 @@
     weekendReplyPolicy: '주말·공휴일 문의 접수 가능 · 상담 가능 시 순차 회신 (고정 상담시간 미확정 · 실시간 응답 보장 아님)',
     /* 호스팅서비스 제공자(전자상거래법 시행령 제11조의4 표시사항): 실제 계약 주체 확인 전이므로 null.
        GitHub Pages 후보값은 확인 전이며 공개 확정값이 아니다. */
-    hostingProvider: null,
+    hostingProvider: 'GitHub, Inc.',
     hostingProviderCandidate: 'GitHub, Inc.',
-    hostingProviderStatus: '확인 필요 (실제 호스팅 계약 주체·법정 상호 확인 전 · 후보 GitHub, Inc., 공개 미확정)',
+    hostingProviderStatus: '대표 확정 (2026-12-31) — 호스팅서비스 제공자: GitHub, Inc.',
     hostingProviderNote: 'Apps Script 등 별도 호스팅 화면은 실제 제공자 법정 상호를 확인해 독립 설정해야 합니다.',
     copyrightTemplate: 'Copyright © {year} BPICK. All rights reserved.',
     /* 공통 링크(정책 6종) — 실제 페이지(policy/)와 1:1 연결 */
@@ -70,13 +70,13 @@
       medicalDeviceNo: '제2026-4490260-00002호',
       displayRegion: '충청남도 천안시 동남구',
       fullAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905호 R106호(청당동, 랜드마크원)',
-      complaintAddress: null, /* 민원처리 주소: 등록증상 주소와 동일 여부 확인 전 미확정 */
+      complaintAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905호 R106호(청당동, 랜드마크원)', /* 민원처리 주소: 사업장 소재지와 동일 (2026-12-31 대표 확정) */
       phone: '010-8817-2515',
       phoneNote: '대표 확정 · 실제 연결 검수 예정',
       email: 'bpick88s@gmail.com',
       kakaoUrl: 'https://pf.kakao.com/_rxaiYn',
       kakaoLabel: '코웨이 B픽 대리점 카카오톡 상담',
-      businessVerifyUrl: null, /* 공정위 사업자정보확인 실제 사업자 연결 확인 전 */
+      businessVerifyUrl: 'https://www.ftc.go.kr/bizCommPop.do?wrkr_no=5791003157', /* 공정위 사업자정보확인: 사업자등록번호 579-10-03157 숫자만 (2026-12-31 대표 확정) */
       preApprovalUrl: null,
       products: ['COWAY_RENTAL'],
       marketingProductLabel: '코웨이 렌탈',
@@ -94,13 +94,13 @@
       medicalDeviceNo: null, /* 의료기기 판매업 신고번호: 렌탈(코웨이)만 해당 */
       displayRegion: '충청남도 천안시 동남구',
       fullAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)',
-      complaintAddress: null, /* 민원처리 주소: 등록증상 주소와 동일 여부 확인 전 미확정 */
+      complaintAddress: '충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)', /* 민원처리 주소: 사업장 소재지와 동일 (2026-12-31 대표 확정) */
       phone: '010-6442-2516',
       phoneNote: '2026.12.31 대표 확정 · 실제 연결 검수 예정',
       email: 'bpick88s@gmail.com',
       kakaoUrl: 'https://pf.kakao.com/_TxfqQn',
       kakaoLabel: '다쏜다 B픽통신점 카카오톡 상담',
-      businessVerifyUrl: null,
+      businessVerifyUrl: 'https://www.ftc.go.kr/bizCommPop.do?wrkr_no=2523701682', /* 공정위 사업자정보확인: 252-37-01682 (2026-12-31 대표 확정) */
       preApprovalUrl: null, /* 온라인 판매점 사전승낙 확인 링크: 유효성·표시대상 확인 후 해당 시만 표시 (휴대폰 활성화 시 필수) */
       preApprovalDocument: null, /* 휴대폰 사전승낙서 발급·확인 정보(발급번호·확인일 등): 미확정 — 휴대폰 활성화 시 필수 */
       preApprovalConfirmed: false, /* 휴대폰 사전승낙서 발급·유효성 대조 완료 여부: 미확인 — 휴대폰 활성화 시 true 필수 */
@@ -177,8 +177,8 @@
   /* ---------- 개인정보 보유기간·동의 기준 (V1.2 §06·§07·§10) ---------- */
   var CONSENT = {
     version: 'V1.2',
-    approvalStatus: 'DRAFT_TEST_ONLY',
-    effectiveAt: null, /* 시행일 [승인 후 확정] */
+    approvalStatus: 'APPROVED',
+    effectiveAt: '2027-01-01', /* 시행일: 2026-12-31 대표 확정 */
     required: {
       code: 'REQUIRED_PRIVACY',
       purposeCode: 'INTAKE_CONSULTATION',
@@ -320,38 +320,38 @@
   var LEGAL_DOCS = {
     terms: {
       key: 'terms', docType: 'TERMS', title: '이용약관', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '시행일 [승인 후 확정]',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 초안(비회원 상담형) — 최초 작성 (이전 버전 없음)'
     },
     privacy: {
       key: 'privacy', docType: 'PRIVACY_POLICY', title: '개인정보처리방침', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '시행일 [미정]',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 초안(사업자별 생성) — 최초 작성 (이전 버전 없음)'
     },
     contractGuide: {
       key: 'contractGuide', docType: 'CONTRACT_GUIDE', title: '가입 및 계약 안내', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '시행일 [승인 후 확정]',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 — 기존 12/24 코웨이 확정 문구·인터넷 V1.6 조건 무변경 정리'
     },
     subsidyRefund: {
       key: 'subsidyRefund', docType: 'SUBSIDY_REFUND_GUIDE', title: '가입지원금 및 반환 안내', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '시행일 [승인 후 확정]',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 — 기존 가입지원금 반환 규정(12/24 대표 확정본) 문구·조건 무변경'
     },
     supportFaq: {
       key: 'supportFaq', docType: 'SUPPORT_FAQ', title: '고객지원 및 FAQ', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '운영 기준 2026.12.31',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 — 기존 고객 FAQ·고객센터 운영시간 통합'
     },
     businessInfo: {
       key: 'businessInfo', docType: 'BUSINESS_INFO', title: '사업자정보확인', version: 'V1.2',
-      effectiveAt: null, effectiveNote: '등록증 확인 2026.12.14 기준',
-      approvalStatus: 'DRAFT — 대표 승인 전',
+      effectiveAt: '2027-01-01', effectiveNote: '시행일 2027-01-01',
+      approvalStatus: 'APPROVED',
       changeSummary: 'V1.2 — 사업자 등록증 표시사항 통합'
     }
   };

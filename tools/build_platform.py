@@ -660,16 +660,22 @@ def biz_dl(b):
         rows.append(("의료기기 판매업 신고번호", b["medicalDeviceNo"]))
     rows += [
         ("사업장 소재지", b["fullAddress"]),
-        ("민원처리 주소", "확인 필요 (등록증상 주소와 동일 여부 확인 전 미확정)"),
+        ("민원처리 주소", b.get("complaintAddress") or "확인 필요 (등록증상 주소와 동일 여부 확인 전 미확정)"),
         ("고객센터", b["phone"] + " (" + b["phoneNote"] + ")"),
         ("공통 이메일", b["email"]),
         ("카카오톡 채널", b["kakaoUrl"]),
-        ("사업자정보확인 (공정위)", b["businessVerifyUrl"] or "확인 필요 (실제 사업자 연결 전 미확정)"),
+        ("사업자정보확인 (공정위)", b.get("businessVerifyUrl") or "확인 필요 (실제 사업자 연결 전 미확정)"),
     ]
     if b["businessId"] == "TELECOM":
         rows.append(("온라인 판매점 사전승낙 확인 링크", "확인 필요 (유효성·표시대상 확인 후 해당 시만 표시)"))
-    return '<dl class="bp-policy-dl">' + "".join(
-        "<div><dt>%s</dt><dd>%s</dd></div>" % (esc(k), esc(v)) for k, v in rows) + "</dl>"
+    parts = []
+    for k, v in rows:
+        if k == "사업자정보확인 (공정위)" and str(v).startswith("https://"):
+            dd = '<a class="bp-biz-link" href="%s" target="_blank" rel="noopener noreferrer">%s</a>' % (esc(v), esc(v))
+        else:
+            dd = esc(v)
+        parts.append("<div><dt>%s</dt><dd>%s</dd></div>" % (esc(k), dd))
+    return '<dl class="bp-policy-dl">' + "".join(parts) + "</dl>"
 
 
 def policy_bodies(pl):
@@ -679,6 +685,7 @@ def policy_bodies(pl):
     T = c["BUSINESSES"]["TELECOM"]
     M = c["MARKETING"]
     K = c["CONSENT"]
+    APPROVED = (c["META"].get("approvalStatus") == "APPROVED")
     bodies = {}
 
     # ---------------- 이용약관 V1.2 초안 ----------------
@@ -691,12 +698,15 @@ def policy_bodies(pl):
         ("제6조 (취소·철회·해지 및 분쟁)", "이용자는 담당 고객센터에 문의할 수 있으며 계약 체결 사업자와 관계 법령에 따라 절차·기간·비용을 안내받는다. 적용 법령에 따른 청약철회·환급 및 손해배상 권리를 제한하지 않는다. 정당한 청약철회에 위약금을 부당하게 요구하지 않는다. 실제 계약별 반환 조항의 적법성과 공정성은 별도 검토한다. 법 제17·18조 등 정당한 청약철회·반품권은 우선하며, 지원금 안내서는 개별 혜택 조건에 한정된다. 단순 철회를 이유로 위약금이나 손해배상 성격의 금액을 일률 부과하지 않는다. 기존 지급액 반환·교체 차액 정산은 계약별 적법한 원상회복 여부 및 예외를 별도 검토·승인 후 고지하며 약관에서 포괄 동의로 대신하지 않는다."),
         ("제7조 (개인정보)", "개인정보는 별도 개인정보처리방침 및 수집·이용 등 고지에 따라 처리한다. 선택 동의를 거부했다는 이유로 기본 상담을 제한하지 않는다."),
         ("제8조 (서비스 변경·민원)", "서비스 변경·중단 시 필요한 사항을 안내하고 이용자의 법적 권리를 보장한다. 불만은 사업자별 고객센터와 공통 이메일을 통해 접수·처리한다. 사업자는 자신의 귀책에 따른 책임을 배제하지 않는다. 고객센터 평일 09:00~18:00, 온라인 문의 24시간 접수, 주말·공휴일 문의 접수 및 상담 가능 시 회신. 실시간 응답 보장 아님."),
-        ("제9조 (시행 및 개정)", "시행일 [승인 후 확정], 버전 V1.2. 변경 내용·시행일을 쉽게 확인할 수 있게 공지하고 필요한 경우 개별 고지·동의를 거친다. 기존 적용 조건과 법적 권리는 보존한다. 준거는 대한민국 법령이며 분쟁 관할은 법령에 따른다."),
+        ("제9조 (시행 및 개정)", "시행일 %s, 버전 V1.2. 변경 내용·시행일을 쉽게 확인할 수 있게 공지하고 필요한 경우 개별 고지·동의를 거친다. 기존 적용 조건과 법적 권리는 보존한다. 준거는 대한민국 법령이며 분쟁 관할은 법령에 따른다." % (c["LEGAL_DOCS"]["terms"].get("effectiveAt") or "[승인 후 확정]")),
     ]
-    terms_html = '<section class="bp-policy-card"><p class="bp-policy-tag">V1.2 초안 · 비회원 상담형</p>'
+    terms_html = '<section class="bp-policy-card"><p class="bp-policy-tag">V1.2%s · 비회원 상담형</p>' % ('' if APPROVED else ' 초안')
     for h, body in articles:
         terms_html += '<div class="bp-article"><strong>%s</strong><p>%s</p></div>' % (esc(h), esc(body))
-    terms_html += '<p class="bp-policy-tag warn">검토 조건</p><p>실제 통신판매/중개에 해당하는 페이지는 공정위 표준약관·약관규제법 및 거래조건 법정 고지 항목을 비교하고 직접 판매·결제·청약 철회 조항을 별도 확정한다. 본 초안만으로 판매 페이지 공개 금지.</p></section>'
+    if not APPROVED:
+        terms_html += '<p class="bp-policy-tag warn">검토 조건</p><p>실제 통신판매/중개에 해당하는 페이지는 공정위 표준약관·약관규제법 및 거래조건 법정 고지 항목을 비교하고 직접 판매·결제·청약 철회 조항을 별도 확정한다. 본 초안만으로 판매 페이지 공개 금지.</p></section>'
+    else:
+        terms_html += '</section>'
     terms_html += ('<section class="bp-policy-card"><h2>운영 사업자</h2>'
                    '<h3>코웨이 B픽 대리점 (렌탈)</h3>' + biz_dl(R) +
                    '<h3>다쏜다 B픽통신점 (인터넷·IPTV)</h3>' + biz_dl(T) +
@@ -727,10 +737,11 @@ def policy_bodies(pl):
         legal_li = "".join("<li>%s: %s</li>" % (esc(x["kind"]), ("%d개월" % x["months"] if x["months"] < 60 else "%d년(%d개월)" % (x["months"] // 12, x["months"]))) for x in rows)
         out = []
         out.append('<section class="bp-policy-card" id="%s">' % esc(b["businessInfoAnchor"]))
-        out.append('<p class="bp-policy-tag">%s · V1.2 초안</p>' % esc(b["legalName"]))
-        out.append('<h2>%s 개인정보처리방침 (V1.2 초안)</h2>' % esc(b["legalName"]))
-        out.append('<h3>1. 개인정보처리자</h3><p>%s, 대표 %s, %s, 고객센터 %s · 공통 이메일 %s. 민원처리 주소: 확인 필요(등록증상 주소와 동일 여부 확인 전 미확정). 통합 페이지에서 문의 분야로 담당자를 구분하며 모든 정보가 두 사업자에 자동 공유된다고 고지하지 않는다.</p>' % (
-            esc(b["legalName"]), esc(b["repName"]), esc(b["fullAddress"]), esc(b["phone"]), esc(C["commonEmail"])))
+        out.append('<p class="bp-policy-tag">%s · V1.2%s</p>' % (esc(b["legalName"]), '' if APPROVED else ' 초안'))
+        out.append('<h2>%s 개인정보처리방침 (V1.2%s)</h2>' % (esc(b["legalName"]), '' if APPROVED else ' 초안'))
+        complaint_txt = b.get("complaintAddress") or "확인 필요(등록증상 주소와 동일 여부 확인 전 미확정)"
+        out.append('<h3>1. 개인정보처리자</h3><p>%s, 대표 %s, %s, 고객센터 %s · 공통 이메일 %s. 민원처리 주소: %s. 통합 페이지에서 문의 분야로 담당자를 구분하며 모든 정보가 두 사업자에 자동 공유된다고 고지하지 않는다.</p>' % (
+            esc(b["legalName"]), esc(b["repName"]), esc(b["fullAddress"]), esc(b["phone"]), esc(C["commonEmail"]), esc(complaint_txt)))
         out.append('<h3>2. 목적·항목·근거</h3><p>문의 회신 및 견적 상담을 위해 성명(필요 시), 연락처, 희망 상품을 수집한다. 설치가능 여부 확인이 필요하면 시·구 또는 필요한 주소 범위와 현재 이용조건을 단계적으로 요청한다. 기본 상담은 동의에 근거하는 설계이며 계약체결 요청 조치 및 법적 보존 등 동의 외 근거를 쓰는 부분은 항목별 별도 표시한다. 자유기재란에 주민등록번호·계좌번호·인증번호·건강정보 등을 입력하지 않도록 안내한다.</p>')
         out.append('<h3>3. 보유기간 (대표 확정)</h3><p>일반 상담정보는 상담 종료일로부터 90일 보관 후 지체 없이 파기한다. 종료는 정상 종결, 고객 거절·철회 또는 마지막 실제 회신 요청 후 30일 무응답 시로 한다. 목적 소멸 시 법적 보존 근거 없는 정보는 지체 없이 파기하고 보유기간 연장을 위한 반복 연락을 하지 않는다. 마케팅은 유효 동의일부터 최대 2년 또는 철회·목적 소멸 중 먼저 도래하는 시점까지 처리한다. 기간 연장 시 별도 적법 근거가 필요하다. 이는 B픽 자체 기간이며 법정 2년 수신동의 확인 주기와 구분된다.</p>')
         out.append('<p>계약·청약철회·결제·공급·분쟁 기록과 보안기록은 법적 근거·기간별로 분리한다. 동의 증빙 별도 보존기간은 적법 근거 확인 후 명시하며 무기한 보관하지 않는다. 법정 보존분은 마케팅 재사용을 금지한다.</p><ul>' + legal_li + '</ul><p><small>위 기간은 전자상거래법 시행령 제6조에 따른 실제 해당 거래기록 기준이며 단순 상담 개인정보 전체에 적용되지 않는다. ' + esc(K["retention"]["securityLogs"]) + '</small></p>')
@@ -742,8 +753,10 @@ def policy_bodies(pl):
         out.append('<h3>8. 이용자 권리</h3><p>열람, 정정·삭제, 처리정지 및 동의 철회 등 법정 권리를 개인정보 담당 이메일(%s) 또는 고객센터(%s)에서 행사할 수 있다. 본인 또는 적법한 대리인 여부 확인 후 법적 절차에 따라 처리한다. 만 14세 미만의 직접 수집을 지양하고 필요한 경우 법정대리인 동의 및 확인 절차를 마련한다.</p>' % (esc(C["commonEmail"]), esc(b["phone"])))
         out.append('<h3>9. 안전성 확보 및 사고 대응 (공개 초안)</h3><p>개인정보의 안전한 관리와 권리보호를 위해 필요한 기술적·관리적·물리적 보호조치를 시행하고 법정 통지·신고와 피해구제를 이행한다. 사업주인 복헌수는 개인정보 보호법 제30조의3의 최종 책임자로서 인력·예산·관리조치를 실효성 있게 마련한다. 실제 조치 확인 전 시행 완료라고 표시하지 않는다.</p><p>분실·도난·유출·위조·변조·훼손에 대비하여 즉시 접근 차단, 증거 보존, 영향 범위 조사·피해 최소화, 회수·삭제 및 보호책임자/대표 보고 절차를 둔다. 법 제34조제1항 및 시행령 제39조의 확정 유출등 통지는 지체 없이, 법정 시한 72시간 내에 한다(부득이한 사유의 예외는 조문에 따름). 통지에는 항목, 시점·경위, 피해 최소화 방법, 대응·구제 절차, 담당 연락처, 손해배상·법정손해배상·분쟁조정 권리와 행사 안내 등을 포함한다. 제34조제2항 및 시행령 제39조의2의 가능성 인지 요건에 해당하면 확정 전이라도 제39조의3에 따라 해당 시점부터 72시간 이내 가능성 통지, 추가 통지 예정 및 실제 유출이 아닌 확인 시 즉시 통지한다. 시행령 제40조의 신고 요건 및 시한(해당 시 72시간 이내)도 별도 평가한다. 사고 대응 모의 테스트만 허용한다.</p>')
         out.append('<h3>10. 자동 수집</h3><p>현재 견적 페이지의 브라우저 선택값 저장(localStorage)이 확인되어 있다. 실제 쿠키·로컬저장소·서버 접속로그·분석태그·유입 파라미터 조사 후 목적, 항목, 기간, 거부 방법을 명시한다. 개인 식별정보를 URL·분석도구에 넣지 않는다. 미실시 마케팅 추적을 실시한다고 쓰지 않는다(확인 필요).</p>')
-        out.append('<h3>11. 보호책임자 및 권익침해</h3><p>개인정보 보호책임자: 복헌수 / %s / 고객센터 %s. 개인정보침해 신고(privacy.kisa.or.kr / 118), 개인정보 분쟁조정(kopico.co.kr / 1833-6972) 등 공식 연락처는 공개 전 최신 확인. 시행일 [미정], V1.2. 변경 이력 및 이전 버전 열람 경로 제공.</p>' % (esc(C["commonEmail"]), esc(b["phone"])))
-        out.append('<p class="bp-policy-tag warn">공개 전 확인 필요</p><p>공개 전 구현 및 실제 처리현황과 일치하지 않는 문구, 미확정 대괄호, ‘제공/위탁 없음’ 추정문을 모두 제거한다. 이용약관과 별도 링크로 항상 접근 가능하게 한다. 개인정보위 2026.4 작성지침의 중요 변경 전 또는 즉시 고지와 경미한 변경의 합리적 일괄 고지 기준을 반영한다.</p>')
+        eff = c["LEGAL_DOCS"]["privacy"].get("effectiveAt") or "[미정]"
+        out.append('<h3>11. 보호책임자 및 권익침해</h3><p>개인정보 보호책임자: 복헌수 / %s / 고객센터 %s. 개인정보침해 신고(privacy.kisa.or.kr / 118), 개인정보 분쟁조정(kopico.co.kr / 1833-6972) 등 공식 연락처는 공개 전 최신 확인. 시행일 %s, V1.2. 변경 이력 및 이전 버전 열람 경로 제공.</p>' % (esc(C["commonEmail"]), esc(b["phone"]), esc(eff)))
+        if not APPROVED:
+            out.append('<p class="bp-policy-tag warn">공개 전 확인 필요</p><p>공개 전 구현 및 실제 처리현황과 일치하지 않는 문구, 미확정 대괄호, ‘제공/위탁 없음’ 추정문을 모두 제거한다. 이용약관과 별도 링크로 항상 접근 가능하게 한다. 개인정보위 2026.4 작성지침의 중요 변경 전 또는 즉시 고지와 경미한 변경의 합리적 일괄 고지 기준을 반영한다.</p>')
         out.append('</section>')
         return "".join(out)
 
@@ -881,16 +894,18 @@ def policy_bodies(pl):
               '<div><dt>고객센터 운영시간</dt><dd>' + esc(C["supportHours"]) + '</dd></div>'
               '<div><dt>온라인 문의</dt><dd>' + esc(C["onlineIntakeHours"]) + '</dd></div>'
               '<div><dt>주말·공휴일</dt><dd>' + esc(C["weekendReplyPolicy"]) + '</dd></div>'
-              '<div><dt>호스팅서비스 제공자</dt><dd>확인 필요 (실제 호스팅 계약 주체·법정 상호 확인 전 · 후보 GitHub, Inc., 공개 미확정)</dd></div>'
+              '<div><dt>호스팅서비스 제공자</dt><dd>' + esc(C.get("hostingProvider") or "확인 필요 (실제 호스팅 계약 주체·법정 상호 확인 전 · 후보 GitHub, Inc., 공개 미확정)") + '</dd></div>'
               '</div><p><small>' + esc(C["hostingProviderNote"]) + '</small></p></section>')
-    bi.append('<section class="bp-policy-card"><h2>공개 전 확인 필요 항목</h2><ul>'
-              '<li>민원처리 주소의 등록증상 주소 동일 여부</li>'
-              '<li>최신 통신판매업·의료기기 신고증 원문 및 변경 신고 여부</li>'
-              '<li>호스팅서비스 제공자 법정 상호(페이지·배포 환경별 계약 주체 확인)</li>'
-              '<li>공정위 사업자정보확인 링크의 실제 사업자 연결</li>'
-              '<li>온라인 판매점 사전승낙 확인 링크의 유효성·표시대상</li>'
-              '<li>2027.1.21 예정 법령 및 최신 시행령·시행규칙 변경 영향</li>'
-              '<li>고객센터 번호 실제 연결·채널 검수</li></ul></section>')
+    check_items = ['최신 통신판매업·의료기기 신고증 원문 및 변경 신고 여부',
+                   '온라인 판매점 사전승낙 확인 링크의 유효성·표시대상',
+                   '2027.1.21 예정 법령 및 최신 시행령·시행규칙 변경 영향',
+                   '고객센터 번호 실제 연결·채널 검수']
+    if not APPROVED:
+        check_items = ['민원처리 주소의 등록증상 주소 동일 여부',
+                       '호스팅서비스 제공자 법정 상호(페이지·배포 환경별 계약 주체 확인)',
+                       '공정위 사업자정보확인 링크의 실제 사업자 연결'] + check_items
+    bi.append('<section class="bp-policy-card"><h2>확인 필요 항목</h2><ul>'
+              + ''.join('<li>%s</li>' % esc(x) for x in check_items) + '</ul></section>')
     bodies["business-info"] = "".join(bi)
 
     return bodies
@@ -905,6 +920,12 @@ def policy_page(pl, key, body):
     )
     footer = pl.footer("INTEGRATED", "../", "policy-" + key, cta=False)
     title = doc["title"]
+    approved = (c["META"].get("approvalStatus") == "APPROVED")
+    badge = ("V1.2 · 시행일 " + doc["effectiveAt"]) if (approved and doc.get("effectiveAt")) else "V1.2 초안 · 개발 검증용"
+    title_suffix = "" if approved else " (V1.2 초안)"
+    status_label = "승인 완료(APPROVED)" if doc.get("approvalStatus") == "APPROVED" else doc["approvalStatus"]
+    draft_note = ("" if approved else
+        '<div class="bp-draft-note"><strong>개발 검증용 초안입니다.</strong> 이 문서는 「B픽 PLATFORM 공통 운영 표준 V1.2 구축 설계안」에 따른 테스트 사본 구현물이며 법률 적합성 최종 의견이나 공개 확정 약관이 아닙니다. 확정되지 않은 법정 항목은 추정하지 않고 <strong>확인 필요</strong>로 표시했습니다. 공개·운영 배포는 별도 승인 후입니다.</div>')
     return """<!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -913,7 +934,7 @@ def policy_page(pl, key, body):
 <meta name="color-scheme" content="only light" />
 <meta name="theme-color" content="#0B1B33" />
 <meta name="robots" content="noindex, nofollow" />
-<title>%(title)s · B픽몰 (V1.2 초안)</title>
+<title>%(title)s · B픽몰%(titleSuffix)s</title>
 <link rel="canonical" href="https://bpickmall.co.kr/policy/%(key)s.html" />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
@@ -924,14 +945,14 @@ def policy_page(pl, key, body):
 <div class="bp-policy-body">
 <header class="bp-policy-head"><div class="bp-policy-head-in">
   <a class="bp-policy-brand" href="../">BPICK · B픽몰</a>
-  <span class="bp-policy-badge">V1.2 초안 · 개발 검증용</span>
+  <span class="bp-policy-badge">%(badge)s</span>
   <a class="bp-policy-home" href="../">홈으로</a>
 </div></header>
 <nav class="bp-policy-tabs" aria-label="정책 및 고객지원 문서"><div class="bp-policy-tabs-in">%(tabs)s</div></nav>
 <main id="main" class="bp-policy-main">
   <h1>%(title)s</h1>
   <p class="bp-policy-meta">문서 유형 %(docType)s · 버전 %(ver)s · %(effective)s · 상태: %(status)s</p>
-  <div class="bp-draft-note"><strong>개발 검증용 초안입니다.</strong> 이 문서는 「B픽 PLATFORM 공통 운영 표준 V1.2 구축 설계안」에 따른 테스트 사본 구현물이며 법률 적합성 최종 의견이나 공개 확정 약관이 아닙니다. 확정되지 않은 법정 항목은 추정하지 않고 <strong>확인 필요</strong>로 표시했습니다. 공개·운영 배포는 별도 승인 후입니다.</div>
+  %(draftNote)s
   %(body)s
 </main>
 </div>
@@ -946,7 +967,8 @@ def policy_page(pl, key, body):
 """ % {
         "title": esc(title), "key": key, "tabs": tabs, "docType": esc(doc["docType"]),
         "ver": esc(doc["version"]), "effective": esc(doc["effectiveNote"]),
-        "status": esc(doc["approvalStatus"]), "body": body, "footer": footer,
+        "status": esc(status_label), "body": body, "footer": footer,
+        "badge": esc(badge), "titleSuffix": esc(title_suffix), "draftNote": draft_note,
     }
 
 

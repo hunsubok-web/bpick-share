@@ -157,7 +157,7 @@
       + '    </div>'
       + crossShareHTML
       + '  </div>'
-      + '  <p class="bp-consent-meta">문서 버전 V1.2 (개발 검증용 초안 · 시행일 승인 후 확정) · 상담 종료 후 90일 보관 · 마지막 회신 요청 후 30일 무응답 종결 · 마케팅 최대 2년</p>'
+      + '  <p class="bp-consent-meta">문서 버전 ' + esc(C.CONSENT.version) + ' (' + (C.CONSENT.approvalStatus === 'APPROVED' ? '시행일 ' + esc(C.CONSENT.effectiveAt || '') : '개발 검증용 초안 · 시행일 승인 후 확정') + ') · 상담 종료 후 90일 보관 · 마지막 회신 요청 후 30일 무응답 종결 · 마케팅 최대 2년</p>'
       + ' </fieldset>'
       + ' <span class="err" id="errConsent" role="alert">[필수] 개인정보 수집·이용에 동의해 주세요.</span>'
       + '</div>';

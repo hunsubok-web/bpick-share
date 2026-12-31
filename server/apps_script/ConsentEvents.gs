@@ -57,8 +57,8 @@ var CE_MANUAL_REVIEW_STORE_KEY_ = 'CONSENT_MANUAL_REVIEW_LOCKED_KEYS';
 var CE_MANUAL_REVIEW_WARNING_ = '관리자 수동 점검 필요: 원장 저장 실패 후 롤백까지 실패하여 해당 idempotencyKey 가 MANUAL_REVIEW_LOCKED 상태로 잠겼습니다. 자동 재시도·후속 광고/교차공유 판정은 차단됩니다.';
 var CE_RULES = {
   consentVersion: 'V1.2',
-  approvalStatus: 'DRAFT_TEST_ONLY',
-  metaApprovalStatus: 'DRAFT_TEST_ONLY',
+  approvalStatus: 'APPROVED',
+  metaApprovalStatus: 'APPROVED',
   retention: { consultationDays: 90, noResponseCloseDays: 30, marketingMaxYears: 2, reconfirmYears: 2, withdrawalNoticeDays: 14 },
   quietHours: { startHour: 21, endHour: 8 },
   marketing: {

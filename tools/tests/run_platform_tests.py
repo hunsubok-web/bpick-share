@@ -90,9 +90,9 @@ def unit_tests():
         'data-business="TELECOM"' in f_tel and 'data-business="RENTAL"' not in f_tel
         and "코웨이 B픽 대리점" not in f_tel and "010-8817-2515" not in f_tel
         and "제2026-4490260-00002호" not in f_tel and "010-6442-2516" in f_tel)
-    rec("T01d", "푸터 3종 공통: 메뉴 6종 실제 정책 페이지 링크 + 카톡 CTA + 호스팅 확인 필요 + 공통 이메일·보호책임자 1회",
+    rec("T01d", "푸터 3종 공통: 메뉴 6종 실제 정책 페이지 링크 + 카톡 CTA + 호스팅서비스 제공자(GitHub, Inc. 확정값) + 공통 이메일·보호책임자 1회",
         all(all(lbl in f for lbl in ["이용약관", "개인정보처리방침", "가입 및 계약 안내", "가입지원금 및 반환 안내", "고객지원 및 FAQ", "사업자정보확인"]) for f in (f_int, f_ren, f_tel))
-        and all(f.count("호스팅서비스 제공자") == 1 and "확인 필요" in f for f in (f_int, f_ren, f_tel))
+        and all(f.count("호스팅서비스 제공자") == 1 and "GitHub, Inc." in f and "확인 필요" not in f.split("호스팅서비스 제공자")[1][:60] for f in (f_int, f_ren, f_tel))
         and all(f.count(">bpick88s@gmail.com<") == 1 and f.count("개인정보 보호책임자") == 1 for f in (f_int, f_ren, f_tel))
         and all("bp-cta-kakao" in f for f in (f_int, f_ren, f_tel)))
 
@@ -103,10 +103,15 @@ def unit_tests():
               "충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)"]
     rec("T02a", "사업자 정보 정확성(코웨이 B픽 대리점)", all(x in f_ren for x in need) and "제2026-4490260-00002호" in f_ren)
     rec("T02b", "사업자 정보 정확성(다쏜다 B픽통신점)", all(x in f_tel for x in need_t) and "의료기기" not in f_tel)
-    rec("T02c", "미확정 법정 필드는 추정하지 않고 '확인 필요' 표시(민원처리 주소·호스팅·공정위 링크)",
-        all("민원처리 주소" in f and "확인 필요" in f for f in (f_ren, f_tel, f_int))
-        and C["BUSINESSES"]["RENTAL"]["complaintAddress"] is None and C["BUSINESSES"]["TELECOM"]["complaintAddress"] is None
-        and C["COMMON"]["hostingProvider"] is None and C["BUSINESSES"]["RENTAL"]["businessVerifyUrl"] is None)
+    rec("T02c", "확정 법정 필드 반영(2026-12-31 대표 승인): 민원처리 주소(사업장 소재지)·공정위 사업자정보확인 링크(등록번호 숫자)·호스팅서비스 제공자(GitHub, Inc.)가 푸터 3종에 표시·'확인 필요' 0건",
+        all("민원처리 주소" in f and "확인 필요" not in f.split("민원처리 주소")[1][:120] for f in (f_ren, f_tel, f_int))
+        and "wrkr_no=5791003157" in f_ren and "wrkr_no=2523701682" in f_tel
+        and all("GitHub, Inc." in f for f in (f_int, f_ren, f_tel))
+        and C["BUSINESSES"]["RENTAL"]["complaintAddress"] == "충청남도 천안시 동남구 청수5로 3, 9층 904.905호 R106호(청당동, 랜드마크원)"
+        and C["BUSINESSES"]["TELECOM"]["complaintAddress"] == "충청남도 천안시 동남구 청수5로 3, 9층 904.905-R301호(청당동, 랜드마크원)"
+        and C["COMMON"]["hostingProvider"] == "GitHub, Inc."
+        and C["BUSINESSES"]["RENTAL"]["businessVerifyUrl"] == "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=5791003157"
+        and C["BUSINESSES"]["TELECOM"]["businessVerifyUrl"] == "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=2523701682")
 
     # --- 4/5. 동의 UI 초기값·필수/선택 구조 ---
     ch = js("BPickConsent.renderConsentHTML({context:'RENTAL', base:'../../', pageId:'landing-coway'})")
@@ -304,8 +309,9 @@ def static_tests(C):
         "코웨이 B픽 대리점 개인정보처리방침" in pol_privacy and "다쏜다 B픽통신점 개인정보처리방침" in pol_privacy
         and all(x in pol_privacy for x in ["90일", "30일 무응답", "최대 2년", "처리위탁", "제3자 제공", "국외이전", "확인 필요"])
         and "위탁 없음." not in pol_privacy and "위탁 없음으로" not in pol_privacy and "제공 없음" not in pol_privacy)
-    rec("S05", "이용약관 V1.2 초안 제1조~제9조 + 시행일 승인 후 확정 표기",
-        all(("제%d조" % i) in pol_terms for i in range(1, 10)) and "시행일 [승인 후 확정]" in pol_terms and "V1.2" in pol_terms)
+    rec("S05", "이용약관 V1.2(승인 완료) 제1조~제9조 + 시행일 2027-01-01 표기 · 초안 표기 0건",
+        all(("제%d조" % i) in pol_terms for i in range(1, 10)) and "시행일 2027-01-01" in pol_terms and "V1.2" in pol_terms
+        and "시행일 [승인 후 확정]" not in pol_terms and "V1.2 초안" not in pol_terms and "개발 검증용 초안" not in pol_terms)
     rec("S06", "가입지원금 반환 안내: 12/24 코웨이 확정본·인터넷 V1.6 조건 무변경 정리 + 휴대폰 보류",
         all(x in pol_sr for x in ["설치 후 14일", "12번째 납부예정일", "3개월 연속 연체", "2/29", "본사 약정 비용 별도", "기본+추가와 현금+상품권", "휴대폰은 판매 재개 승인 전"]))
 
@@ -445,9 +451,9 @@ def e2e_tests():
                 if ftype == "RENTAL" and ("다쏜다" in txt or "010-6442-2516" in txt): info_problems.append("rental leak")
                 if ftype == "TELECOM" and ("코웨이 B픽 대리점" in txt or "010-8817-2515" in txt or "의료기기" in txt): info_problems.append("telecom leak")
                 if "© 2026 BPICK. All rights reserved." not in txt: info_problems.append("%s copyright" % tag)
-                if "호스팅서비스 제공자" not in txt or "확인 필요" not in txt: info_problems.append("%s hosting" % tag)
+                if "호스팅서비스 제공자" not in txt or "GitHub, Inc." not in txt: info_problems.append("%s hosting" % tag)
                 ctx.close()
-            rec("U02", "렌더된 푸터 3종 사업자 정보 정확성·혼입 0·저작권·호스팅 확인 필요", not info_problems, "; ".join(info_problems[:6]))
+            rec("U02", "렌더된 푸터 3종 사업자 정보 정확성·혼입 0·저작권·호스팅서비스 제공자 GitHub, Inc.", not info_problems, "; ".join(info_problems[:6]))
 
             # ---------- 3) PC/모바일 반응형 (가로 넘침 0px) ----------
             all_pages = ["/index.html", "/coway/index.html", "/coway-photo/index.html", "/internet/index.html",
@@ -1011,10 +1017,12 @@ def rev2_static_tests():
     p_rel = subprocess.run([sys.executable, "tools/build_platform.py", "--mode=release"], cwd=str(REPO), capture_output=True, text=True)
     p_chk = subprocess.run([sys.executable, "tools/build_platform.py", "--check-release"], cwd=str(REPO), capture_output=True, text=True)
     unchanged = (REPO / "index.html").read_bytes() == idx_b and (REPO / "policy/privacy.html").read_bytes() == priv_b
-    gate_ok = (p_prod.returncode != 0 and p_rel.returncode != 0 and "RELEASE GATE" in p_prod.stderr
-               and "hostingProvider" in p_prod.stderr and "META.approvalStatus" in p_prod.stderr and unchanged
-               and p_chk.returncode == 0 and "release blockers:" in p_chk.stdout)
-    rec("R15a", "P0-5 공개 빌드 차단 게이트: --mode=production/release 는 법정 필수값 미확정 시 exit code != 0(2)·블로커 목록 출력·HTML 무변경, --check-release 는 점검만(0)",
+    gate_ok = (p_prod.returncode == 0 and p_rel.returncode == 0
+               and "RELEASE GATE" not in p_prod.stderr and "RELEASE GATE" not in p_rel.stderr
+               and "mode=production · release blockers=0" in p_prod.stdout and "mode=release · release blockers=0" in p_rel.stdout
+               and unchanged
+               and p_chk.returncode == 0 and "release blockers: 0" in p_chk.stdout)
+    rec("R15a", "P0-5 공개 빌드 게이트: 확정값·승인 반영 후 --mode=production/release 성공(exit 0)·release blockers 0·HTML 동일(재빌드 멱등), --check-release 도 release blockers: 0",
         gate_ok, "rc=%s/%s/%s unchanged=%s" % (p_prod.returncode, p_rel.returncode, p_chk.returncode, unchanged))
 
     sys.path.insert(0, str(REPO / "tools"))
@@ -1022,10 +1030,19 @@ def rev2_static_tests():
     import copy as _copy
     pl = bp.Platform()
     default_blockers = bp.release_blockers(pl.cfg)
+    draft = _copy.deepcopy(pl.cfg)
+    draft["META"]["approvalStatus"] = "DRAFT_TEST_ONLY"
+    draft["CONSENT"]["approvalStatus"] = "DRAFT_TEST_ONLY"
+    draft["CONSENT"]["effectiveAt"] = None
+    draft["COMMON"]["hostingProvider"] = None
+    for bid in draft["BUSINESSES"]:
+        draft["BUSINESSES"][bid]["complaintAddress"] = None
+        draft["BUSINESSES"][bid]["businessVerifyUrl"] = None
+    for k in draft["LEGAL_DOCS"]:
+        draft["LEGAL_DOCS"][k]["effectiveAt"] = None
+        draft["LEGAL_DOCS"][k]["approvalStatus"] = "DRAFT — 대표 승인 전"
+    draft_blockers = bp.release_blockers(draft)
     filled = _copy.deepcopy(pl.cfg)
-    filled["META"]["approvalStatus"] = "APPROVED"
-    filled["CONSENT"]["approvalStatus"] = "APPROVED"
-    filled["CONSENT"]["effectiveAt"] = "2027-01-01"
     filled["COMMON"]["hostingProvider"] = "테스트 호스팅 주체"
     for bid in filled["BUSINESSES"]:
         filled["BUSINESSES"][bid]["complaintAddress"] = "테스트 주소"
@@ -1035,8 +1052,8 @@ def rev2_static_tests():
         filled["LEGAL_DOCS"][k]["effectiveAt"] = "2027-01-01"
         filled["LEGAL_DOCS"][k]["approvalStatus"] = "APPROVED"
     filled_blockers = bp.release_blockers(filled)
-    rec("R15b", "P0-5 release_blockers(): 기본 설정은 블로커 %d건(승인 전·호스팅·민원주소·사업자확인 링크·사전승낙 링크·문서 시행일/초안) · 모든 법정 필수값을 채운 설정은 블로커 0건" % len(default_blockers),
-        len(default_blockers) >= 10 and filled_blockers == [], "default=%d filled=%s" % (len(default_blockers), filled_blockers[:3]))
+    rec("R15b", "P0-5 release_blockers(): 확정값·승인 반영 기본 설정은 블로커 0건 · 미확정 draft 설정은 블로커 %d건(승인 전·호스팅·민원주소·사업자확인 링크·문서 시행일/초안) · 테스트값을 채운 설정은 블로커 0건" % len(draft_blockers),
+        default_blockers == [] and len(draft_blockers) >= 15 and filled_blockers == [], "default=%d draft=%d filled=%s" % (len(default_blockers), len(draft_blockers), filled_blockers[:3]))
 
     # --- R16 공동구매 확장 슬롯(비활성) ---
     rec("R16", "공동구매 확장 슬롯: 루트에 hidden·data-enabled=false 모듈 슬롯(GROUP_BUY·/group-buy/)만 존재 · 공개 링크·페이지 디렉터리·sitemap·화면 문구 0건",
@@ -1358,12 +1375,12 @@ def rc_revision_tests():
              and base["COMPONENTS"]["rootBanner"]["enabled"] is True
              and base["COMPONENTS"]["rootBanner"]["kind"] == "BRAND_INFO_BANNER"
              and base["COMPONENTS"]["rootBanner"].get("salesActivationSeparated") is True)
-    cli_ok = (p_chk.returncode == 0 and "release blockers:" in p_chk.stdout
-              and "[사업 공개(코웨이·인터넷·IPTV) 차단 사유]" in p_chk.stdout
+    cli_ok = (p_chk.returncode == 0 and "release blockers: 0" in p_chk.stdout
+              and "[사업 공개(코웨이·인터넷·IPTV) 차단 사유] 0건" in p_chk.stdout
               and "[휴대폰 재개 조건" in p_chk.stdout and "READY_INACTIVE_BLOCKED" in p_chk.stdout
               and "[휴대폰 활성화 차단 사유] 0건" in p_chk.stdout
-              and p_prod.returncode == 2 and "RELEASE GATE" in p_prod.stderr and "휴대폰 재개 0건" in p_prod.stderr)
-    rec("R21f", "--check-release 출력이 [사업 공개 차단 사유]·[휴대폰 재개 조건]·[휴대폰 활성화 차단 사유] 로 분리되고 production 빌드는 exit 2 유지 · 휴대폰·알뜰폰 배너(BRAND_INFO_BANNER, 판매 활성화 분리)와 루트 SEO 휴대폰 후보는 기존 대표 결정대로 준비 상태 유지(SERVICES.MOBILE 전부 false)",
+              and p_prod.returncode == 0 and "mode=production · release blockers=0" in p_prod.stdout and "RELEASE GATE" not in p_prod.stderr)
+    rec("R21f", "--check-release 출력이 [사업 공개 차단 사유] 0건·[휴대폰 재개 조건]·[휴대폰 활성화 차단 사유] 0건으로 분리되고 production 빌드도 release blockers 0으로 성공(exit 0) · 휴대폰·알뜰폰 배너(BRAND_INFO_BANNER, 판매 활성화 분리)와 루트 SEO 휴대폰 후보는 기존 대표 결정대로 준비 상태 유지(SERVICES.MOBILE 전부 false)",
         cli_ok and ready, "chk=%s prod=%s ready=%s" % (p_chk.returncode, p_prod.returncode, ready))
 
     py = (REPO / "server" / "consent_events_server.py").read_text(encoding="utf-8")

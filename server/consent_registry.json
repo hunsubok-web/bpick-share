@@ -1,5 +1,5 @@
 {
-  "approvalStatus": "DRAFT_TEST_ONLY",
+  "approvalStatus": "APPROVED",
   "businesses": {
     "RENTAL": {
       "businessId": "RENTAL",
@@ -170,7 +170,7 @@
       "version": "V1.2"
     }
   },
-  "effectiveAt": null,
+  "effectiveAt": "2027-01-01",
   "generatedFrom": {
     "config": "assets/bpick-config.js",
     "consent": "assets/bpick-consent.js",
@@ -202,7 +202,7 @@
     "notificationDueDays": 14,
     "reconfirmYears": 2
   },
-  "metaApprovalStatus": "DRAFT_TEST_ONLY",
+  "metaApprovalStatus": "APPROVED",
   "pages": {
     "coway": {
       "businessIds": [
