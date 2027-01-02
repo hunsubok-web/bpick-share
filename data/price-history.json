@@ -1,0 +1,6 @@
+{
+  "schema": "bpick-mobile-price-history/1",
+  "updatedAt": null,
+  "note": "매일 아침 자동 갱신 작업(4번)이 이 파일에 날짜별 최종 구매가를 기록한다. entries 가 비어 있으면 페이지에는 '매일 가격 기록 수집 시작 전' 이 표시된다.",
+  "entries": []
+}
