@@ -82,7 +82,7 @@
     if (el) el.textContent = text;
   }
 
-  function refreshCompare(panel) {
+  function refreshCompare(panel, threshold) {
     var rows = panel.querySelectorAll('[data-cmp-kind]');
     var numeric = [];
     for (var i = 0; i < rows.length; i++) {
@@ -106,11 +106,27 @@
     for (var b = 0; b < numeric.length; b++) {
       if (numeric[b].total === min) winners.push(numeric[b]);
     }
+    var thr = Number(threshold || 0);
+    var highlight = false;
+    var margin = null;
+    if (winners.length === 1) {
+      var w0 = winners[0];
+      var rest = [];
+      for (var q = 0; q < numeric.length; q++) {
+        if (numeric[q] !== w0) rest.push(numeric[q].total);
+      }
+      if (rest.length) {
+        margin = Math.min.apply(null, rest) - w0.total;
+        highlight = margin >= thr;
+      } else {
+        highlight = true;
+      }
+    }
     for (var c = 0; c < numeric.length; c++) {
       var x = numeric[c];
       var fill = x.el.querySelector('[data-cmp-fill]');
       if (fill) fill.style.width = Math.max(8, Math.round(x.total / (max || 1) * 100)) + '%';
-      var isBest = winners.length === 1 && x.total === min;
+      var isBest = highlight && x.total === min;
       if (isBest) x.el.classList.add('is-best');
       else x.el.classList.remove('is-best');
       var best = x.el.querySelector('.cmp-best');
@@ -118,24 +134,40 @@
     }
     var concl = panel.querySelector('[data-cmp-concl]');
     if (concl) {
+      var txt = '';
+      var soft = true;
       if (winners.length > 1) {
-        concl.textContent = '24개월 총비용이 같은 조건이 있어요.';
+        txt = '24개월 총비용이 같은 조건이 있어요.';
       } else if (winners.length === 1) {
         var w = winners[0];
-        var others = [];
-        for (var j = 0; j < numeric.length; j++) {
-          if (numeric[j] !== w) others.push(numeric[j].total);
+        if (highlight) {
+          txt = w.name + w.particle + ' 24개월 총비용 기준 가장 저렴해요.';
+          if (margin !== null) txt += ' 다음 조건보다 ' + won(margin) + '원 적어요.';
+          soft = false;
+        } else {
+          txt = w.name + w.particle + ' ' + won(margin) + '원 낮아요. 차이가 ' + won(thr) + '원 이내라 조건을 함께 비교해 보세요.';
         }
-        var txt = w.name + w.particle + ' 24개월 총비용 기준 가장 저렴해요.';
-        if (others.length) {
-          var next = Math.min.apply(null, others);
-          txt += ' 다음 조건보다 ' + won(next - w.total) + '원 적어요.';
-        }
-        concl.textContent = txt;
-      } else {
-        concl.textContent = '';
       }
+      concl.textContent = txt;
+      if (soft) concl.classList.add('is-soft');
+      else concl.classList.remove('is-soft');
     }
+  }
+
+  function modeTotalSub(d, F, m24) {
+    var sel = d.mode === '선택약정';
+    var txt = '최종 구매가 ' + won(F) + '원 + ' + (sel ? '요금제(25% 할인) 6개월 ' : '요금제 6개월 ') + won(d.planFirst6) + '원 + ';
+    if (d.planHasChange) {
+      var cname = d.changePlanName || '';
+      var nm = '';
+      if (cname) nm = '(' + cname + (sel ? ', 25% 할인' : '') + ')';
+      else if (sel) nm = '(25% 할인)';
+      txt += '하향선' + nm + ' 18개월 ' + won(d.planRest18) + '원';
+    } else {
+      txt += (sel ? '요금제(25% 할인) 18개월 ' : '요금제 18개월 ') + won(d.planRest18) + '원 (하향선 정보 없음 — 24개월 유지 기준)';
+    }
+    txt += ' + 부가서비스 ' + won(m24) + '원';
+    return txt;
   }
 
   function recompute(panel) {
@@ -192,24 +224,16 @@
 
     var row = panel.querySelector('[data-cmp-kind="mode"][data-cmp-mode="' + d.key + '"]');
     if (row) {
-      var planAmount = Number(d.planAmount || 0);
-      var planDiscount = Number(d.planDiscount || 0);
-      var total = F + (planAmount - planDiscount) * 24 + stats.m24;
+      var total = F + Number(d.planFirst6 || 0) + Number(d.planRest18 || 0) + stats.m24;
       row.setAttribute('data-total', String(total));
       var amt = row.querySelector('.cmp-amt');
       if (amt) {
         amt.innerHTML = '<b>' + won(total) + '</b>원' + ((F <= 0 && cash) ? ' <span class="cmp-plus">+@</span>' : '');
       }
       var sub = row.querySelector('[data-cmp-sub]');
-      if (sub) {
-        if (d.mode === '선택약정') {
-          sub.textContent = '최종 구매가 ' + won(F) + '원 + 요금제(25% 할인 반영) 24개월 ' + won((planAmount - planDiscount) * 24) + '원 + 부가서비스 ' + won(stats.m24) + '원';
-        } else {
-          sub.textContent = '최종 구매가 ' + won(F) + '원 + 요금제 24개월 ' + won(planAmount * 24) + '원 + 부가서비스 ' + won(stats.m24) + '원';
-        }
-      }
+      if (sub) sub.textContent = modeTotalSub(d, F, stats.m24);
     }
-    refreshCompare(panel);
+    refreshCompare(panel, d.bestMarginThreshold);
   }
 
   function initTabs() {

@@ -8,7 +8,7 @@
     python3 scripts/build-mobile-pages.py \
         --snapshot data/mobile-snapshot.json \
         --out mobile-guide \
-        --history data/price-history.json \
+        --history data/last7days.json \
         --noindex
 
 생성 구성:
@@ -22,7 +22,11 @@
 CLI:
     --snapshot PATH   스냅샷 JSON (extract-mobile-snapshot.py 출력 또는 원문 스냅샷 JSON)
     --out DIR         출력 디렉터리 (기본: mobile-guide)
-    --history PATH    선택. 지난 7일 가격 기록 JSON. 없거나 비어 있으면 "매일 가격 기록 수집 시작 전"
+    --history PATH    선택. 지난 7일 가격 기록 JSON.
+                      든든22 일별 스냅샷 산출물 last7days.json(kind: bpick-mobile-last7days,
+                      key "devId|carrier|gubun|mode", prices{날짜: 최종 구매가})을 직접 읽고,
+                      기존 bpick-mobile-price-history/1 도 읽는다.
+                      없거나 비어 있으면 "매일 가격 기록 수집 시작 전"
     --noindex         모든 페이지에 <meta name="robots" content="noindex, nofollow"> (기본값은 DEFAULT_NOINDEX)
     --indexable       모든 페이지에 <meta name="robots" content="index, follow"> (noindex 해제)
     --report PATH     선택. 빌드 결과 요약 JSON 저장 (자동 갱신 작업 기록용)
@@ -50,6 +54,17 @@ from pathlib import Path
 
 # 자급제+알뜰폰 24개월 총비용 비교에 쓰는 알뜰폰 월 요금 가정값 (원/월)
 MVNO_MONTHLY_COST = 20000
+
+# 24개월 총비용 비교의 요금제 기간 가정 (2027-01-02 rev2):
+#   처음 PLAN_KEEP_MONTHS 개월(D+185)은 스냅샷의 plan.amount 요금제를 유지하고,
+#   나머지 PLAN_LOWER_MONTHS 개월은 changePlan.amount(하향선: 변경 가능 최저 요금제)로 내린다고 가정한다.
+#   하향선(changePlan.amount)이 없는 항목은 숫자를 지어내지 않고 24개월 유지 기준으로 계산한다.
+PLAN_KEEP_MONTHS = 6
+PLAN_LOWER_MONTHS = 24 - PLAN_KEEP_MONTHS
+
+# 최저 조건과 다음 조건의 24개월 총비용 차이가 이 값(원)보다 작으면
+# '가장 저렴' 노란 강조(배지·테두리·진한 결론 상자)를 하지 않고 차액만 부드럽게 표시한다.
+BEST_MARGIN_THRESHOLD = 30000
 
 # True → 모든 생성 페이지에 noindex, nofollow. False → 검색 허용(index, follow).
 # CLI 의 --noindex / --indexable 로 이 값보다 우선 지정할 수 있다.
@@ -220,13 +235,79 @@ def plan_discount_of(item) -> int:
     return num(item.get("disc")) if item.get("mode") == "선택약정" else 0
 
 
+def change_plan_amount_of(item) -> int:
+    c = item.get("changePlan") or {}
+    return num(c.get("amount"))
+
+
+def change_plan_name_of(item) -> str:
+    c = item.get("changePlan") or {}
+    return str(c.get("name") or "").strip()
+
+
+def has_change_plan(item) -> bool:
+    """하향선(변경 가능 최저 요금제) 금액이 스냅샷에 있는지."""
+    return change_plan_amount_of(item) > 0
+
+
+def quarter_discount(amount: int) -> int:
+    """선택약정 25% 요금할인(원금의 25%, 원 단위 반올림 half-up)."""
+    return int((Decimal(num(amount)) * Decimal("0.25")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def plan_total_24(item) -> dict:
+    """24개월 요금제 비용을 '6개월(D+185) 유지 + 하향선 요금제 18개월' 가정으로 계산.
+
+    · 공시지원금: plan.amount × 6 + changePlan.amount × 18
+    · 선택약정 25%: (plan.amount − disc) × 6 + (changePlan.amount − disc2) × 18
+      스냅샷 disc/disc2 는 각각 plan.amount·changePlan.amount 의 25%(원 단위)이며
+      round(amount × 0.75) 와 같은 값이다(현재 스냅샷 98/98 일치, 빌드 리포트에 기록).
+      disc/disc2 가 없으면 같은 25% 규칙으로 계산한다.
+    · 하향선(changePlan.amount)이 없으면 24개월 유지 기준(같은 요금제 24개월)으로 계산하고,
+      표에는 '하향선 정보 없음 — 24개월 유지 기준' 이라고 명시한다.
+    """
+    mode = item.get("mode")
+    pa = plan_amount_of(item)
+    ca = change_plan_amount_of(item)
+    has_change = ca > 0
+    if mode == "선택약정":
+        pd = num(item.get("disc"))
+        if pd <= 0:
+            pd = quarter_discount(pa)
+        first_monthly = max(0, pa - pd)
+        if has_change:
+            cd = num(item.get("disc2"))
+            if cd <= 0:
+                cd = quarter_discount(ca)
+            rest_monthly = max(0, ca - cd)
+        else:
+            rest_monthly = first_monthly
+    else:
+        first_monthly = pa
+        rest_monthly = ca if has_change else pa
+    first6 = first_monthly * PLAN_KEEP_MONTHS
+    rest18 = rest_monthly * PLAN_LOWER_MONTHS
+    return {
+        "mode": mode,
+        "has_change": has_change,
+        "change_name": change_plan_name_of(item) if has_change else "",
+        "first_monthly": first_monthly,
+        "rest_monthly": rest_monthly,
+        "first6": first6,
+        "rest18": rest18,
+        "total": first6 + rest18,
+        "keep_months": PLAN_KEEP_MONTHS,
+        "lower_months": PLAN_LOWER_MONTHS,
+    }
+
+
 def total24_cash(item, f_state=None, buga24=None) -> int:
-    """24개월 총비용 비교(일시불 기준·할부이자 제외 가정치)."""
+    """24개월 총비용 비교(일시불 기준·할부이자 제외 가정치 · 6개월 유지 + 하향선 18개월)."""
     if f_state is None:
         f_state = num(item.get("F"))
     if buga24 is None:
         buga24 = buga24_of(item)
-    return num(f_state) + (plan_amount_of(item) - plan_discount_of(item)) * 24 + num(buga24)
+    return num(f_state) + plan_total_24(item)["total"] + num(buga24)
 
 
 def mvno_total24(device_price) -> int:
@@ -283,8 +364,38 @@ def load_snapshot(path: str):
     return snap, {"asof": asof, "source": source, "extractedAt": extracted_at, "path": str(path)}
 
 
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+HISTORY_KIND_LAST7DAYS = "bpick-mobile-last7days"
+HISTORY_KIND_LEGACY = "bpick-mobile-price-history/1"
+
+
+def _hist_rec(date: str, price, has_cash, note: str = ""):
+    """날짜 1개 기록. has_cash=None 이면 모르는 값(나중에 스냅샷 상품의 hasCash로 채움)."""
+    date = str(date or "").strip()
+    if not DATE_RE.match(date):
+        return None
+    if isinstance(price, dict):
+        price = price.get("finalPrice", price.get("F", price.get("final")))
+    if price is None or price == "":
+        return None
+    try:
+        value = num(price)
+    except (TypeError, ValueError):
+        return None
+    return {
+        "date": date,
+        "price": value,
+        "hasCash": None if has_cash is None else bool(has_cash),
+        "note": str(note or ""),
+    }
+
+
 def load_history(path: str | None):
-    hist = {"loaded": False, "by_key": {}, "by_id": {}, "entries": 0, "updatedAt": "", "warning": ""}
+    hist = {
+        "loaded": False, "kind": "", "by_key": {}, "by_id": {}, "entries": 0, "series": 0,
+        "dates": [], "from": "", "to": "", "windowDays": 7, "generatedAt": "", "updatedAt": "",
+        "warning": "",
+    }
     if not path:
         return hist
     p = Path(path)
@@ -297,11 +408,67 @@ def load_history(path: str | None):
         hist["warning"] = f"history JSON 파싱 실패: {exc} (빈 이력으로 처리)"
         return hist
 
+    # ── 1) 든든22 일별 스냅샷 산출물 last7days.json (kind: bpick-mobile-last7days) ──
+    #    entries[] 각각이 한 조합의 시계열: key "devId|carrier|gubun|mode", prices{"YYYY-MM-DD": 원}
+    #    구버전(bpick-mobile-price-history/1) 처럼 날짜 1개가 한 항목(prices 있음)인 모양도 같은 어댑터로 읽는다.
+    kind = str(raw.get("kind") or (raw.get("schema") if isinstance(raw, dict) else "") or "")
+    raw_entries = raw.get("entries") if isinstance(raw, dict) else None
+    is_prices_map = (
+        isinstance(raw_entries, list)
+        and any(isinstance(x, dict) and isinstance(x.get("prices"), dict) for x in raw_entries[:10])
+    )
+    if kind == HISTORY_KIND_LAST7DAYS or is_prices_map:
+        if not isinstance(raw_entries, list):
+            hist["warning"] = "last7days entries 가 목록이 아닙니다 (빈 이력으로 처리)"
+            return hist
+        hist["loaded"] = True
+        hist["kind"] = kind or HISTORY_KIND_LAST7DAYS
+        hist["generatedAt"] = str(raw.get("generatedAt") or "")
+        hist["updatedAt"] = str(raw.get("updatedAt") or hist["generatedAt"] or "")
+        hist["windowDays"] = num(raw.get("windowDays"), 7) or 7
+        hist["from"] = str(raw.get("from") or "")
+        hist["to"] = str(raw.get("to") or "")
+        seen_dates = set()
+        for d in raw.get("dates") or []:
+            if DATE_RE.match(str(d or "").strip()):
+                seen_dates.add(str(d).strip())
+        for e in raw_entries:
+            if not isinstance(e, dict):
+                continue
+            prices = e.get("prices")
+            if not isinstance(prices, dict):
+                continue
+            key_str = str(e.get("key") or "")
+            parts = key_str.split("|")
+            dev_id = str(e.get("devId") or (parts[0] if len(parts) == 4 else "")).strip()
+            carrier = str(e.get("carrier") or (parts[1] if len(parts) == 4 else "")).strip()
+            gubun = str(e.get("gubun") or (parts[2] if len(parts) == 4 else "")).strip()
+            mode = str(e.get("mode") or (parts[3] if len(parts) == 4 else "")).strip()
+            if not (dev_id and carrier and gubun and mode):
+                continue
+            recs = []
+            for d, price in prices.items():
+                rec = _hist_rec(d, price, None, e.get("note") or "")
+                if rec is None:
+                    continue
+                recs.append(rec)
+                seen_dates.add(rec["date"])
+            if not recs:
+                continue
+            hist["series"] += 1
+            hist["entries"] += len(recs)
+            hist["by_key"].setdefault((dev_id, carrier, gubun, mode), []).extend(recs)
+        hist["dates"] = sorted(seen_dates)
+        return hist
+
+    # ── 2) 기존 bpick-mobile-price-history/1 어댑터 (날짜 1개 = 항목 1개) ──
     if isinstance(raw, list):
         entries = raw
+        hist["kind"] = "list"
         hist["updatedAt"] = ""
     elif isinstance(raw, dict):
         entries = raw.get("entries") or raw.get("records") or raw.get("days") or []
+        hist["kind"] = kind or HISTORY_KIND_LEGACY
         hist["updatedAt"] = str(raw.get("updatedAt") or "")
     else:
         entries = []
@@ -310,30 +477,28 @@ def load_history(path: str | None):
         return hist
 
     hist["loaded"] = True
+    seen_dates = set()
     for e in entries:
         if not isinstance(e, dict):
             continue
         date = str(e.get("date") or "").strip()
-        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
-            continue
         price = e.get("finalPrice", e.get("F", e.get("final")))
-        if price is None:
+        rec = _hist_rec(date, price, bool(e.get("hasCash") or e.get("cash")), e.get("note") or "")
+        if rec is None:
             continue
-        rec = {
-            "date": date,
-            "price": num(price),
-            "hasCash": bool(e.get("hasCash") or e.get("cash")),
-            "note": str(e.get("note") or ""),
-        }
         hist["entries"] += 1
+        seen_dates.add(rec["date"])
         if e.get("id"):
             hist["by_id"].setdefault(str(e["id"]), []).append(rec)
         if e.get("devId") and e.get("carrier") and e.get("gubun") and e.get("mode"):
             key = (str(e["devId"]), str(e["carrier"]), str(e["gubun"]), str(e["mode"]))
             hist["by_key"].setdefault(key, []).append(rec)
+            hist["series"] += 1
         elif e.get("devModel") and e.get("carrier") and e.get("gubun") and e.get("mode"):
             key = ("~", str(e["devModel"]), str(e.get("cap") or ""), str(e["carrier"]), str(e["gubun"]), str(e["mode"]))
             hist["by_key"].setdefault(key, []).append(rec)
+            hist["series"] += 1
+    hist["dates"] = sorted(seen_dates)
     return hist
 
 
@@ -353,7 +518,14 @@ def history_records_for(item, hist):
     for r in recs:
         by_date[r["date"]] = r  # 같은 날짜는 마지막 기록 우선
     dates = sorted(by_date.keys())[-7:]
-    return [by_date[d] for d in dates]
+    out = []
+    for d in dates:
+        r = by_date[d]
+        if r.get("hasCash") is None:  # last7days.json 에는 hasCash 가 없으니 스냅샷 상품 기준으로 채운다
+            r = dict(r)
+            r["hasCash"] = has_cash(item)
+        out.append(r)
+    return out
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -471,6 +643,32 @@ def build_model(snap: dict, meta: dict, hist: dict, warnings: list[str]):
         d["latestDate"] = max([str(it.get("date") or "") for it in d["items"]] or [""])
 
     combo_count = sum(len(d["combos"]) for d in devices.values())
+
+    # 24개월 비교 계산 근거(빌드 리포트용): 하향선 유무·선택약정 disc 25% 일치 여부
+    with_change = 0
+    without_change_ids = []
+    sel_total = 0
+    sel_disc_match = 0
+    sel_disc2_total = 0
+    sel_disc2_match = 0
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        if has_change_plan(it):
+            with_change += 1
+        else:
+            without_change_ids.append(str(it.get("id") or ""))
+        if it.get("mode") == "선택약정":
+            sel_total += 1
+            pa = plan_amount_of(it)
+            if num(it.get("disc")) == quarter_discount(pa) and (plan_amount_of(it) - num(it.get("disc"))) == int((Decimal(pa) * Decimal("0.75")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)):
+                sel_disc_match += 1
+            ca = change_plan_amount_of(it)
+            if ca > 0:
+                sel_disc2_total += 1
+                if num(it.get("disc2")) == quarter_discount(ca) and (ca - num(it.get("disc2"))) == int((Decimal(ca) * Decimal("0.75")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)):
+                    sel_disc2_match += 1
+
     ctx = {
         "snap": snap,
         "asof": meta.get("asof") or "",
@@ -486,6 +684,16 @@ def build_model(snap: dict, meta: dict, hist: dict, warnings: list[str]):
             "items": len(items),
             "devices": len(devices),
             "combos": combo_count,
+        },
+        "compareStats": {
+            "keepMonths": PLAN_KEEP_MONTHS,
+            "lowerMonths": PLAN_LOWER_MONTHS,
+            "bestMarginThreshold": BEST_MARGIN_THRESHOLD,
+            "itemsWithChangePlan": with_change,
+            "itemsWithoutChangePlan": len(without_change_ids),
+            "itemsWithoutChangePlanIds": without_change_ids[:20],
+            "selectDiscount25Match": f"{sel_disc_match}/{sel_total}",
+            "selectChangeDiscount25Match": f"{sel_disc2_match}/{sel_disc2_total}",
         },
     }
     return ctx
@@ -789,30 +997,80 @@ def render_device_hub(d: dict, ctx: dict, noindex: bool) -> str:
 # 조합 페이지 (기종 × 통신사 × 번호이동/기기변경)
 # ════════════════════════════════════════════════════════════════════════
 
-def compare_conclusion(rows: list[dict]) -> str:
-    """rows: [{'name','particle','total'}...] (숫자 있는 행만)."""
+def compare_outcome(rows: list[dict]) -> dict:
+    """24개월 총비용 비교 결론·강조 여부를 정한다.
+
+    rows: [{'key','name','particle','total'}...] (숫자 있는 행만)
+    반환: {'highlight': bool, 'best_key': str|None, 'margin': int|None, 'concl': str}
+
+    · 최저 조건이 하나이고 다음 조건과의 차이가 BEST_MARGIN_THRESHOLD 이상이면 '가장 저렴' 강조(노란 배지·테두리).
+    · 차이가 그보다 작으면 과장 강조 없이 차액만 부드럽게 안내하고(강조 없음), 동률이면 동률 문구만 쓴다.
+    """
     if not rows:
-        return ""
+        return {"highlight": False, "best_key": None, "margin": None, "concl": ""}
     totals = [r["total"] for r in rows]
     mn = min(totals)
     winners = [r for r in rows if r["total"] == mn]
     if len(winners) > 1:
-        return "24개월 총비용이 같은 조건이 있어요."
+        return {"highlight": False, "best_key": None, "margin": 0, "concl": "24개월 총비용이 같은 조건이 있어요."}
     w = winners[0]
-    txt = f"{w['name']}{w['particle']} 24개월 총비용 기준 가장 저렴해요."
     others = [r["total"] for r in rows if r is not w]
-    if others:
-        nxt = min(others)
-        txt += f" 다음 조건보다 {won(nxt - w['total'])}원 적어요."
-    return txt
+    if not others:
+        return {
+            "highlight": True,
+            "best_key": w.get("key"),
+            "margin": None,
+            "concl": f"{w['name']}{w['particle']} 24개월 총비용 기준 가장 저렴해요.",
+        }
+    nxt = min(others)
+    margin = nxt - w["total"]
+    if margin >= BEST_MARGIN_THRESHOLD:
+        return {
+            "highlight": True,
+            "best_key": w.get("key"),
+            "margin": margin,
+            "concl": f"{w['name']}{w['particle']} 24개월 총비용 기준 가장 저렴해요. 다음 조건보다 {won(margin)}원 적어요.",
+        }
+    return {
+        "highlight": False,
+        "best_key": None,
+        "margin": margin,
+        "concl": f"{w['name']}{w['particle']} {won(margin)}원 낮아요. 차이가 {won(BEST_MARGIN_THRESHOLD)}원 이내라 조건을 함께 비교해 보세요.",
+    }
 
 
-def mode_total_sub(mode: str, F: int, plan_amount: int, plan_discount: int, buga24: int) -> str:
+def compare_conclusion(rows: list[dict]) -> str:
+    """(하위 호환) compare_outcome 결론 문구만 반환."""
+    return compare_outcome(rows)["concl"]
+
+
+def mode_total_sub(item: dict, F: int, buga24: int) -> str:
+    """비교 행 부제: 6개월(D+185) 유지 + 하향선 요금제 18개월 기준을 그대로 풀어 쓴다. (guide.js 와 같은 문구)"""
+    pp = plan_total_24(item)
+    mode = item.get("mode")
     if mode == "선택약정":
-        plan_txt = f"요금제(25% 할인 반영) 24개월 {won((plan_amount - plan_discount) * 24)}원"
+        first_label = "요금제(25% 할인) 6개월"
+        no_change_label = "요금제(25% 할인) 18개월"
+        rest_extra = ", 25% 할인"
     else:
-        plan_txt = f"요금제 24개월 {won(plan_amount * 24)}원"
-    return f"최종 구매가 {won(F)}원 + {plan_txt} + 부가서비스 {won(buga24)}원"
+        first_label = "요금제 6개월"
+        no_change_label = "요금제 18개월"
+        rest_extra = ""
+    if pp["has_change"]:
+        cname = pp["change_name"]
+        if cname:
+            name_txt = f"({cname}{rest_extra})"
+        elif rest_extra:
+            name_txt = f"({rest_extra.lstrip(', ')})"
+        else:
+            name_txt = ""
+        rest_txt = f"하향선{name_txt} 18개월 {won(pp['rest18'])}원"
+    else:
+        rest_txt = f"{no_change_label} {won(pp['rest18'])}원 (하향선 정보 없음 — 24개월 유지 기준)"
+    return (
+        f"최종 구매가 {won(F)}원 + {first_label} {won(pp['first6'])}원 + "
+        f"{rest_txt} + 부가서비스 {won(buga24)}원"
+    )
 
 
 def render_history(records: list[dict]) -> str:
@@ -845,9 +1103,19 @@ def render_history(records: list[dict]) -> str:
             f'<div class="hist-row"><span class="hist-date">{esc(label)}</span><span class="hist-price">{price_html}</span>{diff_html}</div>'
         )
         prev = r["price"]
+    n = len(records)
+    note = f"매일 아침 수집 기준 · 최근 {n}일 · 최종 구매가(부가서비스 가입 기준)"
+    start_note = ""
+    if n < 7:
+        # 7일치가 덜 찼을 때는 있는 날짜만 정직하게 보여 주고, 쌓이는 중임을 알린다.
+        start_note = (
+            f'<p class="hint hist-start">기록 수집 시작 {esc(records[0]["date"])} · 현재 {n}일치 '
+            f'(최대 최근 7일까지 매일 쌓이며, 둘째 날부터 전일 대비 ▲/▼/변동 없음이 표시됩니다)</p>'
+        )
     return (
-        '<div class="hist-list">' + "".join(rows) + "</div>"
-        f'<p class="hint hist-note">매일 아침 수집 기준 · 최근 {len(records)}일 · 최종 구매가(부가서비스 가입 기준)</p>'
+        start_note
+        + '<div class="hist-list">' + "".join(rows) + "</div>"
+        + f'<p class="hint hist-note">{esc(note)}</p>'
     )
 
 
@@ -969,6 +1237,7 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
     state_line = f"현재 선택: {join_txt} · 기기값 <b>{state_price}</b>"
 
     # ── 24개월 총비용 비교 (공시 / 선택약정 / 자급제+알뜰폰 가정) ────
+    #    요금제 비용은 '6개월(D+185) 유지 + 하향선 요금제 18개월' 가정(plan_total_24).
     cmp_rows_data = []
     for m in MODE_ORDER:
         it = combo["modes"].get(m)
@@ -985,11 +1254,12 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
             "total": total_m,
             "F": f_m,
             "plus": cash_m,
-            "sub": mode_total_sub(m, f_m, plan_amount_of(it), plan_discount_of(it), buga24_of(it)),
+            "sub": mode_total_sub(it, f_m, buga24_of(it)),
         })
     mvno_total = mvno_total24(P)
     cmp_rows_data.append({
         "kind": "mvno",
+        "key": "mvno",
         "name": "자급제+알뜰폰(가정)",
         "particle": "이",
         "total": mvno_total,
@@ -998,8 +1268,7 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
     })
 
     max_total = max([r["total"] for r in cmp_rows_data] + [1])
-    min_total = min(r["total"] for r in cmp_rows_data)
-    best_unique = sum(1 for r in cmp_rows_data if r["total"] == min_total) == 1
+    outcome = compare_outcome(cmp_rows_data)
     cmp_html_rows = []
     for m in MODE_ORDER:
         it = combo["modes"].get(m)
@@ -1011,7 +1280,7 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
 </div>"""
             )
     for r in cmp_rows_data:
-        is_best = best_unique and r["total"] == min_total
+        is_best = bool(outcome["highlight"]) and r.get("key") == outcome.get("best_key")
         w = max(8, round(r["total"] / max_total * 100))
         plus = ' <span class="cmp-plus">+@</span>' if r.get("plus") else ""
         best_html = '<span class="cmp-best"' + ("" if is_best else " hidden") + ">가장 저렴</span>"
@@ -1032,9 +1301,8 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
 </div>"""
             )
     # 정렬: 공시 → 선택 → 자급제 (MODE_ORDER 뒤에 mvno)
-    concl_txt = compare_conclusion([
-        {"name": r["name"], "particle": r["particle"], "total": r["total"]} for r in cmp_rows_data
-    ])
+    concl_txt = outcome["concl"]
+    concl_cls = "cmp-concl" + ("" if outcome["highlight"] else " is-soft")
     any_cash = any(has_cash(it) and num(it.get("F")) <= 0 for it in combo["modes"].values())
     cash_cmp_note = (
         '<p class="hint">기기값 0원 +@ 조건의 추가 혜택(+)은 비교 금액에 포함하지 않았어요.</p>' if any_cash else ""
@@ -1056,6 +1324,7 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
     asof_line = " · ".join(asof_bits)
 
     # JS 계산용 데이터
+    pp = plan_total_24(item)
     panel_data = {
         "key": panel_key,
         "mode": mode,
@@ -1067,6 +1336,12 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
         "offMap": item.get("offMap") if has_cash(item) else None,
         "planAmount": plan_amount,
         "planDiscount": plan_discount,
+        # 24개월 비교: 6개월 유지 + 하향선 18개월(또는 하향선 정보 없음 → 24개월 유지)
+        "planFirst6": pp["first6"],
+        "planRest18": pp["rest18"],
+        "planHasChange": 1 if pp["has_change"] else 0,
+        "changePlanName": pp["change_name"],
+        "bestMarginThreshold": BEST_MARGIN_THRESHOLD,
     }
     panel_json = json.dumps(panel_data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -1106,9 +1381,9 @@ def render_panel(item: dict, combo: dict, d: dict, ctx: dict, panel_key: str, ac
 
 <section class="card" data-sec="compare">
 <h2 class="sec-t">24개월 총비용 비교 <span class="sec-r">일시불 기준 가정</span></h2>
-<p class="cmp-caveat">할부이자·결합할인·데이터량 차이 제외 가정치 · 유심비 등 1회성 비용 제외 · 요금제 24개월 유지 가정</p>
+<p class="cmp-caveat">할부이자·결합할인·데이터량 차이 제외 가정치 · 유심비 등 1회성 비용 제외 · 6개월(D+185) 유지 후 하향선 요금제 기준 가정(18개월) · 실제로 하향하지 않으면 더 낼 수 있음</p>
 <div class="cmp-list">{''.join(cmp_html_rows)}</div>
-<p class="cmp-concl" data-cmp-concl>{esc(concl_txt)}</p>
+<p class="{concl_cls}" data-cmp-concl>{esc(concl_txt)}</p>
 {cash_cmp_note}
 <p class="hint">자급제+알뜰폰은 출고가 일시불 구매 + 알뜰폰 월 {won(MVNO_MONTHLY_COST)}원 가정으로 계산했어요.</p>
 </section>
@@ -1352,9 +1627,17 @@ def main(argv: list[str] | None = None) -> int:
         "history": {
             "path": str(args.history) if args.history else "",
             "loaded": hist["loaded"],
+            "kind": hist.get("kind") or "",
             "entries": hist["entries"],
+            "series": hist.get("series") or 0,
+            "dates": hist.get("dates") or [],
+            "from": hist.get("from") or "",
+            "to": hist.get("to") or "",
+            "windowDays": hist.get("windowDays") or 7,
+            "generatedAt": hist.get("generatedAt") or "",
             "updatedAt": hist["updatedAt"],
         },
+        "compare": ctx.get("compareStats") or {},
         "warnings": warnings,
     }
     if args.report:
@@ -1365,6 +1648,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"[build] 완료: {out_dir}")
     print(f"[build] HTML {total_pages}개 = 인덱스 1 + 기종 허브 {device_pages} + 조합 {combo_pages}")
     print(f"[build] noindex={noindex} ({robots_content(noindex)}) · MVNO_MONTHLY_COST={MVNO_MONTHLY_COST} · 이미지 {img_saved}")
+    print(f"[build] 24개월 비교: 요금제 {PLAN_KEEP_MONTHS}개월 유지 + 하향선 {PLAN_LOWER_MONTHS}개월 · 최저 강조 임계값 {won(BEST_MARGIN_THRESHOLD)}원")
+    if args.history:
+        print(f"[build] 기록: kind={hist.get('kind') or '-'} · {hist['entries']}건 · 기간 {len(hist.get('dates') or [])}일")
     if warnings:
         print(f"[build] 경고 {len(warnings)}건:")
         for w in warnings[:30]:

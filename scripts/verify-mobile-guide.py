@@ -231,6 +231,8 @@ def main(argv=None) -> int:
         for token in [
             "하루 약 ",
             "할부이자·결합할인·데이터량 차이 제외 가정치",
+            "6개월(D+185) 유지 후 하향선 요금제 기준 가정",
+            "실제로 하향하지 않으면 더 낼 수 있음",
             "B픽 추가지원금",
             "통신사지원금",
             "출고가",
@@ -240,6 +242,9 @@ def main(argv=None) -> int:
         ]:
             if token not in text:
                 combo_meta_issues.append(f"{rel}: 필수 문구 누락 '{token}'")
+        # 옛 24개월 유지 일률 가정 문구가 남아 있으면 실패
+        if "요금제 24개월 유지 가정" in text:
+            combo_meta_issues.append(f"{rel}: 옛 가정 문구 남음 '요금제 24개월 유지 가정'")
     if combo_meta_issues:
         failures.append(f"조합 페이지 내용 문제 {len(combo_meta_issues)}건: {combo_meta_issues[:10]}")
 

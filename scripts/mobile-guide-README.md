@@ -10,7 +10,8 @@ scripts/verify-mobile-guide.py         생성 결과 검증 (개수·로봇 메�
 scripts/mobile-guide-assets/guide.css  공용 스타일 (빌드가 mobile-guide/assets/ 로 복사)
 scripts/mobile-guide-assets/guide.js   공용 스크립트 (탭 전환·부가서비스 계산·인덱스 필터)
 data/mobile-snapshot.json              스냅샷 JSON (extract 결과 · 원문 스냅샷 단독 JSON 도 가능)
-data/price-history.json                지난 7일 가격 기록 JSON (비어 있으면 "매일 가격 기록 수집 시작 전")
+data/last7days.json                    지난 7일 가격 기록 — 든든22 일별 스냅샷 산출물(last7days.json) 사본
+data/price-history.json                구버전 가격 이력(bpick-mobile-price-history/1) — 호환용으로 유지
 ```
 
 ## 1. 실행 명령
@@ -25,13 +26,24 @@ python3 scripts/extract-mobile-snapshot.py \
 python3 scripts/build-mobile-pages.py \
     --snapshot data/mobile-snapshot.json \
     --out mobile-guide \
-    --history data/price-history.json \
+    --history data/last7days.json \
     --noindex
 
 # ③ 검증
 python3 scripts/verify-mobile-guide.py \
     --out mobile-guide --snapshot data/mobile-snapshot.json
 ```
+
+### `data/last7days.json` 갱신 (든든22 산출물에서 복사)
+
+`feat/mobile-daily-snapshot` 브랜치에 매일 아침 파일이 쌓이면 아래처럼 이 브랜치의 `data/last7days.json` 으로 복사한 뒤 다시 빌드합니다(실제 기록만 옮기며, 기록이 없는 과거 날짜를 지어 넣지 않음).
+
+```bash
+git fetch origin feat/mobile-daily-snapshot
+git show origin/feat/mobile-daily-snapshot:mobile/history/last7days.json > data/last7days.json
+```
+
+기록이 아직 1일치뿐이면 1일치만(날짜·최종 구매가·‘–’) 표시되고 "기록 수집 시작 YYYY-MM-DD · 현재 1일치" 안내가 붙습니다. 파일이 없거나 `entries` 가 비어 있어도 깨지지 않고 "매일 가격 기록 수집 시작 전" 안내가 나옵니다.
 
 `extract-mobile-snapshot.py` 는 `--input data/mobile-index.html` 처럼 파일 경로로도 읽습니다.
 `build-mobile-pages.py --report PATH` 를 주면 생성 개수·경고를 JSON 으로 남깁니다(자동 갱신 기록용).
@@ -42,7 +54,7 @@ python3 scripts/verify-mobile-guide.py \
 |---|---|
 | `--snapshot PATH` | **필수.** 스냅샷 JSON. `extract-mobile-snapshot.py` 출력(래퍼) 또는 `window.__BPICK_MOBILE_SNAPSHOT__` 원문 스냅샷 단독 JSON 모두 읽음 |
 | `--out DIR` | 출력 디렉터리 (기본 `mobile-guide`). 기존 결과물은 통째로 교체하며, 이 빌더 결과물이 아닌 폴더는 `--force` 없이 덮어쓰지 않음 |
-| `--history PATH` | 선택. 지난 7일 가격 기록 JSON. 없거나 비어 있으면 모든 조합 페이지에 "매일 가격 기록 수집 시작 전" 안내 |
+| `--history PATH` | 선택. 지난 7일 가격 기록 JSON. 든든22 산출물 `last7days.json`(`kind: "bpick-mobile-last7days"`, `key` + `prices{날짜: 값}`)을 직접 읽고, 구버전 `bpick-mobile-price-history/1`(날짜 1개 = 항목 1개)도 같은 어댑터로 읽습니다. 없거나 비어 있으면 모든 조합 페이지에 "매일 가격 기록 수집 시작 전" 안내 |
 | `--noindex` / `--indexable` | 서로 배타. `--noindex` = `noindex, nofollow` / `--indexable` = `index, follow` (둘 다 없으면 `DEFAULT_NOINDEX` 상수 값) |
 | `--report PATH` | 선택. 빌드 결과 요약 JSON 저장 |
 | `--force` | 출력 폴더가 이 빌더 결과물이 아니어도 비우고 생성 |
@@ -52,6 +64,9 @@ python3 scripts/verify-mobile-guide.py \
 | 상수 | 기본값 | 설명 |
 |---|---|---|
 | `MVNO_MONTHLY_COST` | `20000` | 자급제+알뜰폰 24개월 총비용 비교에 쓰는 알뜰폰 월 요금 가정값(원/월) |
+| `PLAN_KEEP_MONTHS` | `6` | 24개월 총비용 비교에서 요금제를 유지하는 기간(개월, 6개월 = D+185). 이 뒤부터 하향선 요금제 적용 |
+| `PLAN_LOWER_MONTHS` | `18` | 하향선(변경 가능 최저 요금제)으로 내려 유지하는 기간(개월). `24 − PLAN_KEEP_MONTHS` |
+| `BEST_MARGIN_THRESHOLD` | `30000` | 최저 조건과 다음 조건의 차이가 이 값(원) 미만이면 '가장 저렴' 노란 강조(배지·테두리·진한 결론 상자)를 하지 않고 차액만 부드럽게 표시 |
 | `DEFAULT_NOINDEX` | `True` | `True` → 모든 페이지 `noindex, nofollow` · `False` → `index, follow` |
 | `ROBOTS_NOINDEX` / `ROBOTS_INDEXABLE` | `"noindex, nofollow"` / `"index, follow"` | 로봇 메타 값 |
 | `DEVICE_TOKEN_MAP` | (표) | 기종 한글 이름 → URL 슬러그 영문 토큰 (새 기종 등장 시 추가) |
@@ -81,7 +96,39 @@ python3 scripts/verify-mobile-guide.py \
 - 스펙: `spec{screen, battery, camera, weight, release, features, source}`
 - `changePlan.name` 이 비면 "변경 가능 요금제 상담 시 안내", `spec.release` 가 비면 "출시 상담 시 안내" 로 표시(값을 지어내지 않음)
 
-## 3. 가격 이력 JSON 스키마 (`data/price-history.json`)
+## 3. 가격 이력 JSON 스키마
+
+### 3-1. 든든22 일별 스냅샷 산출물 `last7days.json` (우선, `kind: "bpick-mobile-last7days"`)
+
+```json
+{
+  "schemaVersion": "1.0",
+  "kind": "bpick-mobile-last7days",
+  "generatedAt": "2027-01-02T22:04:10+09:00",
+  "windowDays": 7,
+  "count": 1,
+  "from": "2027-01-02",
+  "to": "2027-01-02",
+  "dates": ["2027-01-02"],
+  "entries": [
+    {
+      "key": "D178|KT|기기변경|공시지원금",
+      "devId": "D178", "carrier": "KT", "gubun": "기기변경", "mode": "공시지원금",
+      "policyIdLatest": "P023",
+      "prices": { "2027-01-02": 827000 },
+      "latest": 827000, "prev": null, "change": null
+    }
+  ]
+}
+```
+
+- **키 체계**: `key` = `devId|carrier|gubun|mode`. 3번 조합 페이지의 조합 식별자 `(devId, carrier, gubun)` + 모드 탭 `mode`(`공시지원금`·`선택약정`)와 **완전히 같은 체계**라 별도 매핑이 필요 없습니다. `key` 가 없거나 형식이 달라도 각 항목의 `devId`·`carrier`·`gubun`·`mode` 필드를 우선 읽습니다.
+- **현재 스냅샷 대조(2027-01-02)**: `last7days.json` 203개 `key` = 스냅샷 203개 정책의 `(devId, carrier, gubun, mode)` 와 **203/203 일치**, `prices["2027-01-02"]` 값도 203건 모두 스냅샷 `F`(최종 구매가)와 일치(불일치 0).
+- `prices` 는 날짜(`YYYY-MM-DD`) → 최종 구매가(원). **기록이 있는 날짜만 키가 있고, 없는 과거 날짜는 표시하지 않습니다(가짜 과거 데이터 금지).** 각 모드 탭(패널)별로 최근 7개 날짜를 날짜·최종 구매가·전일 대비(▲/▼/변동 없음)로 표시합니다. 첫 기록일은 `–`, 7일치가 덜 차면 "기록 수집 시작 YYYY-MM-DD · 현재 N일치" 안내가 붙습니다.
+- `+@` 상품(스냅샷 `hasCash`)은 `last7days.json` 에 `hasCash` 가 없으므로 같은 키의 스냅샷 항목 `hasCash` 로 판단해 가격이 0원이면 `0원 +@` 로 표시합니다.
+- `prev`·`change` 필드는 빌드가 쓰지 않고 `prices` 의 날짜 순서로 직접 계산합니다(중간에 빠진 날짜가 있어도 직전 기록일과 비교).
+
+### 3-2. 구버전 `bpick-mobile-price-history/1` (호환 유지)
 
 ```json
 {
@@ -90,12 +137,8 @@ python3 scripts/verify-mobile-guide.py \
   "entries": [
     {
       "date": "2027-01-05",
-      "devId": "D178",
-      "carrier": "KT",
-      "gubun": "기기변경",
-      "mode": "공시지원금",
-      "finalPrice": 827000,
-      "hasCash": false
+      "devId": "D178", "carrier": "KT", "gubun": "기기변경", "mode": "공시지원금",
+      "finalPrice": 827000, "hasCash": false
     },
     { "date": "2027-01-05", "id": "P023", "finalPrice": 827000 }
   ]
@@ -104,8 +147,24 @@ python3 scripts/verify-mobile-guide.py \
 
 - `date` (필수, `YYYY-MM-DD`), `finalPrice` (필수, 원 — 최종 구매가 `F`, `+@` 상품이면 0), `hasCash` (선택)
 - 매칭 우선순위: `(devId, carrier, gubun, mode)` → `(devModel + cap, carrier, gubun, mode)` → `id`
-- 각 조합 페이지의 **모드 탭별**로 최근 7개 날짜의 기록을 날짜·최종 구매가·전일 대비(▲/▼/변동 없음)로 표시
+- `entries` 가 날짜 1개 = 항목 1개인 이 모양도 `last7days.json` 어댑터가 그대로 읽습니다(`prices` 가 있으면 last7days 형식, 없으면 구버전 형식).
 - 해당 기록이 없으면 "매일 가격 기록 수집 시작 전" 안내(가짜 과거 데이터 없음)
+
+## 3-3. 24개월 총비용 비교 계산 기준 (rev2 · 2027-01-02)
+
+조합 페이지의 **24개월 총비용 비교**는 일시불 기준 가정이며, 요금제는 **6개월(D+185) 유지 후 하향선 요금제 18개월** 가정으로 계산합니다.
+
+| 항목 | 계산 |
+|---|---|
+| 공시지원금 요금제 24개월 | `plan.amount × 6 + changePlan.amount × 18` |
+| 선택약정 25% 요금제 24개월 | `(plan.amount − disc) × 6 + (changePlan.amount − disc2) × 18` — 스냅샷 `disc`·`disc2` 는 각 요금의 25%이고 `round(amount × 0.75)` 와 같은 값(현재 98/98 일치) |
+| 부가서비스 | 기존과 동일 — 월 요금 `price` × 유지 `months`(최대 24개월), 월 요금 ‘상담 시 안내’ 항목은 제외 |
+| 최종 구매가 | 스냅샷 `F` (부가서비스 가입 기준, `+@` 상품은 0원 +@) |
+| 자급제+알뜰폰(가정) | `출고가 P + MVNO_MONTHLY_COST × 24` |
+
+- **하향선이 없는 항목**(`changePlan.amount` 없음/0)은 숫자를 지어내지 않고 **24개월 유지 기준**(`plan.amount × 24`, 선택약정은 할인 반영 × 24)으로 계산하며, 비교 행 부제에 `(하향선 정보 없음 — 24개월 유지 기준)` 이라고 명시합니다.
+- 비교 표 각주에 `6개월(D+185) 유지 후 하향선 요금제 기준 가정(18개월) · 실제로 하향하지 않으면 더 낼 수 있음` 과 기존 단서(`할부이자·결합할인·데이터량 차이 제외 가정치 · 유심비 등 1회성 비용 제외`)를 함께 표시합니다.
+- **최저가 강조**: 최저 조건과 다음 조건의 차이가 `BEST_MARGIN_THRESHOLD`(30,000원) 이상일 때만 노란 배지·테두리(`가장 저렴`)와 진한 결론 상자를 쓰고, 그보다 작으면 강조 없이 `N원 낮아요. 차이가 30,000원 이내라 조건을 함께 비교해 보세요.` 라고 부드럽게 표시합니다(동률이면 동률 문구만). `guide.js` 의 부가서비스 체크 해제 재계산도 같은 문구·같은 임계값을 씁니다.
 
 ## 4. 생성 결과물
 
