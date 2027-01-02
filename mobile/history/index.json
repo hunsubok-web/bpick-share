@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "bpick-mobile-history-index",
+  "generatedAt": "2027-01-02T22:04:10+09:00",
+  "windowDays": 7,
+  "count": 1,
+  "from": "2027-01-02",
+  "to": "2027-01-02",
+  "dates": [
+    "2027-01-02"
+  ],
+  "latest": "latest.json",
+  "last7days": "last7days.json",
+  "days": [
+    {
+      "date": "2027-01-02",
+      "file": "2027-01-02.json",
+      "items": 203,
+      "devices": 22,
+      "images": 21,
+      "policyDateMin": "2026-12-21",
+      "policyDateMax": "2026-12-24"
+    }
+  ],
+  "note": "7일 창에 실제로 기록이 있는 날짜만 담습니다(빈 날짜는 생략). 기록 시작 전 날짜는 없습니다."
+}

@@ -1,0 +1,119 @@
+# =============================================================================
+# [초안 · 미등록] 모바일 일별 스냅샷 파이프라인 — 매일 08:30 KST
+# -----------------------------------------------------------------------------
+#  · 이 파일은 feat/mobile-daily-snapshot 브랜치에만 있다. 기본 브랜치(main)에
+#    merge 하기 전까지 GitHub Actions schedule 은 동작하지 않는다(= 미등록 상태).
+#    운영 main merge·활성화는 사전승낙서 발급·재개 승인 이후에만 한다.
+#  · 공개 스위치는 저장소 변수 "MOBILE_DAILY_PUBLISH" 하나다(기본 미설정 = OFF):
+#      OFF(미설정/false) → 드라이런: 생성·검증만 하고 아티팩트만 업로드(커밋·푸시·배포 없음)
+#      ON(true)          → mobile/history 커밋·푸시 + (3번 빌드 연동 후) 정적 재빌드·배포
+#  · 자격증명: 저장소 Secret "GOOGLE_SERVICE_ACCOUNT_JSON"
+#      - 읽기 전용 서비스 계정 JSON(스코프: spreadsheets.readonly)만 사용.
+#      - 판매정책 시트를 서비스 계정 이메일에 "뷰어"로 공유해야 읽을 수 있다.
+#      - 공개 저장소에 키 파일을 커밋하지 않는다(placeholder 없음 · Secret 으로만 주입).
+#  · 시트 쓰기·Apps Script 수정·main 직접 변경은 하지 않는다(히스토리 JSON 커밋만).
+# =============================================================================
+name: mobile-daily-snapshot (DRAFT — not registered)
+
+on:
+  schedule:
+    # 08:30 KST = 23:30 UTC (전날). cron 은 UTC 기준.
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+    inputs:
+      force_publish:
+        description: '이번 수동 실행만 커밋까지 할지(true/false). 평소에는 저장소 변수 MOBILE_DAILY_PUBLISH 로 제어'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mobile-daily-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    env:
+      SHEET_ID: '1viiOUeJBp5Tse0wwss1y8lwoZVIF_hZRqSPsCQi3RKg'  # B픽 모바일 판매정책 TEST (읽기 전용)
+      PUBLISH_ENABLED: ${{ vars.MOBILE_DAILY_PUBLISH || 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 안전 가드 — 발행 스위치 ON 은 기본 브랜치(main)에서만
+        run: |
+          echo "PUBLISH_ENABLED=$PUBLISH_ENABLED / ref=${{ github.ref }} / event=${{ github.event_name }}"
+          if [ "$PUBLISH_ENABLED" = "true" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "::error::MOBILE_DAILY_PUBLISH=true 는 main 브랜치에서만 동작합니다. (현재: ${{ github.ref }})"
+            exit 1
+          fi
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install deps (Sheets API 읽기 전용 클라이언트)
+        run: pip install -r tools/mobile_snapshot/requirements.txt
+
+      - name: 단위 테스트
+        run: python3 tools/mobile_snapshot/tests/test_build_mobile_snapshot.py
+
+      - name: 스냅샷 생성 + 화이트리스트/민감정보/스키마 검증 (시트 읽기 전용)
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 tools/mobile_snapshot/build_mobile_snapshot.py \
+            --source api \
+            --sheet-id "$SHEET_ID" \
+            --out-dir mobile/history \
+            --report artifacts/mobile_snapshot_report.json
+
+      - name: 결과 아티팩트 업로드 (드라이런 산출물)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-daily-snapshot-${{ github.run_id }}
+          path: |
+            mobile/history/*.json
+            artifacts/mobile_snapshot_report.json
+          if-no-files-found: error
+
+      # ---------------------------------------------------------------------
+      # 여기 아래는 스위치 ON 일 때만 실행된다(기본 OFF = 드라이런).
+      # ---------------------------------------------------------------------
+      - name: 변경 파일 확인
+        id: diff
+        if: vars.MOBILE_DAILY_PUBLISH == 'true' || inputs.force_publish == 'true'
+        run: |
+          git add mobile/history
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "변경 없음 — 커밋을 건너뜁니다."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+          fi
+
+      - name: mobile/history 커밋·푸시 (스위치 ON)
+        if: (vars.MOBILE_DAILY_PUBLISH == 'true' || inputs.force_publish == 'true') && steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(mobile): 일별 공개 스냅샷 아카이브 $(TZ=Asia/Seoul date +%F)"
+          git push origin HEAD:main
+
+      # ---------------------------------------------------------------------
+      # [재개 후 연결 지점 — TODO] 3번(든든2님 측) 정적 재빌드 스크립트가 repo 에
+      # 들어오면 이 자리에서 `mobile/history/latest.json` 을 읽어 `/mobile/` 정적
+      # 페이지를 재생성하고 GitHub Pages 배포(또는 main 커밋)까지 한 번에 실행한다.
+      # 지금은 스위치를 켜도 히스토리 JSON 커밋까지만 한다(라이브 페이지 무변경).
+      # ---------------------------------------------------------------------
+      - name: (재개 후) 정적 페이지 재빌드·배포 — TODO
+        if: vars.MOBILE_DAILY_PUBLISH == 'true'
+        run: |
+          echo "3번 정적 빌드 스크립트 연결 전 — 이번 실행은 히스토리 JSON 갱신까지만 수행합니다."

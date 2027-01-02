@@ -1,0 +1,3466 @@
+{
+  "schemaVersion": "1.0",
+  "kind": "bpick-mobile-last7days",
+  "generatedAt": "2027-01-02T22:04:10+09:00",
+  "windowDays": 7,
+  "count": 1,
+  "from": "2027-01-02",
+  "to": "2027-01-02",
+  "dates": [
+    "2027-01-02"
+  ],
+  "entries": [
+    {
+      "key": "D178|KT|기기변경|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P023",
+      "prices": {
+        "2027-01-02": 827000
+      },
+      "latest": 827000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|KT|기기변경|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P254",
+      "prices": {
+        "2027-01-02": 1647000
+      },
+      "latest": 1647000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|KT|번호이동|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P253",
+      "prices": {
+        "2027-01-02": 687000
+      },
+      "latest": 687000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|KT|번호이동|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P024",
+      "prices": {
+        "2027-01-02": 1467000
+      },
+      "latest": 1467000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|LG U+|기기변경|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P034",
+      "prices": {
+        "2027-01-02": 637000
+      },
+      "latest": 637000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|LG U+|기기변경|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P035",
+      "prices": {
+        "2027-01-02": 1387000
+      },
+      "latest": 1387000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|LG U+|번호이동|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P042",
+      "prices": {
+        "2027-01-02": 357000
+      },
+      "latest": 357000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|LG U+|번호이동|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P043",
+      "prices": {
+        "2027-01-02": 1137000
+      },
+      "latest": 1137000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|SKT|기기변경|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P251",
+      "prices": {
+        "2027-01-02": 857000
+      },
+      "latest": 857000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|SKT|기기변경|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P252",
+      "prices": {
+        "2027-01-02": 1527000
+      },
+      "latest": 1527000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|SKT|번호이동|공시지원금",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P249",
+      "prices": {
+        "2027-01-02": 857000
+      },
+      "latest": 857000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D178|SKT|번호이동|선택약정",
+      "devId": "D178",
+      "devName": "갤럭시 S26 울트라 (New) 256GB",
+      "devModel": "갤럭시 S26 울트라 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P250",
+      "prices": {
+        "2027-01-02": 1487000
+      },
+      "latest": 1487000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|KT|기기변경|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P268",
+      "prices": {
+        "2027-01-02": 53600
+      },
+      "latest": 53600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|KT|기기변경|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P269",
+      "prices": {
+        "2027-01-02": 953600
+      },
+      "latest": 953600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|KT|번호이동|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P266",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|KT|번호이동|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P267",
+      "prices": {
+        "2027-01-02": 833600
+      },
+      "latest": 833600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|LG U+|기기변경|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P271",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|LG U+|기기변경|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P272",
+      "prices": {
+        "2027-01-02": 723600
+      },
+      "latest": 723600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|LG U+|번호이동|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P270",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|LG U+|번호이동|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P065",
+      "prices": {
+        "2027-01-02": 593600
+      },
+      "latest": 593600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|SKT|기기변경|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P022",
+      "prices": {
+        "2027-01-02": 153600
+      },
+      "latest": 153600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|SKT|기기변경|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P265",
+      "prices": {
+        "2027-01-02": 983600
+      },
+      "latest": 983600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|SKT|번호이동|공시지원금",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P020",
+      "prices": {
+        "2027-01-02": 153600
+      },
+      "latest": 153600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D159|SKT|번호이동|선택약정",
+      "devId": "D159",
+      "devName": "갤럭시 S26 (New) 256GB",
+      "devModel": "갤럭시 S26 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P021",
+      "prices": {
+        "2027-01-02": 943600
+      },
+      "latest": 943600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|KT|기기변경|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P281",
+      "prices": {
+        "2027-01-02": 1617300
+      },
+      "latest": 1617300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|KT|기기변경|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P282",
+      "prices": {
+        "2027-01-02": 2217300
+      },
+      "latest": 2217300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|KT|번호이동|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P279",
+      "prices": {
+        "2027-01-02": 1467300
+      },
+      "latest": 1467300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|KT|번호이동|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P280",
+      "prices": {
+        "2027-01-02": 2187300
+      },
+      "latest": 2187300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|LG U+|기기변경|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P090",
+      "prices": {
+        "2027-01-02": 1317300
+      },
+      "latest": 1317300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|LG U+|기기변경|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P091",
+      "prices": {
+        "2027-01-02": 2017300
+      },
+      "latest": 2017300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|LG U+|번호이동|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P087",
+      "prices": {
+        "2027-01-02": 1277300
+      },
+      "latest": 1277300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|LG U+|번호이동|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P088",
+      "prices": {
+        "2027-01-02": 1977300
+      },
+      "latest": 1977300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|SKT|기기변경|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P086",
+      "prices": {
+        "2027-01-02": 1517300
+      },
+      "latest": 1517300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|SKT|기기변경|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P278",
+      "prices": {
+        "2027-01-02": 2107300
+      },
+      "latest": 2107300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|SKT|번호이동|공시지원금",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P084",
+      "prices": {
+        "2027-01-02": 1557300
+      },
+      "latest": 1557300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D009|SKT|번호이동|선택약정",
+      "devId": "D009",
+      "devName": "갤럭시 Z 폴드8 울트라 256GB",
+      "devModel": "갤럭시 Z 폴드8 울트라",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P085",
+      "prices": {
+        "2027-01-02": 2207300
+      },
+      "latest": 2207300,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|KT|기기변경|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P293",
+      "prices": {
+        "2027-01-02": 603000
+      },
+      "latest": 603000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|KT|기기변경|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P294",
+      "prices": {
+        "2027-01-02": 1323000
+      },
+      "latest": 1323000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|KT|번호이동|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P291",
+      "prices": {
+        "2027-01-02": 573000
+      },
+      "latest": 573000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|KT|번호이동|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P292",
+      "prices": {
+        "2027-01-02": 1293000
+      },
+      "latest": 1293000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|LG U+|기기변경|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P117",
+      "prices": {
+        "2027-01-02": 423000
+      },
+      "latest": 423000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|LG U+|기기변경|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P118",
+      "prices": {
+        "2027-01-02": 1123000
+      },
+      "latest": 1123000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|LG U+|번호이동|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P114",
+      "prices": {
+        "2027-01-02": 383000
+      },
+      "latest": 383000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|LG U+|번호이동|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P115",
+      "prices": {
+        "2027-01-02": 1083000
+      },
+      "latest": 1083000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|SKT|기기변경|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P113",
+      "prices": {
+        "2027-01-02": 583000
+      },
+      "latest": 583000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|SKT|기기변경|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P290",
+      "prices": {
+        "2027-01-02": 1213000
+      },
+      "latest": 1213000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|SKT|번호이동|공시지원금",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P111",
+      "prices": {
+        "2027-01-02": 583000
+      },
+      "latest": 583000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D012|SKT|번호이동|선택약정",
+      "devId": "D012",
+      "devName": "갤럭시 Z 플립8 256GB",
+      "devModel": "갤럭시 Z 플립8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P112",
+      "prices": {
+        "2027-01-02": 1223000
+      },
+      "latest": 1223000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D016|KT|기기변경|공시지원금",
+      "devId": "D016",
+      "devName": "갤럭시 S25 울트라 256GB",
+      "devModel": "갤럭시 S25 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P297",
+      "prices": {
+        "2027-01-02": 428400
+      },
+      "latest": 428400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D016|KT|기기변경|선택약정",
+      "devId": "D016",
+      "devName": "갤럭시 S25 울트라 256GB",
+      "devModel": "갤럭시 S25 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P298",
+      "prices": {
+        "2027-01-02": 1678400
+      },
+      "latest": 1678400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D016|KT|번호이동|공시지원금",
+      "devId": "D016",
+      "devName": "갤럭시 S25 울트라 256GB",
+      "devModel": "갤럭시 S25 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P295",
+      "prices": {
+        "2027-01-02": 358400
+      },
+      "latest": 358400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D016|KT|번호이동|선택약정",
+      "devId": "D016",
+      "devName": "갤럭시 S25 울트라 256GB",
+      "devModel": "갤럭시 S25 울트라",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P296",
+      "prices": {
+        "2027-01-02": 1678400
+      },
+      "latest": 1678400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|KT|기기변경|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P304",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|KT|기기변경|선택약정",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P305",
+      "prices": {
+        "2027-01-02": 715000
+      },
+      "latest": 715000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|KT|번호이동|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P302",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|KT|번호이동|선택약정",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P303",
+      "prices": {
+        "2027-01-02": 565000
+      },
+      "latest": 565000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|LG U+|기기변경|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P307",
+      "prices": {
+        "2027-01-02": 395000
+      },
+      "latest": 395000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|LG U+|번호이동|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P306",
+      "prices": {
+        "2027-01-02": 275000
+      },
+      "latest": 275000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|SKT|기기변경|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P145",
+      "prices": {
+        "2027-01-02": 645000
+      },
+      "latest": 645000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|SKT|기기변경|선택약정",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P301",
+      "prices": {
+        "2027-01-02": 965000
+      },
+      "latest": 965000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|SKT|번호이동|공시지원금",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P299",
+      "prices": {
+        "2027-01-02": 105000
+      },
+      "latest": 105000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D017|SKT|번호이동|선택약정",
+      "devId": "D017",
+      "devName": "갤럭시 S25 256GB",
+      "devModel": "갤럭시 S25",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P300",
+      "prices": {
+        "2027-01-02": 425000
+      },
+      "latest": 425000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D020|KT|기기변경|공시지원금",
+      "devId": "D020",
+      "devName": "갤럭시 A37 5G 128GB",
+      "devModel": "갤럭시 A37 5G",
+      "cap": "128GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P316",
+      "prices": {
+        "2027-01-02": 88400
+      },
+      "latest": 88400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D020|KT|기기변경|선택약정",
+      "devId": "D020",
+      "devName": "갤럭시 A37 5G 128GB",
+      "devModel": "갤럭시 A37 5G",
+      "cap": "128GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P317",
+      "prices": {
+        "2027-01-02": 338400
+      },
+      "latest": 338400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D020|KT|번호이동|공시지원금",
+      "devId": "D020",
+      "devName": "갤럭시 A37 5G 128GB",
+      "devModel": "갤럭시 A37 5G",
+      "cap": "128GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P315",
+      "prices": {
+        "2027-01-02": 148400
+      },
+      "latest": 148400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D020|KT|번호이동|선택약정",
+      "devId": "D020",
+      "devName": "갤럭시 A37 5G 128GB",
+      "devModel": "갤럭시 A37 5G",
+      "cap": "128GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P168",
+      "prices": {
+        "2027-01-02": 358400
+      },
+      "latest": 358400,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|KT|기기변경|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P327",
+      "prices": {
+        "2027-01-02": 2440000
+      },
+      "latest": 2440000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|KT|기기변경|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P328",
+      "prices": {
+        "2027-01-02": 3070000
+      },
+      "latest": 3070000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|KT|번호이동|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P325",
+      "prices": {
+        "2027-01-02": 2410000
+      },
+      "latest": 2410000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|KT|번호이동|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P326",
+      "prices": {
+        "2027-01-02": 3010000
+      },
+      "latest": 3010000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|LG U+|기기변경|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P178",
+      "prices": {
+        "2027-01-02": 2550000
+      },
+      "latest": 2550000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|LG U+|기기변경|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P179",
+      "prices": {
+        "2027-01-02": 2970000
+      },
+      "latest": 2970000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|LG U+|번호이동|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P174",
+      "prices": {
+        "2027-01-02": 2530000
+      },
+      "latest": 2530000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|LG U+|번호이동|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P175",
+      "prices": {
+        "2027-01-02": 3010000
+      },
+      "latest": 3010000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|SKT|기기변경|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P323",
+      "prices": {
+        "2027-01-02": 2700000
+      },
+      "latest": 2700000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|SKT|기기변경|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P324",
+      "prices": {
+        "2027-01-02": 3240000
+      },
+      "latest": 3240000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|SKT|번호이동|공시지원금",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P321",
+      "prices": {
+        "2027-01-02": 2610000
+      },
+      "latest": 2610000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D025|SKT|번호이동|선택약정",
+      "devId": "D025",
+      "devName": "아이폰 듀오 256GB",
+      "devModel": "아이폰 듀오",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P322",
+      "prices": {
+        "2027-01-02": 3150000
+      },
+      "latest": 3150000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|KT|기기변경|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P334",
+      "prices": {
+        "2027-01-02": 1490000
+      },
+      "latest": 1490000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|KT|기기변경|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P335",
+      "prices": {
+        "2027-01-02": 1830000
+      },
+      "latest": 1830000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|KT|번호이동|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P332",
+      "prices": {
+        "2027-01-02": 1480000
+      },
+      "latest": 1480000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|KT|번호이동|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P333",
+      "prices": {
+        "2027-01-02": 1690000
+      },
+      "latest": 1690000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|LG U+|기기변경|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P189",
+      "prices": {
+        "2027-01-02": 1390000
+      },
+      "latest": 1390000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|LG U+|기기변경|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P190",
+      "prices": {
+        "2027-01-02": 1620000
+      },
+      "latest": 1620000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|LG U+|번호이동|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P187",
+      "prices": {
+        "2027-01-02": 1210000
+      },
+      "latest": 1210000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|LG U+|번호이동|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P188",
+      "prices": {
+        "2027-01-02": 1440000
+      },
+      "latest": 1440000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|SKT|기기변경|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P186",
+      "prices": {
+        "2027-01-02": 1590000
+      },
+      "latest": 1590000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|SKT|기기변경|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P331",
+      "prices": {
+        "2027-01-02": 1780000
+      },
+      "latest": 1780000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|SKT|번호이동|공시지원금",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P329",
+      "prices": {
+        "2027-01-02": 1470000
+      },
+      "latest": 1470000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D026|SKT|번호이동|선택약정",
+      "devId": "D026",
+      "devName": "아이폰 18 프로 맥스 256GB",
+      "devModel": "아이폰 18 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P330",
+      "prices": {
+        "2027-01-02": 1640000
+      },
+      "latest": 1640000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|KT|기기변경|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P341",
+      "prices": {
+        "2027-01-02": 1081000
+      },
+      "latest": 1081000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|KT|기기변경|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P342",
+      "prices": {
+        "2027-01-02": 1621000
+      },
+      "latest": 1621000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|KT|번호이동|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P339",
+      "prices": {
+        "2027-01-02": 1071000
+      },
+      "latest": 1071000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|KT|번호이동|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P340",
+      "prices": {
+        "2027-01-02": 1481000
+      },
+      "latest": 1481000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|LG U+|기기변경|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P040",
+      "prices": {
+        "2027-01-02": 961000
+      },
+      "latest": 961000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|LG U+|기기변경|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P041",
+      "prices": {
+        "2027-01-02": 1411000
+      },
+      "latest": 1411000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|LG U+|번호이동|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P025",
+      "prices": {
+        "2027-01-02": 781000
+      },
+      "latest": 781000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|LG U+|번호이동|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P026",
+      "prices": {
+        "2027-01-02": 1231000
+      },
+      "latest": 1231000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|SKT|기기변경|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P192",
+      "prices": {
+        "2027-01-02": 1191000
+      },
+      "latest": 1191000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|SKT|기기변경|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P338",
+      "prices": {
+        "2027-01-02": 1671000
+      },
+      "latest": 1671000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|SKT|번호이동|공시지원금",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P336",
+      "prices": {
+        "2027-01-02": 1071000
+      },
+      "latest": 1071000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D027|SKT|번호이동|선택약정",
+      "devId": "D027",
+      "devName": "아이폰 18 프로 256GB",
+      "devModel": "아이폰 18 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P337",
+      "prices": {
+        "2027-01-02": 1431000
+      },
+      "latest": 1431000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|KT|기기변경|공시지원금",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P346",
+      "prices": {
+        "2027-01-02": 1060000
+      },
+      "latest": 1060000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|KT|기기변경|선택약정",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P347",
+      "prices": {
+        "2027-01-02": 1540000
+      },
+      "latest": 1540000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|KT|번호이동|공시지원금",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P344",
+      "prices": {
+        "2027-01-02": 1040000
+      },
+      "latest": 1040000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|KT|번호이동|선택약정",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P345",
+      "prices": {
+        "2027-01-02": 1540000
+      },
+      "latest": 1540000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|SKT|기기변경|공시지원금",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P198",
+      "prices": {
+        "2027-01-02": 1730000
+      },
+      "latest": 1730000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|SKT|기기변경|선택약정",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P343",
+      "prices": {
+        "2027-01-02": 1740000
+      },
+      "latest": 1740000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|SKT|번호이동|공시지원금",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P196",
+      "prices": {
+        "2027-01-02": 1480000
+      },
+      "latest": 1480000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D028|SKT|번호이동|선택약정",
+      "devId": "D028",
+      "devName": "아이폰 17 프로 맥스 256GB",
+      "devModel": "아이폰 17 프로 맥스",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P197",
+      "prices": {
+        "2027-01-02": 1610000
+      },
+      "latest": 1610000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|KT|기기변경|공시지원금",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P351",
+      "prices": {
+        "2027-01-02": 662000
+      },
+      "latest": 662000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|KT|기기변경|선택약정",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P352",
+      "prices": {
+        "2027-01-02": 1342000
+      },
+      "latest": 1342000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|KT|번호이동|공시지원금",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P349",
+      "prices": {
+        "2027-01-02": 642000
+      },
+      "latest": 642000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|KT|번호이동|선택약정",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P350",
+      "prices": {
+        "2027-01-02": 1342000
+      },
+      "latest": 1342000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|SKT|기기변경|공시지원금",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P207",
+      "prices": {
+        "2027-01-02": 1302000
+      },
+      "latest": 1302000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|SKT|기기변경|선택약정",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P348",
+      "prices": {
+        "2027-01-02": 1542000
+      },
+      "latest": 1542000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|SKT|번호이동|공시지원금",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P205",
+      "prices": {
+        "2027-01-02": 1012000
+      },
+      "latest": 1012000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D029|SKT|번호이동|선택약정",
+      "devId": "D029",
+      "devName": "아이폰 17 프로 256GB",
+      "devModel": "아이폰 17 프로",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P206",
+      "prices": {
+        "2027-01-02": 1372000
+      },
+      "latest": 1372000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|KT|기기변경|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P217",
+      "prices": {
+        "2027-01-02": 592000
+      },
+      "latest": 592000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|KT|기기변경|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P356",
+      "prices": {
+        "2027-01-02": 1042000
+      },
+      "latest": 1042000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|KT|번호이동|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P354",
+      "prices": {
+        "2027-01-02": 272000
+      },
+      "latest": 272000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|KT|번호이동|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P355",
+      "prices": {
+        "2027-01-02": 1042000
+      },
+      "latest": 1042000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|LG U+|기기변경|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P219",
+      "prices": {
+        "2027-01-02": 702000
+      },
+      "latest": 702000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|LG U+|기기변경|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P220",
+      "prices": {
+        "2027-01-02": 1122000
+      },
+      "latest": 1122000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|LG U+|번호이동|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P357",
+      "prices": {
+        "2027-01-02": 212000
+      },
+      "latest": 212000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|LG U+|번호이동|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P218",
+      "prices": {
+        "2027-01-02": 892000
+      },
+      "latest": 892000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|SKT|기기변경|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P216",
+      "prices": {
+        "2027-01-02": 712000
+      },
+      "latest": 712000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|SKT|기기변경|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P353",
+      "prices": {
+        "2027-01-02": 1212000
+      },
+      "latest": 1212000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|SKT|번호이동|공시지원금",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P214",
+      "prices": {
+        "2027-01-02": 682000
+      },
+      "latest": 682000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D160|SKT|번호이동|선택약정",
+      "devId": "D160",
+      "devName": "아이폰 17 (New) 256GB",
+      "devModel": "아이폰 17 (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P215",
+      "prices": {
+        "2027-01-02": 1042000
+      },
+      "latest": 1042000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|LG U+|기기변경|공시지원금",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P360",
+      "prices": {
+        "2027-01-02": 510000
+      },
+      "latest": 510000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|LG U+|번호이동|공시지원금",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P359",
+      "prices": {
+        "2027-01-02": 520000
+      },
+      "latest": 520000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|SKT|기기변경|공시지원금",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P224",
+      "prices": {
+        "2027-01-02": 782000
+      },
+      "latest": 782000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|SKT|기기변경|선택약정",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P358",
+      "prices": {
+        "2027-01-02": 870000
+      },
+      "latest": 870000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|SKT|번호이동|공시지원금",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P222",
+      "prices": {
+        "2027-01-02": 462000
+      },
+      "latest": 462000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D031|SKT|번호이동|선택약정",
+      "devId": "D031",
+      "devName": "아이폰 17E 256GB",
+      "devModel": "아이폰 17E",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P223",
+      "prices": {
+        "2027-01-02": 750000
+      },
+      "latest": 750000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|KT|기기변경|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P258",
+      "prices": {
+        "2027-01-02": 701600
+      },
+      "latest": 701600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|KT|기기변경|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P259",
+      "prices": {
+        "2027-01-02": 1301600
+      },
+      "latest": 1301600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|KT|번호이동|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P256",
+      "prices": {
+        "2027-01-02": 571600
+      },
+      "latest": 571600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|KT|번호이동|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P257",
+      "prices": {
+        "2027-01-02": 1121600
+      },
+      "latest": 1121600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|LG U+|기기변경|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P036",
+      "prices": {
+        "2027-01-02": 291600
+      },
+      "latest": 291600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|LG U+|기기변경|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P037",
+      "prices": {
+        "2027-01-02": 1041600
+      },
+      "latest": 1041600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|LG U+|번호이동|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P260",
+      "prices": {
+        "2027-01-02": 11600
+      },
+      "latest": 11600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|LG U+|번호이동|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P056",
+      "prices": {
+        "2027-01-02": 791600
+      },
+      "latest": 791600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|SKT|기기변경|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P055",
+      "prices": {
+        "2027-01-02": 501600
+      },
+      "latest": 501600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|SKT|기기변경|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P255",
+      "prices": {
+        "2027-01-02": 1211600
+      },
+      "latest": 1211600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|SKT|번호이동|공시지원금",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P053",
+      "prices": {
+        "2027-01-02": 501600
+      },
+      "latest": 501600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D176|SKT|번호이동|선택약정",
+      "devId": "D176",
+      "devName": "갤럭시 S26+ (New) 256GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P054",
+      "prices": {
+        "2027-01-02": 1141600
+      },
+      "latest": 1141600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D177|SKT|기기변경|공시지원금",
+      "devId": "D177",
+      "devName": "갤럭시 S26+ (New) 512GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "512GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P263",
+      "prices": {
+        "2027-01-02": 834600
+      },
+      "latest": 834600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D177|SKT|기기변경|선택약정",
+      "devId": "D177",
+      "devName": "갤럭시 S26+ (New) 512GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "512GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P264",
+      "prices": {
+        "2027-01-02": 1434600
+      },
+      "latest": 1434600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D177|SKT|번호이동|공시지원금",
+      "devId": "D177",
+      "devName": "갤럭시 S26+ (New) 512GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "512GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P261",
+      "prices": {
+        "2027-01-02": 834600
+      },
+      "latest": 834600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D177|SKT|번호이동|선택약정",
+      "devId": "D177",
+      "devName": "갤럭시 S26+ (New) 512GB",
+      "devModel": "갤럭시 S26+ (New)",
+      "cap": "512GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P262",
+      "prices": {
+        "2027-01-02": 1474600
+      },
+      "latest": 1474600,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|KT|기기변경|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P275",
+      "prices": {
+        "2027-01-02": 355000
+      },
+      "latest": 355000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|KT|기기변경|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P276",
+      "prices": {
+        "2027-01-02": 855000
+      },
+      "latest": 855000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|KT|번호이동|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P274",
+      "prices": {
+        "2027-01-02": 355000
+      },
+      "latest": 355000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|KT|번호이동|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P077",
+      "prices": {
+        "2027-01-02": 855000
+      },
+      "latest": 855000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|LG U+|기기변경|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P079",
+      "prices": {
+        "2027-01-02": 85000
+      },
+      "latest": 85000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|LG U+|기기변경|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P080",
+      "prices": {
+        "2027-01-02": 705000
+      },
+      "latest": 705000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|LG U+|번호이동|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P277",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|LG U+|번호이동|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P078",
+      "prices": {
+        "2027-01-02": 705000
+      },
+      "latest": 705000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|SKT|기기변경|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P076",
+      "prices": {
+        "2027-01-02": 335000
+      },
+      "latest": 335000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|SKT|기기변경|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P273",
+      "prices": {
+        "2027-01-02": 785000
+      },
+      "latest": 785000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|SKT|번호이동|공시지원금",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P074",
+      "prices": {
+        "2027-01-02": 215000
+      },
+      "latest": 215000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D008|SKT|번호이동|선택약정",
+      "devId": "D008",
+      "devName": "갤럭시 S26 FE 256GB",
+      "devModel": "갤럭시 S26 FE",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P075",
+      "prices": {
+        "2027-01-02": 755000
+      },
+      "latest": 755000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|KT|기기변경|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P288",
+      "prices": {
+        "2027-01-02": 1218100
+      },
+      "latest": 1218100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|KT|기기변경|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P289",
+      "prices": {
+        "2027-01-02": 1868100
+      },
+      "latest": 1868100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|KT|번호이동|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P286",
+      "prices": {
+        "2027-01-02": 1168100
+      },
+      "latest": 1168100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|KT|번호이동|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P287",
+      "prices": {
+        "2027-01-02": 1778100
+      },
+      "latest": 1778100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|LG U+|기기변경|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P106",
+      "prices": {
+        "2027-01-02": 948100
+      },
+      "latest": 948100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|LG U+|기기변경|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P107",
+      "prices": {
+        "2027-01-02": 1548100
+      },
+      "latest": 1548100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|LG U+|번호이동|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P103",
+      "prices": {
+        "2027-01-02": 1018100
+      },
+      "latest": 1018100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|LG U+|번호이동|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P104",
+      "prices": {
+        "2027-01-02": 1618100
+      },
+      "latest": 1618100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|SKT|기기변경|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P102",
+      "prices": {
+        "2027-01-02": 1068100
+      },
+      "latest": 1068100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|SKT|기기변경|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P285",
+      "prices": {
+        "2027-01-02": 1668100
+      },
+      "latest": 1668100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|SKT|번호이동|공시지원금",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P283",
+      "prices": {
+        "2027-01-02": 1178100
+      },
+      "latest": 1178100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D011|SKT|번호이동|선택약정",
+      "devId": "D011",
+      "devName": "갤럭시 Z 폴드8 256GB",
+      "devModel": "갤럭시 Z 폴드8",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P284",
+      "prices": {
+        "2027-01-02": 1728100
+      },
+      "latest": 1728100,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D018|KT|기기변경|공시지원금",
+      "devId": "D018",
+      "devName": "갤럭시 S25 FE 256GB",
+      "devModel": "갤럭시 S25 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P309",
+      "prices": {
+        "2027-01-02": 26000
+      },
+      "latest": 26000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D018|KT|번호이동|공시지원금",
+      "devId": "D018",
+      "devName": "갤럭시 S25 FE 256GB",
+      "devModel": "갤럭시 S25 FE",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P308",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|KT|기기변경|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P314",
+      "prices": {
+        "2027-01-02": 94000
+      },
+      "latest": 94000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|KT|번호이동|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P313",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|LG U+|기기변경|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P164",
+      "prices": {
+        "2027-01-02": 14000
+      },
+      "latest": 14000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|LG U+|기기변경|선택약정",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P165",
+      "prices": {
+        "2027-01-02": 584000
+      },
+      "latest": 584000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|LG U+|번호이동|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P159",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|LG U+|번호이동|선택약정",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P160",
+      "prices": {
+        "2027-01-02": 594000
+      },
+      "latest": 594000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|SKT|기기변경|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P158",
+      "prices": {
+        "2027-01-02": 594000
+      },
+      "latest": 594000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|SKT|기기변경|선택약정",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P312",
+      "prices": {
+        "2027-01-02": 1204000
+      },
+      "latest": 1204000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|SKT|번호이동|공시지원금",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P310",
+      "prices": {
+        "2027-01-02": 434000
+      },
+      "latest": 434000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D019|SKT|번호이동|선택약정",
+      "devId": "D019",
+      "devName": "갤럭시 S25 엣지 256GB",
+      "devModel": "갤럭시 S25 엣지",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P311",
+      "prices": {
+        "2027-01-02": 1014000
+      },
+      "latest": 1014000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D024|SKT|기기변경|선택약정",
+      "devId": "D024",
+      "devName": "갤럭시 A18 128GB",
+      "devModel": "갤럭시 A18",
+      "cap": "128GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P320",
+      "prices": {
+        "2027-01-02": 425700
+      },
+      "latest": 425700,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D024|SKT|번호이동|공시지원금",
+      "devId": "D024",
+      "devName": "갤럭시 A18 128GB",
+      "devModel": "갤럭시 A18",
+      "cap": "128GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P318",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D024|SKT|번호이동|선택약정",
+      "devId": "D024",
+      "devName": "갤럭시 A18 128GB",
+      "devModel": "갤럭시 A18",
+      "cap": "128GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P319",
+      "prices": {
+        "2027-01-02": 215700
+      },
+      "latest": 215700,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|KT|기기변경|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P230",
+      "prices": {
+        "2027-01-02": 494000
+      },
+      "latest": 494000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|KT|기기변경|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P367",
+      "prices": {
+        "2027-01-02": 1194000
+      },
+      "latest": 1194000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|KT|번호이동|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P365",
+      "prices": {
+        "2027-01-02": 464000
+      },
+      "latest": 464000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|KT|번호이동|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "KT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P366",
+      "prices": {
+        "2027-01-02": 1104000
+      },
+      "latest": 1104000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|LG U+|기기변경|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P234",
+      "prices": {
+        "2027-01-02": 834000
+      },
+      "latest": 834000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|LG U+|기기변경|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P235",
+      "prices": {
+        "2027-01-02": 1254000
+      },
+      "latest": 1254000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|LG U+|번호이동|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P368",
+      "prices": {
+        "2027-01-02": 0
+      },
+      "latest": 0,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|LG U+|번호이동|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "LG U+",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P231",
+      "prices": {
+        "2027-01-02": 1024000
+      },
+      "latest": 1024000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|SKT|기기변경|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "공시지원금",
+      "policyIdLatest": "P363",
+      "prices": {
+        "2027-01-02": 644000
+      },
+      "latest": 644000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|SKT|기기변경|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "기기변경",
+      "mode": "선택약정",
+      "policyIdLatest": "P364",
+      "prices": {
+        "2027-01-02": 1584000
+      },
+      "latest": 1584000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|SKT|번호이동|공시지원금",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "공시지원금",
+      "policyIdLatest": "P361",
+      "prices": {
+        "2027-01-02": 934000
+      },
+      "latest": 934000,
+      "prev": null,
+      "change": null
+    },
+    {
+      "key": "D032|SKT|번호이동|선택약정",
+      "devId": "D032",
+      "devName": "아이폰 에어 256GB",
+      "devModel": "아이폰 에어",
+      "cap": "256GB",
+      "carrier": "SKT",
+      "gubun": "번호이동",
+      "mode": "선택약정",
+      "policyIdLatest": "P362",
+      "prices": {
+        "2027-01-02": 1564000
+      },
+      "latest": 1564000,
+      "prev": null,
+      "change": null
+    }
+  ],
+  "note": "prices 는 날짜(YYYY-MM-DD)→최종 구매가(F, 원). 기록 전 날짜는 키 자체가 없습니다. prev/change 는 직전 기록일 대비."
+}
