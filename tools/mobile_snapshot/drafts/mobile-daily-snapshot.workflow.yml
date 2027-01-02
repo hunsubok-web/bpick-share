@@ -1,8 +1,9 @@
 # =============================================================================
 # [초안 · 미등록] 모바일 일별 스냅샷 파이프라인 — 매일 08:30 KST
 # -----------------------------------------------------------------------------
-#  · 이 파일은 feat/mobile-daily-snapshot 브랜치에만 있다. 기본 브랜치(main)에
-#    merge 하기 전까지 GitHub Actions schedule 은 동작하지 않는다(= 미등록 상태).
+#  · [초안 · 미등록] 이 파일은 .github/workflows/ 밖(tools/mobile_snapshot/drafts/)에
+#    있어 어떤 브랜치에서도 동작하지 않는다. 등록(재개) 시 .github/workflows/mobile-daily-snapshot.yml
+#    로 복사·이동해야 GitHub Actions 가 인식한다.
 #    운영 main merge·활성화는 사전승낙서 발급·재개 승인 이후에만 한다.
 #  · 공개 스위치는 저장소 변수 "MOBILE_DAILY_PUBLISH" 하나다(기본 미설정 = OFF):
 #      OFF(미설정/false) → 드라이런: 생성·검증만 하고 아티팩트만 업로드(커밋·푸시·배포 없음)
